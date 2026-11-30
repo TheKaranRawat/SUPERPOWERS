@@ -83,7 +83,7 @@ if defined CIV5 (
 echo.
 
 if exist "!CACHE!\" (
-    echo   [OK]  2. CI:
+    echo   [OK]  2. CIV5 CACHE DETECTED:
     echo            !CACHE!
 ) else (
     echo   [OK]  2. CIV5 CACHE DETECTED:
