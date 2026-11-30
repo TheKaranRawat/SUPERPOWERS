@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<GameData>
+	<CustomModOptions>
+		<Update>
+			<Where Name="DIPLOMACY_STFU"/>
+			<Set Value="1"/>
+		</Update>
+	</CustomModOptions>
+
+	<Diplomacy_Stfu>
+		<Row>
+			<Type>STFU_IGNORE_EXPANSION_WARNING</Type>
+			<!-- Need to fake up Game.DoFromUIDiploEvent(FromUIDiploEventTypes.FROM_UI_DIPLO_EVENT_EXPANSION_WARNING_RESPONSE, iAiPlayer, 1, 0) -->
+			<Respond>true</Respond>
+			<ResponseEvent>15</ResponseEvent>
+			<ResponseAI>true</ResponseAI>
+			<ResponseData1>1</ResponseData1>
+			<ResponseData2>0</ResponseData2>
+		</Row>
+		<Row>
+			<Type>STFU_IGNORE_PLOT_BUYING_WARNING</Type>
+			<!-- Need to fake up Game.DoFromUIDiploEvent(FromUIDiploEventTypes.FROM_UI_DIPLO_EVENT_PLOT_BUYING_WARNING_RESPONSE, iAiPlayer, 1, 0) -->
+			<Respond>true</Respond>
+			<ResponseEvent>17</ResponseEvent>
+			<ResponseAI>true</ResponseAI>
+			<ResponseData1>1</ResponseData1>
+			<ResponseData2>0</ResponseData2>
+		</Row>
+	</Diplomacy_Stfu>
+
+	<Diplomacy_StfuResponses>
+		<Row ResponseType="RESPONSE_EXPANSION_WARNING"              StfuType="STFU_IGNORE_EXPANSION_WARNING"/>
+		<Row ResponseType="RESPONSE_HUMAN_EXPANSION_WARNING_BAD"    StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_HUMAN_EXPANSION_WARNING_GOOD"   StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_EXPANSION_BROKEN_PROMISE"       StfuType="STFU_IGNORE"/>
+		
+		<Row ResponseType="RESPONSE_PLOT_BUYING_WARNING"            StfuType="STFU_IGNORE_PLOT_BUYING_WARNING"/>
+		<Row ResponseType="RESPONSE_HUMAN_PLOT_BUYING_WARNING_BAD"  StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_HUMAN_PLOT_BUYING_WARNING_GOOD" StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_PLOT_BUYING_BROKEN_PROMISE"     StfuType="STFU_IGNORE"/>
+	</Diplomacy_StfuResponses>
+</GameData>

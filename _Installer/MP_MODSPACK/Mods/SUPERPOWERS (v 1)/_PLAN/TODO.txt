@@ -1,0 +1,442 @@
+TD- barbarian units
+D- unit obsolescence information to future
+TD- improvement osbsolescence?
+D- carl gustav era change
+TD- carrier resupply for players
+D- better CS city defences after capture
+D- 45dds compression fixes in icons
+D- merc ship promotion fixes for ocean traversal
+D- all new merc/future unit promotion correction
+D- late game gold surplus rebalance
+D- unit maintenance rebalance
+TD- higher strat resource costs for certain units
+D- domination spy fixes
+TD- final: unique unit/ cold war hot scenario
+TD- UI: toast notifications for important events
+TD- intro scene for changelog and fixes
+TD- internal trade policy fix mercantilism
+TD- new loading screens
+TD- some art changes
+TD- ministries changes
+TD- remove tech deficit from electricity (maybe)
+TD- add tech deficit surplus indicators
+TD- military class icons
+TD- new promotion icons
+TD- more ancient era units
+TD- scg search function
+D- happ rework
+D- more unit maintenance
+
+TD- enable policy trees for the early game
+D- future tech arrangement 
+D- obsolete ww2 units by the modern era
+TD- future units icons
+TD- mech artillery size increase
+D- Remove CS leaders
+D- battlemech size reduction, count increase
+D- domination great game rebalance
+TD- updated promotions art
+TD- updated unit/building icons
+- fix texts
+T- FIX MERC SHIPS/UNITS
+TD- fix carrier aircraft not defending (?)
+D- more pop growth for AI
+D- reduce trade routes
+D- integrate fish resource fixes
+D- neo-dreadnought -> Juggernaut
+- CS cannot build many buildings/deliberation
+- AI Artillery promotions for siege
+- AI ship promotion vs cities
+- increase supply
+- fix IGE
+- allow purchasing in puppets
+- spawn preferences for civs
+- lakes yield
+- fix fireships
+- transfer fish farm yield to coast
+- transfer deep sea rig yield to ocean
+- integrate changes
+- city text fixes
+D- cruiser air sweep balance
+D- embarked strength increase
+- city AA changes
+D- fishfarm adjustments/fixes
+- specialist slots increase
+- manpower adjust
+- PROMOTION TEXT CORRECTION
+- STRENGTH FIXES
+- city plane view
+- supercarrier icon change
+- automated armies
+- mecha projects
+- AI buff adjust/two boss civs
+- puppet view
+- CS defences given by lua
+
+- ballista buff (naval + unit)
+D- gametime (set to vanilla)
+D- manpower reduction
+D- trade gold reduction
+- production automation ui icon
+- aircraft ranges
+- interception promotion for carriers
+- fix UU promotions
+- more specialists
+- orbital bombardment fix
+-----------------------------------------------------------------------------------------------
+
+
+CS DEFENCE BUILDING
+	UNIQUE DEFENCE BUILDINGS FOR CS
+	NEVER LOST ON CAPTURE
+	cs version of defensive buildings
+	
+BUILDING REPLACEMENT FOR CS
+	BUILDING_PALISADE_WALL		BUILDINGCLASS_PALISADE_WALL		BUILDING_PALISADE_WALL_CS		TXT_KEY_BUILDING_PALISADE_WALL
+	BUILDING_WALLS				BUILDINGCLASS_WALLS				BUILDING_WALLS_CS				TXT_KEY_BUILDING_WALLS
+	BUILDING_CASTLE				BUILDINGCLASS_CASTLE			BUILDING_CASTLE_CS				TXT_KEY_BUILDING_CASTLE
+	BUILDING_BARRACKS			BUILDINGCLASS_BARRACKS			BUILDING_BARRACKS_CS			TXT_KEY_BUILDING_BARRACKS
+	BUILDING_ARMORY				BUILDINGCLASS_ARMORY			BUILDING_ARMORY_CS				TXT_KEY_BUILDING_ARMORY
+	BUILDING_ARSENAL			BUILDINGCLASS_ARSENAL			BUILDING_ARSENAL_CS				TXT_KEY_BUILDING_ARSENAL
+	BUILDING_MILITARY_BASE		BUILDINGCLASS_MILITARY_BASE		BUILDING_MILITARY_BASE_CS		TXT_KEY_BUILDING_MILITARY_BASE
+	
+	BUILDING_WOOD_DOCK			BUILDINGCLASS_WOOD_DOCK			BUILDING_WOOD_DOCK_CS			TXT_KEY_BUILDING_WOOD_DOCK
+	BUILDING_SHIPYARD			BUILDINGCLASS_SHIPYARD			BUILDING_SHIPYARD_CS			TXT_KEY_BUILDING_SHIPYARD
+	
+Unit_ResourceQuantityRequirements
+
+
+	ICON_FONT_TEXTURE_ITG_AUTHORITY
+	
+	ICON_WONDER	ICON_SHIELD		ICON_SWORD
+	ICON_EYE	ICON_FIGHTER	ICON_EAGLE
+	ICON_NUKE	ICON_ANCHORS	ICON_ARTILLERY
+	ICON_RECON	ICON_DIVIDE		ICON_ANCHOR		ICON_EYE
+	ICON_LAWS	ICON_FORT	ICON_CROSSED	ICON_CAVALRY	
+	ICON_INFANTRY	ICON_RANGED
+	
+[53531.187] ReplayViewer: ReplayDataSet:	1	REPLAYDATASET_SCORE	TXT_KEY_REPLAY_VIEWER_GRAPHBY_SCORE
+[53531.187] ReplayViewer: ReplayDataSet:	2	REPLAYDATASET_PRODUCTIONPERTURN	TXT_KEY_REPLAY_DATA_PRODUCTIONPERTURN
+[53531.187] ReplayViewer: ReplayDataSet:	3	REPLAYDATASET_TOTALGOLD	TXT_KEY_REPLAY_DATA_TOTALGOLD
+[53531.187] ReplayViewer: ReplayDataSet:	4	REPLAYDATASET_GOLDPERTURN	TXT_KEY_REPLAY_DATA_GOLDPERTURN
+[53531.187] ReplayViewer: ReplayDataSet:	5	REPLAYDATASET_CITYCOUNT	TXT_KEY_REPLAY_DATA_CITYCOUNT
+[53531.187] ReplayViewer: ReplayDataSet:	6	REPLAYDATASET_TECHSKNOWN	TXT_KEY_REPLAY_DATA_TECHSKNOWN
+[53531.187] ReplayViewer: ReplayDataSet:	7	REPLAYDATASET_SCIENCEPERTURN	TXT_KEY_REPLAY_DATA_SCIENCEPERTURN
+[53531.187] ReplayViewer: ReplayDataSet:	8	REPLAYDATASET_TOTALCULTURE	TXT_KEY_REPLAY_DATA_TOTALCULTURE
+[53531.187] ReplayViewer: ReplayDataSet:	9	REPLAYDATASET_CULTUREPERTURN	TXT_KEY_REPLAY_DATA_CULTUREPERTURN
+[53531.187] ReplayViewer: ReplayDataSet:	10	REPLAYDATASET_EXCESSHAPINESS	TXT_KEY_REPLAY_DATA_EXCESSHAPPINESS
+[53531.187] ReplayViewer: ReplayDataSet:	11	REPLAYDATASET_HAPPINESS	TXT_KEY_REPLAY_DATA_HAPPINESS
+[53531.187] ReplayViewer: ReplayDataSet:	12	REPLAYDATASET_UNHAPPINESS	TXT_KEY_REPLAY_DATA_UNHAPPINESS
+[53531.187] ReplayViewer: ReplayDataSet:	13	REPLAYDATASET_GOLDENAGETURNS	TXT_KEY_REPLAY_DATA_GOLDAGETURNS
+[53531.187] ReplayViewer: ReplayDataSet:	14	REPLAYDATASET_POPULATION	TXT_KEY_REPLAY_DATA_TOTALPOPULATION
+[53531.187] ReplayViewer: ReplayDataSet:	15	REPLAYDATASET_FOODPERTURN	TXT_KEY_REPLAY_DATA_FOODPERTURN
+[53531.187] ReplayViewer: ReplayDataSet:	16	REPLAYDATASET_TOTALLAND	TXT_KEY_REPLAY_DATA_TOTALLAND
+[53531.187] ReplayViewer: ReplayDataSet:	17	REPLAYDATASET_GPTCITYCONNECTIONS	TXT_KEY_REPLAY_DATA_GPTCITYCONNECTIONS
+[53531.187] ReplayViewer: ReplayDataSet:	18	REPLAYDATASET_GPTDEALS	TXT_KEY_REPLAY_DATA_GPTDEALS
+[53531.187] ReplayViewer: ReplayDataSet:	19	REPLAYDATASET_UNITMAINTENANCE	TXT_KEY_REPLAY_DATA_UNITMAINTENANCE
+[53531.187] ReplayViewer: ReplayDataSet:	20	REPLAYDATASET_BUILDINGMAINTENANCE	TXT_KEY_REPLAY_DATA_BUILDINGMAINTENANCE
+[53531.187] ReplayViewer: ReplayDataSet:	21	REPLAYDATASET_IMPROVEMENTMAINTENANCE	TXT_KEY_REPLAY_DATA_IMPROVEMENTMAINTENANCE
+[53531.187] ReplayViewer: ReplayDataSet:	22	REPLAYDATASET_NUMBEROFPOLICIES	TXT_KEY_REPLAY_DATA_NUMBEROFPOLICIES
+[53531.187] ReplayViewer: ReplayDataSet:	23	REPLAYDATASET_NUMBEROFWORKERS	TXT_KEY_REPLAY_DATA_NUMBEROFWORKERS
+[53531.187] ReplayViewer: ReplayDataSet:	24	REPLAYDATASET_IMPROVEDTILES	TXT_KEY_REPLAY_DATA_IMPROVEDTILES
+[53531.187] ReplayViewer: ReplayDataSet:	25	REPLAYDATASET_WORKEDTILES	TXT_KEY_REPLAY_DATA_WORKEDTILES
+[53531.187] ReplayViewer: ReplayDataSet:	26	REPLAYDATASET_MILITARYMIGHT	TXT_KEY_REPLAY_DATA_MILITARYMIGHT
+	
+-------------------------------------------
+
+weaken defences
+simplify scripts
+improve performance
+debloat buildings/units/techs
+remove electricity/consumer good effects
+simplify city scripts
+switch to new city UI
+transparent city UI
+horizontal scroll city ui
+automate roads
+automate smaller tasks
+goody huts until middle ages
+city production tooltip fix
+MERCENARY REMOVE
+workboat remove
+militia remove
+REMOVE SATELLITES
+remove inquisitors/missionaries
+player nerf with era
+
+PLAYTEST
+REMOVE PALISADE
+	GIVE SETTLER MORE MOVEMENT
+	SETTLER LOSES HEALTH
+	WORKERS AUTOMATED
+	DON'T REMOVE IMPROVEMENTS
+	UNRESTRICTED WARFARE ANCIENT ERA
+VASSALAGE OVERVIEW ICON FIX
+	BUILDING ICON TOOLTIP DIRECTION
+REMOVE WORKER BUILDS FOR TOOLTIP REDUCTION
+SHOW SUPPLY ON TOPBAR
+REMOVE MILITIA UNITS
+	RELIGIOUS UNITS
+	CITYVIEW WONDER BAR GLITCH
+	REDUCE CITY DEFENCE/STRONGHOLD
+	REMOVE WORK BOATS/GALLEY/MILITIA
+	REMOVE POTTER/PUBLIC BATHS
+<FreeStartEra> FOR ANCIENT BUILDINGS
+disable create forest
+DESTROYER DEBUFF ATTACKING CITIES
+NERF ARTILLERY
+NERF PLAYER CITY HEALTH
+SUPEREVENTS
+MOVE SPECIAL UNITS TO PROJECTS
+PREVENT SPECIAL UNITS FROM SHOWING UP IN UI UNTIL PROJECT IS DONE
+enable work_boat again
+disable workers from building on water
+remove all militia
+remove 1 pop for every unit built
+
+DISABLE MILITIA	
+modern unit icons
+dDISABLE UCAV/HARD LAUNCHER/super hacker/tactical nuke
+
+FIX PROMOTIONS
+FIX BALANCE
+FIX FW WONDERS
+CHANGE PROJECT ICON
+SWITCH PROJECTS TO OTHER CATEGORY
+
+fish improvements automatic from building
+	resource demanded wltkd overlap
+	right side leader gold k and m
+change crusader icon to sword and shield
+disable glowing/jingling sound
+right click sound effect if can't purchase
+purchase buildings
+over_resource -> overconsumption of resource
+supply tooltip
+stop ai galley spam
+reduce default civs per map size
+adjust number of default CS
+CS defences by default
+reduce pantheons
+religions that can be founded
+AUTOMATE MILITARY UNITS
+	SELECT QUEUE ON PRODUCTION POPUP
+RIGHT CLICK CLOSE POPUPS
+map TOOLTIP faster
+	add tooltip for purchasing units to explain civ can be bought and only mil uc can be bought
+hide has grown notification
+AI siege units
+policy tree rebalance
+policy popup right click exit
+generate mipmaps for DXT1	
+UNITED STATES SPAWNS AT SEA
+city crash logging
+mouse button 5 for next turn/action button
+grouped movement
+mouse button sleep units
+mouse button heal
+policy stuck no new trees
+stuck on adopt policy
+stuck on adopt policy
+supply text description
+2351 city refresh
+dynamic civ names
+cancel last mission fix
+
+
+tech era text icons
+tooltip font enlarge for title
+	other processes wrap
+free buildings for new era automatic
+	automate all workers
+	build flax everywhere
+	militia units disable
+	display unit count/supply/manpower on civ leader screens
+	ten turn exploration era
+	prevent AI from attacking city states
+	
+	right click exit
+	golden age
+	leader trade deal
+	
+fix religion icon: pohankentenna	tlateomatili
+restore small icon religion
+	fix revolts spawning
+	disable CS military
+	remove CG
+fix policies
+
+--- test mp
+
+fix diplomacy not opening after deal sent
+	fix other player city banner ui
+notification if turn waiting
+trade limit
+	right click close: CS UI/ tech screen/wonder screen/new era
+increase army costs
+	hide has grown notification
+war citystate ui icon not drawing
+	great general generation reduiced
+adjust tooltip
+	banner issue
+	popup 0ad
+	hide fire from city icon
+		ranged unit firing range
+see multiplayer friend stats
+bug: cities not auto attacking/puppet/city screen desync when next turn clicked
+news: defensive pact/declaration of friendship/trade route plundered and by who
+tech from trade increase per tech
+by default chat closed
+reduce great people esp scientist
+militia build roads
+roads connect to enemy cities
+AI not building wonders
+hide tourism icon topbar
+hide topbar golden accents
+escort siege units
+city attack notification hide
+alert from mouse button
+increase AI production speed difficulty
+AI stats show manpower
+AI not making religions/ speed 5 / small / 3 can be founded
+cities automate
+nerf siege weapons
+give ai free units during war depending on war state
+	right click buy faith buildings
+	desync - city screen/ closed borders
+	highlight tile
+group move icon
+	auto road connect to allied cities or friend cities
+	nuclear weapons UI
+
+	ranged unit target mode should not be enabled if no enemies are nearby
+	social policy popup behind screen
+	military size and might comparison in supply tooltip
+	launch graph when clicking topbar buttons
+	give enemy unit buff promotions
+	city state icons bugged in war screen
+	Units that can found a city take their religion with them dll
+		give AI free gold building
+	hide resource icons after they've been improved
+hide yield icon option
+brazilian soccer player super hacker icon
+	area 51 icon bugged tech
+increase tech screen display length
+	balance satellite tech
+storm trooper integrated defense
+xcom head/integrated defense
+	manpower bonus ai
+AI SSBN NUKES
+fix loading screen size
+build polder everywhere/coastal except hills
+auto build canals
+create puppet popup not coming up
+	alert when launching nukes
+	cs gift units from anywhere
+	are you sure you want to adopt policy
+	IF NOT AWARE THEN SLEEP
+religion overview/economic overview/civilopedia sliding
+icon for unknown city
+	automate
+	
+	
+reduce trade routes
+reduce trade gold
+	FIX TOP CITIES BRACKETS #1
+tsar bomba cost increase
+science from trade routes
+game setup screen background
+	ruins explored right click
+unknown civ icon
+civ leader dialog
+	declare war by climbing on enemy units	
+	more science from trade
+	trigger war popup hide
+	ai building wonders increase rate
+	city view can get stuck
+	unit casualties policy fix
+	unknown civ war hide
+queue performance
+	CTRL+CLICK QUEUE
+	HONOR BG FIX
+	UNKNOWN WAR NO NOTIF
+	give ai more pop growth
+	give ai more production
+	abu simbel icon/wonder icon compression
+	gold trade reduce
+	heal -> alert -> sleep
+	hide fire from city button/make it not necessary
+reduce city combat strength/hp
+	prevent AI from embarking during siege
+	escort unit promotion
+	war screen city state icon bugged -> remove
+reduce great prophets -> only one
+egypt flax not farm
+combat prediction screen UI LARGE
+	ruins explored/alert
+	reduce AI move and range for performance
+display enemy names enemy unit panel
+	
+full screen wonder splash
+full screen era popup
+greatest cities popup
+refugees that leave a city being sieged
+give every civ SSBN
+industrial era popup traits
+great conqueror
+	refugees
+artillery dll
+civ leader close screen
+civ friendship yes/no
+	after setup auto bombard
+adopt policy showing up incorrectly -> ideology
+display enemy names enemy unit panel
+	artillery auto fire in city range script
+allow barbs to capture cities
+rework invasion
+	pledge to protect drags protectors into war
+unitcombat fixes
+	AUTO OPEN AIRSTRIKE MODE FOR AIRCRAFT
+	ETS AUTO ATTASCK MODE
+	refugee ctd
+	proliferation future era
+	settler limits
+rename civs by ideology
+cold war crisis ui popup when two manhattan researched -> alert when two nuclear powers at wars
+superevents
+diplomacy texts update for events
+hide fire notifications
+clear notifications after turn
+ranged unit spam
+more cities gives malus
+new era popup slide out
+trade deal accepted close immediately
+GRADIENT UI FOR PRODUCTION
+	reduce city states
+budget screen
+anti snowball
+------------------------------------------------
+GRAND NARRATIVE
+Building_TradeRouteYieldChange
+TXT_KEY_SP_VERSION
+<AllowsWaterRoutes>true</AllowsWaterRoutes>
+[26436.875] AutoRoad: [AutoRoadNetwork] ERROR: Assets\DLC\MP_MODSPACK\Mods\SUPERPOWERS - Core (v 1)\Modules\AutoRoad\AutoRoad.lua:434: attempt to call method 'SetRoutePillaged' (a nil value)
+[24909.187] Syntax Error: Assets\DLC\MP_MODSPACK\Mods\SUPERPOWERS - Core (v 1)\Lua\Misc\UnitSpecialButtons.lua:1285: nesting of [[...]] is deprecated near '['
+[24909.187] Runtime Error: Error loading Assets\DLC\MP_MODSPACK\Mods\SUPERPOWERS - Core (v 1)\Lua\Misc\UnitSpecialButtons.lua.
+[9882.953] Runtime Error: [string "D:\Users\Documents\My Games\Sid Meier's Civil..."]:203: attempt to call field 'CityPopOrder' (a nil value)
+local questionOffset, questionTextureSheet = IconLookup( 23, 32, "CIV_COLOR_ATLAS" );
+<Image Anchor="R,T" Texture="assets\UI\Art\WorldView\TopRight020.dds" Size="512,128" ID="CornerAnchor" Hidden="1"/>
+g_isSmallScreen
+POLICY_DOUBLE_AGENTS
+POLICY_SPACE_PROCUREMENTS
+
+POLICY_MERCANTILISM
+if UI.IsDX9() then
+uiMsg == 523
+
+right click close policy menu/tech researched popup/natural wonder/greatest city/wonder popup/golden age/minor civ
+increase production costs/nerf empire production
+minor civ popup disable
+	automate button visible workers
+city founding crash sometimes
+ENABLE UNIT ABILITIES BUT ONLY IN SINGLEPLAYER

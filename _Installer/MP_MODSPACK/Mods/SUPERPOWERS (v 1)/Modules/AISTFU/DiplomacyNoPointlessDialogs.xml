@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<GameData>
+	<CustomModOptions>
+		<Update>
+			<Where Name="DIPLOMACY_STFU"/>
+			<Set Value="1"/>
+		</Update>
+	</CustomModOptions>
+
+	<!-- All of these are "fluff" messages - it doesn't matter how you answer, as the AI ignores your response -->
+	<!-- See DiscussionDialog.lua - all of these generate DIPLO_UI_STATE_BLANK_DISCUSSION, DIPLO_UI_STATE_BLANK_DISCUSSION_MEAN_HUMAN or DIPLO_UI_STATE_BLANK_DISCUSSION_MEAN_AI states -->
+	<Diplomacy_StfuResponses>
+		<!-- Generic "We are dsappointed" response to a user reply -->
+		<Row ResponseType="RESPONSE_DISAPPOINTED"                              StfuType="STFU_IGNORE"/>
+
+		<!-- Denouncement -->
+		<Row ResponseType="RESPONSE_WORK_AGAINST_SOMEONE"                      StfuType="STFU_IGNORE"/>
+		
+		<!-- Pointless comments to massage the player's ego -->
+		<Row ResponseType="RESPONSE_BOOT_KISSING"                              StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_COMPLIMENT"                                StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_WARMONGER"                                 StfuType="STFU_IGNORE"/>
+
+		<!-- Pointless insults -->
+		<Row ResponseType="RESPONSE_INSULT_GENERIC"                            StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_INSULT_BULLY"                              StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_INSULT_CITIES"                             StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_INSULT_CULTURE"                            StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_INSULT_MILITARY"                           StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_INSULT_NUKE"                               StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_INSULT_POPULATION"                         StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_INSULT_UNHAPPINESS"                        StfuType="STFU_IGNORE"/>
+
+		<!-- Expansion (city/plot) whinging -->
+		<Row ResponseType="RESPONSE_EXPANSION_BROKEN_PROMISE"                  StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_HUMAN_EXPANSION_WARNING_BAD"               StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_HUMAN_EXPANSION_WARNING_GOOD"              StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_HUMAN_PLOT_BUYING_WARNING_BAD"             StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_HUMAN_PLOT_BUYING_WARNING_GOOD"            StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_PLOT_BUYING_BROKEN_PROMISE"                StfuType="STFU_IGNORE"/>
+
+		<!-- Religious whinging -->
+		<Row ResponseType="RESPONSE_HUMAN_STOP_CONVERSIONS_BAD"                StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_HUMAN_STOP_CONVERSIONS_GOOD"               StfuType="STFU_IGNORE"/>
+
+		<!-- Espionage whinging -->
+		<Row ResponseType="RESPONSE_HUMAN_CAUGHT_YOUR_SPY_BAD"                 StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_HUMAN_CAUGHT_YOUR_SPY_GOOD"                StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_HUMAN_KILLED_MY_SPY_FORGIVEN"              StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_HUMAN_KILLED_MY_SPY_UNFORGIVEN"            StfuType="STFU_IGNORE"/>
+
+		<!-- Archaeology whinging -->
+		<Row ResponseType="RESPONSE_HUMAN_STOP_DIGGING_BAD"                    StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_HUMAN_STOP_DIGGING_GOOD"                   StfuType="STFU_IGNORE"/>
+
+		<!-- Babbling about ideology -->
+		<Row ResponseType="RESPONSE_CIVIL_RESISTANCE_ON_AI_BY_AUTOCRACY"       StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_CIVIL_RESISTANCE_ON_AI_BY_FREEDOM"         StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_CIVIL_RESISTANCE_ON_AI_BY_ORDER"           StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_CIVIL_RESISTANCE_ON_HUMAN_BY_AUTOCRACY"    StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_CIVIL_RESISTANCE_ON_HUMAN_BY_FREEDOM"      StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_CIVIL_RESISTANCE_ON_HUMAN_BY_ORDER"        StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_SAME_POLICIES_AUTOCRACY"                   StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_SAME_POLICIES_FREEDOM"                     StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_SAME_POLICIES_ORDER"                       StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_SWITCHED_TO_AUTOCRACY"                     StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_SWITCHED_TO_FREEDOM"                       StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_SWITCHED_TO_ORDER"                         StfuType="STFU_IGNORE"/>
+		
+		<!-- Various other (as yet uncategorised) whinging -->
+		<Row ResponseType="RESPONSE_AGGRESSIVE_MILITARY_WARNING_BAD"           StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_AGGRESSIVE_MILITARY_WARNING_GOOD"          StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_AI_DOF_BACKSTAB"                           StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_COOP_WAR_NO"                               StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_COOP_WAR_SOON"                             StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_COOP_WAR_YES"                              StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_DEFEATED"                                  StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_DOF_NOT_HONORED"                           StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_HOSTILE_AGGRESSIVE_MILITARY_WARNING_BAD"   StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_HOSTILE_AGGRESSIVE_MILITARY_WARNING_GOOD"  StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_HOSTILE_WE_ATTACKED_MINOR_BAD"             StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_HOSTILE_WE_ATTACKED_MINOR_GOOD"            StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_HOSTILE_WE_BULLIED_MINOR_BAD"              StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_HOSTILE_WE_BULLIED_MINOR_GOOD"             StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_HUMAN_ATTACKED_MINOR_BAD"                  StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_HUMAN_ATTACKED_MINOR_GOOD"                 StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_HUMAN_BULLIED_MINOR_BAD"                   StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_HUMAN_BULLIED_MINOR_GOOD"                  StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_HUMAN_DENOUNCE_SO_AI_DENOUNCE"             StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_HUMAN_DENOUNCE_SO_AI_DOF"                  StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_HUMAN_DENOUNCED_ENEMY"                     StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_HUMAN_DENOUNCED_FRIEND"                    StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_HUMAN_DOFED_ENEMY"                         StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_HUMAN_DOFED_FRIEND"                        StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_HUMAN_DOF_SO_AI_DENOUNCE"                  StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_HUMAN_DOF_SO_AI_DOF"                       StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_HUMAN_FOILED_OUR_PROPOSAL"                 StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_HUMAN_SUPPORTED_OUR_HOSTING"               StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_HUMAN_SUPPORTED_OUR_PROPOSAL"              StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_INFLUENTIAL_ON_AI"                         StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_INFLUENTIAL_ON_HUMAN"                      StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_KILLED_PROTECTED_CITY_STATE"               StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_MINOR_CIV_COMPETITION"                     StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_NOW_ENEMY"                                 StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_NOW_UNFORGIVABLE"                          StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_PLEASED"                                   StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_RETURNED_CIVILIAN"                         StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_SO_BE_IT"                                  StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_WAR_DEMAND_REFUSED"                        StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_WE_ATTACKED_MINOR_BAD"                     StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_WE_ATTACKED_MINOR_GOOD"                    StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_WE_BULLIED_MINOR_BAD"                      StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_WE_BULLIED_MINOR_GOOD"                     StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_WE_DISLIKE_HUMAN_PROPOSAL"                 StfuType="STFU_IGNORE"/>
+		<Row ResponseType="RESPONSE_WE_LIKE_HUMAN_PROPOSAL"                    StfuType="STFU_IGNORE"/>
+	</Diplomacy_StfuResponses>
+</GameData>

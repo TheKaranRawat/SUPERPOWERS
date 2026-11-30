@@ -1131,37 +1131,72 @@ local g_SelectionListCallBacks = {
 		-- right click buys: units (gold, or faith if only faith works), faith buildings, and for Venice
 		-- buildings with gold in every city. Ctrl + right click and everything else opens the Pedia.
 		-- right click buys: units (gold, or faith if only faith works) in normal cities, buildings with gold
-	-- for Venice in all its cities, and faith buildings. Ctrl + right click and everything else opens the Pedia.
-	[Mouse.eRClick] = function( orderID, itemID )
-		if not UI.CtrlKeyDown() then
-			local city = GetSelectedPurchaseCity()
-			if city then
-				local isVeniceCity = IsVeniceCity( city )
-				local isVenicePuppet = isVeniceCity and city:IsPuppet()
-				if orderID == OrderTypes.ORDER_TRAIN and not isVenicePuppet then
-					local yieldID = g_yieldCurrency
-					if not cityIsCanPurchase( city, true, true, itemID, -1, -1, g_yieldCurrency )
-						and cityIsCanPurchase( city, true, true, itemID, -1, -1, YieldTypes.YIELD_FAITH )
-					then
-						yieldID = YieldTypes.YIELD_FAITH
-					end
-					return SelectionPurchase( orderID, itemID, yieldID,
-						yieldID == g_yieldCurrency and "AS2D_INTERFACE_CITY_SCREEN_PURCHASE" or "AS2D_INTERFACE_FAITH_PURCHASE" )
-				elseif orderID == OrderTypes.ORDER_CONSTRUCT then
-					if isVeniceCity
-						and cityIsCanPurchase( city, false, false, -1, itemID, -1, g_yieldCurrency )
-					then
-						return SelectionPurchase( orderID, itemID, g_yieldCurrency, "AS2D_INTERFACE_CITY_SCREEN_PURCHASE" )
-					elseif not isVenicePuppet
-						and cityIsCanPurchase( city, false, false, -1, itemID, -1, YieldTypes.YIELD_FAITH )
-					then
-						return SelectionPurchase( orderID, itemID, YieldTypes.YIELD_FAITH, "AS2D_INTERFACE_FAITH_PURCHASE" )
+		-- for Venice in all its cities, and faith buildings. Ctrl + right click and everything else opens the Pedia.
+		-- right click buys: units (gold, or faith if only faith works) and buildings
+		-- (gold, or faith if only faith works) in all cities, except Venice puppet cities.
+		-- Failed building purchases play the fail sound.
+		-- Ctrl + right click and everything else opens the Pedia.
+		-- right click buys: units (gold, or faith if only faith works) and buildings
+		-- (gold, or faith if only faith works) in all cities, except Venice puppet cities.
+		-- Failed building purchases play the fail sound and show an alert message.
+		-- Ctrl + right click and everything else opens the Pedia.
+		-- right click buys: units (gold, or faith if only faith works) and buildings
+		-- (gold, or faith if only faith works) in all cities, except Venice puppet cities.
+		-- Purchasable-but-unaffordable units and buildings play the fail sound and show an alert.
+		-- Anything that can't be purchased at all, Ctrl + right click, and everything else opens the Pedia.
+		[Mouse.eRClick] = function( orderID, itemID )
+			if not UI.CtrlKeyDown() then
+				local city = GetSelectedPurchaseCity()
+				if city then
+					local isVenicePuppet = IsVeniceCity( city ) and city:IsPuppet()
+					if not isVenicePuppet then
+						if orderID == OrderTypes.ORDER_TRAIN then
+							-- Affordable right now with gold?
+							if cityIsCanPurchase( city, true, true, itemID, -1, -1, g_yieldCurrency ) then
+								return SelectionPurchase( orderID, itemID, g_yieldCurrency, "AS2D_INTERFACE_CITY_SCREEN_PURCHASE" )
+							-- Affordable right now with faith?
+							elseif cityIsCanPurchase( city, true, true, itemID, -1, -1, YieldTypes.YIELD_FAITH ) then
+								return SelectionPurchase( orderID, itemID, YieldTypes.YIELD_FAITH, "AS2D_INTERFACE_FAITH_PURCHASE" )
+							-- Trainable here, but not affordable
+							else
+								Events.AudioPlay2DSound( "AS2D_INTERFACE_COUP_FAIL" ) --  .. unitName replace with your fail sound ID
+								local unit = GameInfo.Units[ itemID ]
+								local unitName = unit and Locale.ConvertTextKey( unit.Description ) or "unit"
+
+								-- Civilian units (Settlers, Workers, Great People, etc.) have no combat strength
+								local isCivilian = unit and ( unit.Combat or 0 ) == 0 and ( unit.RangedCombat or 0 ) == 0
+
+								if isCivilian then
+									Events.GameplayAlertMessage( "Insufficient gold to purchase " .. unitName )
+								else
+									Events.GameplayAlertMessage( "Only Unique Units can be purchased!" )
+								end
+								return
+							end
+
+						elseif orderID == OrderTypes.ORDER_CONSTRUCT then
+							-- Affordable right now with gold?
+							if cityIsCanPurchase( city, true, true, -1, itemID, -1, g_yieldCurrency ) then
+								return SelectionPurchase( orderID, itemID, g_yieldCurrency, "AS2D_INTERFACE_CITY_SCREEN_PURCHASE" )
+							-- Affordable right now with faith?
+							elseif cityIsCanPurchase( city, true, true, -1, itemID, -1, YieldTypes.YIELD_FAITH ) then
+								return SelectionPurchase( orderID, itemID, YieldTypes.YIELD_FAITH, "AS2D_INTERFACE_FAITH_PURCHASE" )
+							-- Purchasable in principle (gold or faith), but not affordable
+							elseif cityIsCanPurchase( city, false, false, -1, itemID, -1, g_yieldCurrency )
+								or cityIsCanPurchase( city, false, false, -1, itemID, -1, YieldTypes.YIELD_FAITH )
+							then
+								Events.AudioPlay2DSound( "AS2D_INTERFACE_COUP_FAIL" ) -- replace with your fail sound ID
+								local building = GameInfo.Buildings[ itemID ]
+								local buildingName = building and Locale.ConvertTextKey( building.Description ) or "building"
+								Events.GameplayAlertMessage( "Insufficient gold to purchase " .. buildingName )
+								return
+							end
+						end
 					end
 				end
 			end
-		end
-		return SelectionPedia( orderID, itemID )
-	end,	
+			return SelectionPedia( orderID, itemID )
+		end,
 	},
 	GoldButton = {
 		[Mouse.eLClick] = function( orderID, itemID )

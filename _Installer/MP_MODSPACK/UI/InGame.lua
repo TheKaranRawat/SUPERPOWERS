@@ -1365,9 +1365,13 @@ for addin in Modding.GetActivatedModEntryPoints("InGameUIAddin") do
 	table.insert(g_uiAddins, ContextPtr:LoadNewContext(path));
 end
 
+ContextPtr:LoadNewContext("Stfu")
 ContextPtr:LoadNewContext("AINukes")
 ContextPtr:LoadNewContext("AINukesStrike")
+ContextPtr:LoadNewContext("AIRefugees")
 ContextPtr:LoadNewContext("AIThrottle")
+ContextPtr:LoadNewContext("AIUnitAir")
+ContextPtr:LoadNewContext("AIUnitSea")
 ContextPtr:LoadNewContext("ArmyPopCost")
 ContextPtr:LoadNewContext("AutoCityFire")
 ContextPtr:LoadNewContext("AutoCityProduction")
@@ -1403,4 +1407,3 @@ ContextPtr:LoadNewContext("UnitSpecialButtons")
 ContextPtr:LoadNewContext("UnitAutoNaming")
 ContextPtr:LoadNewContext("WarPopup")
 ContextPtr:LoadNewContext("WarTracker")
-ContextPtr:LoadNewContext("Stfu")
