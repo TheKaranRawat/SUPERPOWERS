@@ -57,7 +57,7 @@ local CONFIG = {
 
 	-- Button position (pixels in from the right / down from the top).
 	-- Raise BUTTON_OFFSET_Y if it overlaps your notification stack.
-	BUTTON_OFFSET_X = 356,
+	BUTTON_OFFSET_X = 410,
 	BUTTON_OFFSET_Y = 24,
 
 	-- Unlock condition

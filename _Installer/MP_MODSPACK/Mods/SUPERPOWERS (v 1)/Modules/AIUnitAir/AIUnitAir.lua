@@ -1,7 +1,8 @@
 -------------------------------------------------------------------------------
--- AIAircraftGrant.lua  (v3 - unit class based)
--- Grants AI civs aircraft in their capital once a tech is known, topping them
--- up whenever they have fewer aircraft than a city-based threshold.
+-- AIAircraftGrant.lua  (v4 - per-type thresholds, unit class based)
+-- Grants AI civs aircraft in their capital once a tech is known. Every aircraft
+-- TYPE (Fighter, Bomber, Attack, ...) has its OWN threshold, and is topped up
+-- only when the AI owns fewer units of that type than that type's threshold.
 --
 -- Tiers are resolved by UNIT CLASS per civilization, so a civ with a unique
 -- unit replacing a class (Civilization_UnitClassOverrides) is granted its
@@ -28,41 +29,32 @@ local CONFIG = {
 	-- Only check each AI every N turns (staggered per player to spread load).
 	CheckInterval = 10,
 
-	-- Threshold = BaseThreshold + (number of cities * AircraftPerCity),
-	-- rounded, then clamped to Min/Max.
-	BaseThreshold   = 0,
-	AircraftPerCity = 2,
-	MinThreshold    = 4,
-	MaxThreshold    = 16,
-
-	-- true  : never grant past the threshold (grants are trimmed to fit)
-	-- false : always grant the full per-type amounts when below threshold
-	ClampToThreshold = false,
-
 	-- Safety cap on AIR-domain units sitting in a city (capital or fallback).
-	-- Base city air capacity is 6, so keep this at or below your ruleset's value.
+	-- Shared by all types. Base city air capacity is 6, so keep this at or
+	-- below your ruleset's value.
 	MaxAirUnitsPerCity = 10,
 
 	-- If the capital is full, grant the remaining aircraft in the AI's largest
 	-- other city (the second largest city when the capital is the largest).
 	UseFallbackCity = true,
 
-	-- How many of each type to grant per top-up.
-	GrantPerType = {
-		Fighter = 1,
-		Bomber  = 1,
-		Attack  = 2,
-	},
-
-	-- Order granted in (matters when ClampToThreshold trims the grants).
-	GrantOrder = { "Fighter", "Bomber", "Attack" },
-
 	-- Promotions given to every aircraft granted by this script.
 	-- Leave empty ({}) for none.
 	GrantPromotions = { "PROMOTION_ENEMY_WAR_FURY" },
 
-	-- Upgrade tiers per type, OLDEST to NEWEST. The newest entry whose tech the
-	-- civ has researched is what gets granted.
+	-- One entry per aircraft type. Order matters: types earlier in the list
+	-- are granted first (relevant when the capital/fallback runs out of room).
+	--
+	-- Per type:
+	--   Name            label used in debug output
+	--   BaseThreshold   threshold = BaseThreshold + (cities * PerCity),
+	--   PerCity         rounded, then clamped to MinThreshold..MaxThreshold
+	--   MinThreshold
+	--   MaxThreshold
+	--   MaxGrantPerCheck max units of this type granted per check
+	--                    (0 = no limit, fill all the way up to the threshold)
+	--   Tiers           upgrade tiers OLDEST to NEWEST. The newest entry whose
+	--                   tech the civ has researched is what gets granted.
 	--
 	-- Each tier is identified by a unit CLASS:
 	--     { Class = "UNITCLASS_FIGHTER" }
@@ -72,21 +64,48 @@ local CONFIG = {
 	-- units are granted to the civs that have them. The tech requirement is
 	-- read from the resolved unit's PrereqTech in the database. Add
 	-- Tech = "TECH_X" to a tier to override it.
-	Tiers = {
-		Fighter = {
-			{ Unit = "UNIT_FIGHTER"     },
-			{ Unit = "UNIT_INTERCEPTER" },
-			{ Unit = "UNIT_JET_FIGHTER" },
+	--
+	-- Every class listed in a type's tiers counts toward THAT type's total.
+	-- A class should only appear in one type (the first type wins otherwise).
+	Types = {
+		{
+			Name             = "Fighter",
+			BaseThreshold    = 0,
+			PerCity          = 1,
+			MinThreshold     = 2,
+			MaxThreshold     = 6,
+			MaxGrantPerCheck = 1,
+			Tiers = {
+				{ Unit = "UNIT_FIGHTER"     },
+				{ Unit = "UNIT_INTERCEPTER" },
+				{ Unit = "UNIT_JET_FIGHTER" },
+			},
 		},
-		Bomber = {
-			{ Unit = "UNIT_BOMBER"         },
-			{ Unit = "UNIT_JET_BOMBER"     },
-			{ Unit = "UNIT_STEALTH_BOMBER" },
+		{
+			Name             = "Bomber",
+			BaseThreshold    = 0,
+			PerCity          = 1,
+			MinThreshold     = 2,
+			MaxThreshold     = 5,
+			MaxGrantPerCheck = 1,
+			Tiers = {
+				{ Unit = "UNIT_BOMBER"         },
+				{ Unit = "UNIT_JET_BOMBER"     },
+				{ Unit = "UNIT_STEALTH_BOMBER" },
+			},
 		},
-		Attack = {
-			{ Unit = "UNIT_DIVE_BOMBER"             },
-			{ Unit = "UNIT_ATTACK_AIRCRAFT"         },
-			{ Unit = "UNIT_STEALTH_ATTACK_AIRCRAFT" },
+		{
+			Name             = "Attack",
+			BaseThreshold    = 0,
+			PerCity          = 1,
+			MinThreshold     = 2,
+			MaxThreshold     = 6,
+			MaxGrantPerCheck = 2,
+			Tiers = {
+				{ Unit = "UNIT_DIVE_BOMBER"             },
+				{ Unit = "UNIT_ATTACK_AIRCRAFT"         },
+				{ Unit = "UNIT_STEALTH_ATTACK_AIRCRAFT" },
+			},
 		},
 	},
 }
@@ -105,19 +124,15 @@ local function num(value, default)
 end
 
 local activationTechID = nil
-local resolvedTiers    = {}   -- [typeName] = { {classID=, techID=<id or nil>}, ... }
-local trackedClassIDs  = {}   -- [unitClassID] = true (configured classes count toward the total)
+local resolvedTypes    = {}   -- [index] = { name=, base=, perCity=, min=, max=, maxGrant=, tiers={ {classID=, techID=<id or nil>}, ... } }
+local classToType      = {}   -- [unitClassID] = type index (configured classes count toward that type's total)
 local classOverrides   = {}   -- [civID][classID] = unitID, or false if the civ has no unit of that class
-local civCache         = {}   -- [civID][typeName] = { {unitID=, techID=<id or false>}, ... }
+local civCache         = {}   -- [civID][typeIndex] = { {unitID=, techID=<id or false>}, ... }
 local promotionIDs     = {}   -- promotions applied to every granted unit
 
 local function Resolve()
-	CONFIG.CheckInterval        = num(CONFIG.CheckInterval, 1)
-	CONFIG.BaseThreshold        = num(CONFIG.BaseThreshold, 0)
-	CONFIG.AircraftPerCity      = num(CONFIG.AircraftPerCity, 1)
-	CONFIG.MinThreshold         = num(CONFIG.MinThreshold, 0)
-	CONFIG.MaxThreshold         = num(CONFIG.MaxThreshold, 999)
-	CONFIG.MaxAirUnitsPerCity   = num(CONFIG.MaxAirUnitsPerCity, 6)
+	CONFIG.CheckInterval      = num(CONFIG.CheckInterval, 1)
+	CONFIG.MaxAirUnitsPerCity = num(CONFIG.MaxAirUnitsPerCity, 6)
 
 	activationTechID = GameInfoTypes[CONFIG.ActivationTech]
 	if activationTechID == nil then
@@ -147,57 +162,75 @@ local function Resolve()
 		end
 	end
 
-	-- Configured tiers -> class IDs.
-	for _, typeName in ipairs(CONFIG.GrantOrder) do
-		local list = {}
-		local src = CONFIG.Tiers[typeName]
-		if src then
-			for _, tier in ipairs(src) do
-				local classID = nil
-				local label = tostring(tier.Class or tier.Unit)
-				if tier.Class ~= nil then
-					classID = GameInfoTypes[tier.Class]
-				elseif tier.Unit ~= nil then
-					local info = GameInfo.Units[tier.Unit]
-					if info ~= nil then classID = GameInfoTypes[info.Class] end
-				end
+	-- Configured types -> tiers -> class IDs.
+	for _, typeCfg in ipairs(CONFIG.Types or {}) do
+		local typeIndex = #resolvedTypes + 1
+		local name = tostring(typeCfg.Name or ("Type" .. typeIndex))
 
-				local ok = true
-				local techID = nil
-				if classID == nil then
-					print("[AIAircraftGrant] WARNING: unit/class not found, skipping: " .. label)
+		local minT = num(typeCfg.MinThreshold, 0)
+		local maxT = num(typeCfg.MaxThreshold, 999)
+		if maxT < minT then maxT = minT end
+
+		local entry = {
+			name     = name,
+			base     = num(typeCfg.BaseThreshold, 0),
+			perCity  = num(typeCfg.PerCity, 1),
+			min      = minT,
+			max      = maxT,
+			maxGrant = num(typeCfg.MaxGrantPerCheck, 0),
+			tiers    = {},
+		}
+
+		for _, tier in ipairs(typeCfg.Tiers or {}) do
+			local classID = nil
+			local label = tostring(tier.Class or tier.Unit)
+			if tier.Class ~= nil then
+				classID = GameInfoTypes[tier.Class]
+			elseif tier.Unit ~= nil then
+				local info = GameInfo.Units[tier.Unit]
+				if info ~= nil then classID = GameInfoTypes[info.Class] end
+			end
+
+			local ok = true
+			local techID = nil
+			if classID == nil then
+				print("[AIAircraftGrant] WARNING: unit/class not found, skipping: " .. label)
+				ok = false
+			elseif tier.Tech ~= nil then
+				techID = GameInfoTypes[tier.Tech]
+				if techID == nil then
+					print("[AIAircraftGrant] WARNING: tech not found (" .. tostring(tier.Tech) .. "), skipping " .. label)
 					ok = false
-				elseif tier.Tech ~= nil then
-					techID = GameInfoTypes[tier.Tech]
-					if techID == nil then
-						print("[AIAircraftGrant] WARNING: tech not found (" .. tostring(tier.Tech) .. "), skipping " .. label)
-						ok = false
-					end
 				end
+			end
 
-				if ok then
-					list[#list + 1] = { classID = classID, techID = techID }
-					trackedClassIDs[classID] = true
+			if ok then
+				entry.tiers[#entry.tiers + 1] = { classID = classID, techID = techID }
+				if classToType[classID] == nil then
+					classToType[classID] = typeIndex
+				elseif classToType[classID] ~= typeIndex then
+					print("[AIAircraftGrant] WARNING: class of " .. label .. " already belongs to another type; it will count there")
 				end
 			end
 		end
-		resolvedTiers[typeName] = list
+
+		resolvedTypes[typeIndex] = entry
 	end
 end
 
 -- The civ's own unit for each tier of a type (unique units substituted), cached.
-local function GetCivTiers(civID, typeName)
+local function GetCivTiers(civID, typeIndex)
 	local perCiv = civCache[civID]
 	if perCiv == nil then
 		perCiv = {}
 		civCache[civID] = perCiv
 	end
-	local cached = perCiv[typeName]
+	local cached = perCiv[typeIndex]
 	if cached ~= nil then return cached end
 
 	local list = {}
 	local overrides = classOverrides[civID]
-	for _, tier in ipairs(resolvedTiers[typeName] or {}) do
+	for _, tier in ipairs(resolvedTypes[typeIndex].tiers) do
 		local unitID = nil
 		if overrides ~= nil and overrides[tier.classID] ~= nil then
 			unitID = overrides[tier.classID]            -- unique unit, or false (none)
@@ -226,14 +259,14 @@ local function GetCivTiers(civID, typeName)
 		end
 	end
 
-	perCiv[typeName] = list
+	perCiv[typeIndex] = list
 	return list
 end
 
 -- Newest tier the team has the tech for, or nil.
-local function GetBestUnit(civID, teamTechs, typeName)
+local function GetBestUnit(civID, teamTechs, typeIndex)
 	local best = nil
-	for _, tier in ipairs(GetCivTiers(civID, typeName)) do
+	for _, tier in ipairs(GetCivTiers(civID, typeIndex)) do
 		if tier.techID == false or teamTechs:HasTech(tier.techID) then
 			best = tier.unitID
 		end
@@ -241,15 +274,17 @@ local function GetBestUnit(civID, teamTechs, typeName)
 	return best
 end
 
--- One pass over the player's units: total aircraft owned.
-local function CountAircraft(player)
-	local total = 0
+-- One pass over the player's units: how many they own of each configured type.
+local function CountByType(player)
+	local counts = {}
+	for i = 1, #resolvedTypes do counts[i] = 0 end
 	for unit in player:Units() do
-		if unit:GetDomainType() == DomainTypes.DOMAIN_AIR or trackedClassIDs[unit:GetUnitClassType()] then
-			total = total + 1
+		local typeIndex = classToType[unit:GetUnitClassType()]
+		if typeIndex ~= nil then
+			counts[typeIndex] = counts[typeIndex] + 1
 		end
 	end
-	return total
+	return counts
 end
 
 -- Air-domain units currently on a plot (city air capacity usage).
@@ -280,16 +315,17 @@ local function FindFallbackCity(player, capital)
 	return best
 end
 
-local function GetThreshold(numCities)
-	local t = CONFIG.BaseThreshold + numCities * CONFIG.AircraftPerCity
+local function GetThreshold(entry, numCities)
+	local t = entry.base + numCities * entry.perCity
 	t = math.floor(t + 0.5)
-	if t < CONFIG.MinThreshold then t = CONFIG.MinThreshold end
-	if t > CONFIG.MaxThreshold then t = CONFIG.MaxThreshold end
+	if t < entry.min then t = entry.min end
+	if t > entry.max then t = entry.max end
 	return t
 end
 
 local function OnPlayerDoTurn(playerID)
 	if not CONFIG.Enabled then return end
+	if #resolvedTypes == 0 then return end
 
 	local player = Players[playerID]
 	if player == nil
@@ -318,14 +354,20 @@ local function OnPlayerDoTurn(playerID)
 	local capPlot = capital:Plot()
 	if capPlot == nil then return end
 
-	local threshold = GetThreshold(numCities)
-	local total = CountAircraft(player)
-	if total >= threshold then return end
+	-- Per-type shortfall. Counting happens fully before any unit is created.
+	local counts = CountByType(player)
+	local missingByType = {}
+	local anyMissing = false
+	for i, entry in ipairs(resolvedTypes) do
+		local missing = GetThreshold(entry, numCities) - counts[i]
+		if missing < 0 then missing = 0 end
+		missingByType[i] = missing
+		if missing > 0 then anyMissing = true end
+	end
+	if not anyMissing then return end
 
-	local civID   = player:GetCivilizationType()
-	local missing = threshold - total
-	local maxPer  = CONFIG.MaxAirUnitsPerCity
-	local granted = 0
+	local civID  = player:GetCivilizationType()
+	local maxPer = CONFIG.MaxAirUnitsPerCity
 
 	-- Current grant target: starts at the capital, may switch once to a fallback city.
 	local tx, ty = capPlot:GetX(), capPlot:GetY()
@@ -349,13 +391,17 @@ local function OnPlayerDoTurn(playerID)
 	end
 
 	local outOfRoom = false
-	for _, typeName in ipairs(CONFIG.GrantOrder) do
-		local want = num(CONFIG.GrantPerType[typeName], 0)
-		if want > 0 then
-			local unitID = GetBestUnit(civID, teamTechs, typeName)
+	for i, entry in ipairs(resolvedTypes) do
+		local toGrant = missingByType[i]
+		if toGrant > 0 then
+			if entry.maxGrant > 0 and toGrant > entry.maxGrant then
+				toGrant = entry.maxGrant
+			end
+
+			local unitID = GetBestUnit(civID, teamTechs, i)
 			if unitID ~= nil then
-				for _ = 1, want do
-					if CONFIG.ClampToThreshold and missing <= 0 then break end
+				local grantedThisType = 0
+				for _ = 1, toGrant do
 					if not EnsureRoom() then
 						outOfRoom = true
 						break
@@ -365,18 +411,17 @@ local function OnPlayerDoTurn(playerID)
 						for _, promoID in ipairs(promotionIDs) do
 							newUnit:SetHasPromotion(promoID, true)
 						end
-						granted = granted + 1
+						grantedThisType = grantedThisType + 1
 						room = room - 1
-						missing = missing - 1
 					end
+				end
+				if grantedThisType > 0 then
+					dprint("player", playerID, entry.name, "had", counts[i],
+						"of", GetThreshold(entry, numCities), "- granted", grantedThisType)
 				end
 			end
 		end
 		if outOfRoom then break end
-	end
-
-	if granted > 0 then
-		dprint("player", playerID, "had", total, "of", threshold, "- granted", granted)
 	end
 end
 

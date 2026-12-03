@@ -82,19 +82,19 @@
 	<!-- ********************************Resoultion Tweaks*************************************-->
 	<LeagueSpecialSessions>
 		<Update>
-			<Set TurnsBetweenSessions="20" />
+			<Set TurnsBetweenSessions="25" />
 			<Where Type="LEAGUE_SPECIAL_SESSION_START_WORLD_CONGRESS"/>
 		</Update>
 		<Update>
-			<Set TurnsBetweenSessions="15" />
+			<Set TurnsBetweenSessions="20" />
 			<Where Type="LEAGUE_SPECIAL_SESSION_WELCOME_CITY_STATES"/>
 		</Update>
 		<Update>
-			<Set TurnsBetweenSessions="10" CivDelegates="2" HostDelegates="1"/>
+			<Set TurnsBetweenSessions="20" CivDelegates="2" HostDelegates="1"/>
 			<Where Type="LEAGUE_SPECIAL_SESSION_LEADERSHIP_COUNCIL"/>
 		</Update>
 		<Update>
-			<Set TurnsBetweenSessions="10" CivDelegates="3" CityStateDelegates="2" HostDelegates="1"/>
+			<Set TurnsBetweenSessions="20" CivDelegates="2" CityStateDelegates="2" HostDelegates="1"/>
 			<Where Type="LEAGUE_SPECIAL_SESSION_START_UNITED_NATIONS"/>
 		</Update>
 		

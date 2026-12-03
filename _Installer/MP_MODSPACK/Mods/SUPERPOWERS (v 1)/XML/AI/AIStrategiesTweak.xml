@@ -706,11 +706,11 @@
 
 		<!-- IDEOLOGIES -->
 		<Update>
-			<Set Value="-30"/>
+			<Set Value="-100"/>
 			<Where Name="OPINION_WEIGHT_SAME_LATE_POLICIES"/>
 		</Update>
 		<Update>
-			<Set Value="30"/>
+			<Set Value="10"/>
 			<Where Name="OPINION_WEIGHT_DIFFERENT_LATE_POLICIES"/>
 		</Update>
 

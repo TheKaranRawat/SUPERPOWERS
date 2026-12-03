@@ -25,6 +25,9 @@ function SetName(name)
 	
 	name = Locale.ToUpper(name);
 
+	-- Also show the name in the combat prediction panel, beside the portrait
+	Controls.EnemyName:SetText(name);
+
     local iNameLength = Locale.Length(name);
     if (iNameLength < 18) then
 	    Controls.UnitName:SetText(name);

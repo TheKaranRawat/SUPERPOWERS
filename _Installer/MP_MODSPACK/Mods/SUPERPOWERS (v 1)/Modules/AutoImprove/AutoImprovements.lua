@@ -10,12 +10,17 @@
 -- (inside a priority, tiles are taken nearest first; tiles at the same
 -- distance are taken in a fixed scan order).
 --
--- Pillaged improvements are repaired slowly (REPAIR_*); fallout is cleared on
--- its own, slower schedule (FALLOUT_*). Optionally (OUTSIDE_RANGE_*, off by
--- default) strategic/luxury resource tiles inside the player's borders but
--- beyond every city's reach are improved too. When an improvement cannot
--- coexist with a forest or jungle on the tile, that feature is cleared first
--- (CLEAR_FEATURES).
+-- Forests farther than FOREST_RANGE tiles from the city are left alone (so
+-- they are not cleared) until the Lumber Mill tech is known. Resource tiles
+-- are not affected by this.
+--
+-- Pillaged improvements are repaired slowly (REPAIR_*), but not while an
+-- at-war unit is within REPAIR_ENEMY_RANGE tiles of the tile. Fallout is
+-- cleared on its own, slower schedule (FALLOUT_*). Optionally
+-- (OUTSIDE_RANGE_*) strategic/luxury resource tiles inside the player's
+-- borders but beyond every city's reach are improved too. When an
+-- improvement cannot coexist with a forest or jungle on the tile, that
+-- feature is cleared first (CLEAR_FEATURES).
 --
 -- ANTIQUITY SITES (toggle: ANTIQUITY_ENABLED)
 -- Once the player has the tech that reveals antiquity sites, any site on a
@@ -45,6 +50,8 @@
 --     builds are tried best-first so most tiles need one or two CanBuild calls;
 --     water/mountain tiles skip the generic search; once the "other" quota is
 --     full, the generic CanBuild search is skipped entirely.
+--   * The enemy-nearby repair check only runs for tiles that are actually
+--     pillaged, on a city's repair turns.
 --   * The optional map-wide outside-range pass scans only a slice of the map
 --     per run (OUTSIDE_RANGE_SLICES) using cached plot handles.
 --==========================================================================
@@ -63,16 +70,28 @@ local CONFIG = {
 	APPLY_TO_AI          = true,
 	APPLY_TO_CITY_STATES = true,
 
-	SKIP_OCCUPIED_BY_ENEMY = true,     -- don't build/repair under at-war units
+	SKIP_OCCUPIED_BY_ENEMY = true,     -- don't build under at-war units
 
 	-- Plain (non-resource) tiles on water or mountains never get a generic
 	-- improvement, so skip searching them. Resource tiles are still handled.
 	SKIP_GENERIC_ON_WATER_AND_MOUNTAINS = true,
 
+	-- Forests farther than FOREST_RANGE tiles from the city get no plain
+	-- improvement (so they are not cleared for farms/mines) until the player
+	-- has the tech for the Lumber Mill. Forest tiles with a resource are not
+	-- affected, and neither are forests within range.
+	FOREST_RESTRICT_ENABLED = true,
+	FOREST_RANGE            = 3,       -- tiles from the city
+	-- Only used if the Lumber Mill build's tech cannot be read from the database
+	FOREST_UNLOCK_TECH      = "TECH_CONSTRUCTION",
+
 	-- Slow repair of pillaged improvements
 	REPAIR_PILLAGED  = true,
 	REPAIR_INTERVAL  = 4,              -- each city, every N turns
 	REPAIRS_PER_CITY = 2,
+	-- A pillaged tile is not repaired while an at-war unit is within this many
+	-- tiles of it (0 = only when an enemy stands on the tile itself)
+	REPAIR_ENEMY_RANGE = 2,
 
 	-- Fallout cleanup (separate from repairs)
 	REMOVE_FALLOUT    = true,
@@ -90,7 +109,7 @@ local CONFIG = {
 	-- extras) are improved per run.
 	OUTSIDE_RANGE_ENABLED  = true,
 	OUTSIDE_RANGE_INTERVAL = 6,        -- each player scans every N turns...
-	OUTSIDE_RANGE_SLICES   = 4,        -- ...1/N of the map each time
+	--OUTSIDE_RANGE_SLICES   = 4,        -- ...1/N of the map each time
 	OUTSIDE_RANGE_PER_RUN  = 3,        -- improvements allowed per scan run
 
 	-- ANTIQUITY SITES ------------------------------------------------------
@@ -153,6 +172,7 @@ local CONFIG = {
 		"IMPROVEMENT_CITADEL",
 		"IMPROVEMENT_LANDMARK",
 		"IMPROVEMENT_ARCHAEOLOGICAL_DIG",
+		"IMPROVEMENT_CANAL",
 	},
 
 	DEBUG = false,
@@ -173,6 +193,7 @@ local BUILD_INTERVAL   = math.max(1, math.floor(CONFIG.BUILD_INTERVAL))
 local BUILD_RANGE      = math.max(1, math.floor(CONFIG.BUILD_RANGE))
 local REPAIR_INTERVAL  = math.max(1, math.floor(CONFIG.REPAIR_INTERVAL))
 local REPAIRS_PER_CITY = math.max(1, math.floor(CONFIG.REPAIRS_PER_CITY))
+local REPAIR_ENEMY_RANGE = math.max(0, math.floor(CONFIG.REPAIR_ENEMY_RANGE))
 local SKIP_ENEMY       = CONFIG.SKIP_OCCUPIED_BY_ENEMY
 local FALLOUT_ID       = GameInfoTypes["FEATURE_FALLOUT"]
 local FALLOUT_ENABLED  = CONFIG.REMOVE_FALLOUT and FALLOUT_ID ~= nil
@@ -180,8 +201,10 @@ local FALLOUT_INTERVAL  = math.max(1, math.floor(CONFIG.FALLOUT_INTERVAL))
 local FALLOUTS_PER_CITY = math.max(1, math.floor(CONFIG.FALLOUTS_PER_CITY))
 local OUTSIDE_ENABLED   = CONFIG.OUTSIDE_RANGE_ENABLED
 local OUTSIDE_INTERVAL  = math.max(1, math.floor(CONFIG.OUTSIDE_RANGE_INTERVAL))
-local OUTSIDE_SLICES    = math.max(1, math.floor(CONFIG.OUTSIDE_RANGE_SLICES))
+--local OUTSIDE_SLICES    = math.max(1, math.floor(CONFIG.OUTSIDE_RANGE_SLICES))
 local OUTSIDE_PER_RUN   = math.max(1, math.floor(CONFIG.OUTSIDE_RANGE_PER_RUN))
+local FOREST_ID         = GameInfoTypes["FEATURE_FOREST"]
+local FOREST_RANGE      = math.max(0, math.floor(CONFIG.FOREST_RANGE))
 
 -- Plot types for the water/mountain shortcut (disabled if the globals are absent)
 local PLOT_OCEAN    = PlotTypes and PlotTypes.PLOT_OCEAN
@@ -283,6 +306,25 @@ table.sort(improvementBuilds, function(a, b)
 	return a.build < b.build
 end)
 
+-- Tech that unlocks the Lumber Mill (read from its build; config is the fallback)
+local forestUnlockTech = nil
+do
+	local lumberID = GameInfoTypes["IMPROVEMENT_LUMBERMILL"]
+	for i = 1, #improvementBuilds do
+		local b = improvementBuilds[i]
+		if b.improvement == lumberID then
+			forestUnlockTech = b.tech
+			break
+		end
+	end
+	forestUnlockTech = forestUnlockTech or GameInfoTypes[CONFIG.FOREST_UNLOCK_TECH]
+end
+local FOREST_ENABLED = CONFIG.FOREST_RESTRICT_ENABLED
+	and FOREST_ID ~= nil and forestUnlockTech ~= nil
+if CONFIG.FOREST_RESTRICT_ENABLED and not FOREST_ENABLED then
+	print("[AutoImprovements] Forest restriction disabled: forest feature or lumber mill tech not found.")
+end
+
 -- Improvements this script could have placed (only these may be replaced)
 local buildable = {}
 for i = 1, #improvementBuilds do buildable[improvementBuilds[i].improvement] = true end
@@ -378,6 +420,18 @@ local function BlockedByEnemy(pPlot, iTeam)
 	for i = 0, numUnits - 1 do
 		local pUnit = pPlot:GetUnit(i)
 		if pUnit and team:IsAtWar(pUnit:GetTeam()) then return true end
+	end
+	return false
+end
+
+-- True when an at-war unit stands on the tile or within `range` tiles of it
+local function EnemyNearby(pPlot, iTeam, range)
+	local x, y = pPlot:GetX(), pPlot:GetY()
+	for dx = -range, range do
+		for dy = -range, range do
+			local pNear = Map.PlotXYWithRangeCheck(x, y, dx, dy, range)
+			if pNear and BlockedByEnemy(pNear, iTeam) then return true end
+		end
 	end
 	return false
 end
@@ -552,7 +606,7 @@ end
 -- ranked plain improvement (also acts as a stand-in until the resource's
 -- own improvement is unlocked; ChooseUpgrade replaces it later).
 -- allowGeneric=false skips the plain-improvement search (used once the
--- "other" quota is already full, since the result would be discarded).
+-- "other" quota is already full, or for forests that are still protected).
 local function ChooseForEmpty(pPlot, iPlayer, iTeam, builds, nBuilds, available, allowGeneric)
 	local resID = pPlot:GetResourceType(iTeam)
 	if resID ~= nil and resID >= 0 then
@@ -624,10 +678,14 @@ end
 --------------------------------------------------------------------------
 -- BUILD PASS (one city)
 -- Tiles are gathered per tier in scan order, then applied tier 1 -> 3.
+-- forestLocked: the player lacks the Lumber Mill tech, so forests farther
+-- than FOREST_RANGE from this city get no plain improvement.
 --------------------------------------------------------------------------
-local function BuildForCity(iPlayer, iTeam, builds, nBuilds, available, perTurn, nPlots)
+local function BuildForCity(pCity, iPlayer, iTeam, builds, nBuilds, available, perTurn, nPlots, forestLocked)
 	local tiers = { {}, {}, {} }
 	local others = tiers[3]
+	local cx, cy
+	if forestLocked then cx, cy = pCity:GetX(), pCity:GetY() end
 
 	for i = 1, nPlots do
 		local pPlot = scratchPlots[i]
@@ -635,8 +693,12 @@ local function BuildForCity(iPlayer, iTeam, builds, nBuilds, available, perTurn,
 		local b, tier
 		if imp == NO_IMPROVEMENT then
 			if not (SKIP_ENEMY and BlockedByEnemy(pPlot, iTeam)) then
-				b, tier = ChooseForEmpty(pPlot, iPlayer, iTeam, builds, nBuilds, available,
-					#others < perTurn)
+				local generic = #others < perTurn
+				if generic and forestLocked and pPlot:GetFeatureType() == FOREST_ID
+					and Map.PlotDistance(cx, cy, pPlot:GetX(), pPlot:GetY()) > FOREST_RANGE then
+					generic = false   -- far forest stays untouched until Lumber Mill
+				end
+				b, tier = ChooseForEmpty(pPlot, iPlayer, iTeam, builds, nBuilds, available, generic)
 			end
 		else
 			b, tier = ChooseUpgrade(pPlot, iPlayer, iTeam, imp, available)
@@ -657,7 +719,7 @@ local function BuildForCity(iPlayer, iTeam, builds, nBuilds, available, perTurn,
 end
 
 --------------------------------------------------------------------------
--- OUTSIDE-RANGE PASS (one player; OFF by default)
+-- OUTSIDE-RANGE PASS (one player)
 -- Strategic / luxury resource tiles (and antiquity sites) anywhere inside the
 -- player's borders. City passes run first, so this mostly finds tiles beyond
 -- every city's reach. Only connecting improvements are placed here.
@@ -666,59 +728,60 @@ end
 -- Plot handles (not game state) are cached on first use, so a scan costs one
 -- ownership check per tile instead of two engine calls.
 local allPlots, numAllPlots = nil, 0
-local function GetAllPlots()
-	if allPlots == nil then
-		local list = {}
-		local total = Map.GetNumPlots()
-		for i = 0, total - 1 do list[i + 1] = Map.GetPlotByIndex(i) end
-		allPlots, numAllPlots = list, total
+-- Plot handles of every strategic/luxury/antiquity-site resource tile.
+-- Built once, in plot index order (identical on every client). Only
+-- handles are cached; everything is re-checked live when used.
+local resourcePlots = nil
+local function GetResourcePlots()
+	if resourcePlots == nil then
+		local list, n = {}, 0
+		for i = 0, Map.GetNumPlots() - 1 do
+			local pPlot = Map.GetPlotByIndex(i)
+			if pPlot then
+				local resID = pPlot:GetResourceType(-1)   -- -1 = real resource, ignores team visibility
+				if resID ~= nil and resID >= 0 then
+					local tier = resourceTier[resID]
+					if (tier and tier <= 2) or siteReveal[resID] ~= nil then
+						n = n + 1
+						list[n] = pPlot
+					end
+				end
+			end
+		end
+		resourcePlots = list
 	end
-	return allPlots, numAllPlots
+	return resourcePlots
 end
 
 local function ImproveOutsideRange(iPlayer, iTeam, available, perRun, antActive)
 	local tiers = { {}, {} }
 	local team = Teams[iTeam]
-	local antDone = 0
-	local found = 0
+	local antDone, antCap = 0, ANT_PER_TURN * 2
+	local plots = GetResourcePlots()
 
-	-- This run covers one slice of the map; the slice advances every run
-	local plots, total = GetAllPlots()
-	local sliceSize = math.ceil(total / OUTSIDE_SLICES)
-	local slice = math.floor(Game.GetGameTurn() / OUTSIDE_INTERVAL) % OUTSIDE_SLICES
-	local first = slice * sliceSize + 1
-	local last = math.min(total, first + sliceSize - 1)
-
-	-- The whole slice is scanned (no early exit) so antiquity sites and
-	-- both resource tiers are always seen; only the quota limits placement.
-	for i = first, last do
+	for i = 1, #plots do
 		local pPlot = plots[i]
-		if pPlot and pPlot:GetOwner() == iPlayer and not pPlot:IsCity() then
-			local resID = pPlot:GetResourceType(iTeam)
+		if pPlot:GetOwner() == iPlayer and not pPlot:IsCity() then
+			local resID = pPlot:GetResourceType(iTeam)   -- team view: hidden resources stay hidden
 			if resID ~= nil and resID >= 0 then
 				if siteReveal[resID] ~= nil then
-					if antActive and antDone < ANT_PER_TURN * 2
+					if antActive and antDone < antCap
 						and ProcessSite(pPlot, iPlayer, iTeam, team) then
 						antDone = antDone + 1
 					end
 				else
 					local tier = resourceTier[resID] or 3
-					if tier <= 2 then
+					if tier <= 2 and #tiers[tier] < perRun then
 						local imp = pPlot:GetImprovementType()
-						local b = nil
-						if imp == NO_IMPROVEMENT then
-							b = ConnectBuild(pPlot, iPlayer, resID, available)
-						elseif buildable[imp] then
+						local wants = (imp == NO_IMPROVEMENT)
+						if not wants and buildable[imp] then
 							local current = improvementConnects[imp]
-							if not (current and current[resID]) then
-								b = ConnectBuild(pPlot, iPlayer, resID, available)
-							end
+							wants = not (current and current[resID])
 						end
-
-						if b and not (SKIP_ENEMY and BlockedByEnemy(pPlot, iTeam)) then
-							found = found + 1
-							local list = tiers[tier]
-							if #list < perRun then
+						if wants and not (SKIP_ENEMY and BlockedByEnemy(pPlot, iTeam)) then
+							local b = ConnectBuild(pPlot, iPlayer, resID, available)
+							if b then
+								local list = tiers[tier]
 								list[#list + 1] = { plot = pPlot, build = b }
 							end
 						end
@@ -728,14 +791,12 @@ local function ImproveOutsideRange(iPlayer, iTeam, available, perRun, antActive)
 		end
 	end
 
-	if DEBUG then
-		dprint("Player", iPlayer, "outside slice", slice, "candidates", found, "antiquity", antDone)
-	end
 	ApplyTiers(tiers, perRun, iPlayer)
 end
 
 --------------------------------------------------------------------------
--- REPAIR PASS (one city): first pillaged tile in scan order, not blocked
+-- REPAIR PASS (one city): first pillaged tiles in scan order, skipping any
+-- with an at-war unit within REPAIR_ENEMY_RANGE tiles
 --------------------------------------------------------------------------
 local function RepairCity(iPlayer, iTeam, nPlots)
 	local repaired = 0
@@ -743,7 +804,7 @@ local function RepairCity(iPlayer, iTeam, nPlots)
 		local pPlot = scratchPlots[i]
 		if pPlot:GetImprovementType() ~= NO_IMPROVEMENT
 			and pPlot:IsImprovementPillaged()
-			and not BlockedByEnemy(pPlot, iTeam) then
+			and not EnemyNearby(pPlot, iTeam, REPAIR_ENEMY_RANGE) then
 			pPlot:SetImprovementPillaged(false)
 			if DEBUG then dprint("Player", iPlayer, "repaired", pPlot:GetX(), pPlot:GetY()) end
 			repaired = repaired + 1
@@ -784,6 +845,7 @@ local function DoTurn(iPlayer)
 	local turn = Game.GetGameTurn()
 	local builds, nBuilds, available, perTurn
 	local antActive = AntiquityActive(iTeam)
+	local forestLocked = FOREST_ENABLED and not Teams[iTeam]:IsHasTech(forestUnlockTech)
 
 	local outsideDue = OUTSIDE_ENABLED and (turn + iPlayer) % OUTSIDE_INTERVAL == 0
 	if outsideDue then
@@ -811,7 +873,7 @@ local function DoTurn(iPlayer)
 					builds, nBuilds, available = GetAvailableBuilds(iTeam, pPlayer:GetCivilizationType())
 				end
 				if nBuilds > 0 then
-					BuildForCity(iPlayer, iTeam, builds, nBuilds, available, perTurn, nPlots)
+					BuildForCity(pCity, iPlayer, iTeam, builds, nBuilds, available, perTurn, nPlots, forestLocked)
 				end
 			end
 		end

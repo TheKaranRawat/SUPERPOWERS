@@ -3,10 +3,11 @@
 -- Gives AI civs nuclear units once they have completed the Manhattan Project.
 --   * Unit type depends on techs (best available wins)
 --   * Only gifted while the AI is below a city-based nuke threshold
---   * Requires the AI to own Uranium
---   * Runs once every 20 turns per AI (staggered by player ID to spread load)
+--   * Requires the AI to own Uranium OR be ranked past a configurable world rank
+--   * Runs once every N turns per AI (staggered by player ID to spread load)
 -- Multiplayer safe: gameplay events only, no UI calls, no math.random,
 -- only synced Game.Rand, deterministic player iteration, no persistent state.
+-- World rank is derived from synced player scores, with ties broken by player ID.
 --------------------------------------------------------------------------------
 
 -- ---------------------------------------------------------------------------
@@ -18,6 +19,12 @@ local CITIES_PER_NUKE    = 4    -- threshold = floor(cities / CITIES_PER_NUKE)
 local MIN_THRESHOLD      = 1    -- an AI with at least 1 city can hold 1 nuke
 local MAX_THRESHOLD      = 8    -- hard cap on nukes held at once
 local MAX_GIFT_PER_RUN   = 2    -- never give more than this in a single run
+
+-- Uranium bypass: an AI without Uranium still qualifies if its world rank
+-- (1 = highest score among living major civs) is numerically GREATER than this.
+-- With 4, civs ranked 5th or lower qualify without Uranium.
+local WORLD_RANK_THRESHOLD = 4
+local RANK_BYPASS_ENABLED  = true  -- set false to require Uranium always
 
 -- ---------------------------------------------------------------------------
 -- Cached lookups (done once at load, not every turn)
@@ -92,6 +99,37 @@ local function GetCityList(pPlayer)
 	return cities
 end
 
+-- World rank among living major civs, 1 = best score.
+-- Ties are broken by lower player ID so every client computes the same rank.
+local function GetWorldRank(iPlayer)
+	local myScore = Players[iPlayer]:GetScore()
+	local rank = 1
+	for i = 0, MAX_MAJOR - 1 do
+		if i ~= iPlayer then
+			local pOther = Players[i]
+			if pOther ~= nil and pOther:IsAlive() then
+				local otherScore = pOther:GetScore()
+				if otherScore > myScore or (otherScore == myScore and i < iPlayer) then
+					rank = rank + 1
+				end
+			end
+		end
+	end
+	return rank
+end
+
+-- Uranium owned/imported, or (optionally) ranked past the threshold.
+-- Uranium is checked first so the rank loop only runs when needed.
+local function MeetsResourceOrRankRequirement(pPlayer, iPlayer)
+	if pPlayer:GetNumResourceTotal(RESOURCE_URANIUM, true) > 0 then
+		return true
+	end
+	if RANK_BYPASS_ENABLED and GetWorldRank(iPlayer) > WORLD_RANK_THRESHOLD then
+		return true
+	end
+	return false
+end
+
 -- ---------------------------------------------------------------------------
 -- Main
 -- ---------------------------------------------------------------------------
@@ -115,8 +153,8 @@ local function OnPlayerDoTurn(iPlayer)
 	local unitID = GetBestNukeUnit(pTeam:GetTeamTechs())
 	if unitID == nil then return end
 
-	-- 3. Must have Uranium (owned or imported)
-	if pPlayer:GetNumResourceTotal(RESOURCE_URANIUM, true) <= 0 then return end
+	-- 3. Must have Uranium OR be ranked worse than WORLD_RANK_THRESHOLD
+	if not MeetsResourceOrRankRequirement(pPlayer, iPlayer) then return end
 
 	-- 4. Below the city-based threshold?
 	local deficit = GetThreshold(pPlayer) - CountNukes(pPlayer)

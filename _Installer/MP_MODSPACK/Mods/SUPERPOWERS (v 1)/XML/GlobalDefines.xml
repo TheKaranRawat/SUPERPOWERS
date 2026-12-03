@@ -25,6 +25,15 @@
 			<Where Name="EVENTS_NUCLEAR_DETONATION"/>
 			<Set Value="1"/>
 		</Update>
+
+		<Update>
+			<Where Name="EVENTS_REBASE"/>
+			<Set Value="1"/>
+		</Update>
+		<Update>
+			<Where Name="EVENTS_MINORS"/>
+			<Set Value="1"/>
+		</Update>
 		
 		<!-- Stops the AI from adding zero-value items (eg late game horses) into trade offers -->
 		<Update>
@@ -366,7 +375,7 @@
 		</Update>
 
 		<Update>
-			<Set Value="-50"/>
+			<Set Value="-40"/>
 			<Where Name="SUPER_UNHAPPY_THRESHOLD" />
 		</Update>
 

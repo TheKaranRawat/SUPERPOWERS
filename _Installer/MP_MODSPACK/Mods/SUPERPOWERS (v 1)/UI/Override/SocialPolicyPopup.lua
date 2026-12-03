@@ -213,10 +213,12 @@ end
 
 local g_BranchEraPrereq = {
 	POLICY_BRANCH_HONOR = "ERA_CLASSICAL",
+	POLICY_BRANCH_PIETY = "ERA_CLASSICAL",   -- only needed if Piety has no EraPrereq in the database
 };
 -- Completing ANY of these branches bypasses the era requirement
 local g_BranchEraBypass = {
 	POLICY_BRANCH_HONOR = { "POLICY_BRANCH_TRADITION", "POLICY_BRANCH_LIBERTY" },
+	POLICY_BRANCH_PIETY = { "POLICY_BRANCH_TRADITION", "POLICY_BRANCH_LIBERTY" },
 };
 
 function IsBranchEraLocked(player, branchInfo)

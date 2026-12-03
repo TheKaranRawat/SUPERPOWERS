@@ -401,7 +401,8 @@ unitcombat fixes
 	refugee ctd
 	proliferation future era
 	settler limits
-rename civs by ideology
+	
+	rename civs by ideology -> pause
 cold war crisis ui popup when two manhattan researched -> alert when two nuclear powers at wars
 superevents
 diplomacy texts update for events
@@ -415,7 +416,80 @@ GRADIENT UI FOR PRODUCTION
 	reduce city states
 budget screen
 anti snowball
+automate modpack making
+closed border CS explained
+delete instantly deletes
+hide can fire upon notif
+DLL to make all diplomacy happen after turn
+speed up CS turns
+era popup slide out
+hide ask for embassy
+make all ai diplomacy happen at turn end -> sent an offer
+prevent building destruction on capture
+citystate ally icon background for contrast
+prevent autobuild from building canals
+banner for all world congress proposals
+turn time from unit move
+reduce great generals/great prophets
+AI should make peace after a long war
+stop asking to confirm in world congress/delete
+open ideology when asking to choose tenet
+ctrl+lclick mass orders
+declare war on #1 player if they are in the lead by certain year/tech
+chat panel disable
+	shoshone disable ability -> fixed
+	ai throttle script might be working on players -> reconnects
+only one canal model
+pre-industrial armies, give cav-> artillery
+revolt -> revolt removes pops from your city send alert -> grants barbarians extra strength
+tactical nukes
+	change railgun ship icon
+only give navy if they have strategics
+reduce notif text size
+slowdown world congress
+	separate thresholds for unit classes in naval grants
+
+COMMAND CENTER UI FEATURE
+fix cancel last mission position
+chosen ideology notif
+	prevent AI asking for embassy
+seconds to midnight
+	reduce maintenance for ai
+	ideology rework
+	ideology UI
+	calculates world by ideology
+	less warmongerong against ideological opponents
+same ideology friendlier
+shown in UI
+	should be in place of the cold war UI since it unlocks before it
+defensive pact blocks war
+ideological pact new diplo
+add new diplo features
+discover a future tech building ability
+more combat effects
+highlight ideology window if two ideologies are at war
+Stat randomness
+Stat labels
+
+battleships counter cruisers/ carrier aircraft counter naval units
+hide some graphs in demographics
+still asking for embassy
+give settler to civs that haven't expanded
+AI reluctant to give open borders unless a lot of money is paid
+add info button
+anchor icon slight bleed on left fix
 ------------------------------------------------
+PROMOTION_NAVALMELEE_COMBAT
+PROMOTION_NAVAL_HIT_AND_RUN
+PROMOTION_NAVAL_RANGED_SHIP
+
+
+DESTROYER [UNITCOMBAT_NAVALMELEE] -> PROMOTION_DESTROYER_COMBAT	(destroyer)
+CRUISER [UNITCOMBAT_NAVALRANGED] -> PROMOTION_ANTI_AIR_SHIP (ciws) 	PROMOTION_NAVAL_RANGED_CRUISER (cruiser)
+BATTLESHIP -> PROMOTION_NAVAL_CAPITAL_SHIP
+SUBMARINE -> PROMOTION_SUBMARINE_COMBAT
+CARRIER JET -> 
+
 GRAND NARRATIVE
 Building_TradeRouteYieldChange
 TXT_KEY_SP_VERSION
@@ -430,6 +504,9 @@ g_isSmallScreen
 POLICY_DOUBLE_AGENTS
 POLICY_SPACE_PROCUREMENTS
 
+[14663.421] Runtime Error: [string "D:\Users\Documents\My Games\Sid Meier's Civil..."]:24: attempt to index local 'instance' (a nil value)
+[14663.421] Runtime Error: [string "D:\Users\Documents\My Games\Sid Meier's Civil..."]:172: attempt to index local 'city' (a nil value)
+fix  "BUILD_TRADING_POST" does not exist in Builds
 POLICY_MERCANTILISM
 if UI.IsDX9() then
 uiMsg == 523
@@ -440,3 +517,5 @@ minor civ popup disable
 	automate button visible workers
 city founding crash sometimes
 ENABLE UNIT ABILITIES BUT ONLY IN SINGLEPLAYER
+
+

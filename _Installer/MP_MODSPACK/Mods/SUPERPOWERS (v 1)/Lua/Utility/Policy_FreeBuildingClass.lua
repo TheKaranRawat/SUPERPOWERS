@@ -111,7 +111,9 @@ end
 
 function AddPolicyBuildingsToCapital(playerID)
 	local player = Players[playerID];
+	if player == nil then return end
 	local capital = player:GetCapitalCity();
+	if capital == nil then return end
 	local policyID;
 	local buildingType;
 
@@ -157,7 +159,8 @@ function PolicyBuildingOnCityCapture(oldPlayerID, bCapital, iX, iY, newPlayerID,
 	end
 
 	-- If the new player just recovered their capital, they will need to have their capital-only policy buildings moved
-	if newPlayer:GetCapitalCity():GetID() == city:GetID() then
+	local newCapital = newPlayer:GetCapitalCity()
+	if newCapital ~= nil and newCapital:GetID() == city:GetID() then
 		local policyID;
 		local buildingType;
 		local buildingTypeID;
@@ -236,10 +239,10 @@ function RemoveAllBlockedPolicyBuildings(playerID)
 				buildingTypeID = GameInfoTypes[buildingType];
 
 				-- If the city has the building, remove it
-				if(capital:IsHasBuilding(buildingTypeID)) then
+				if(capital ~= nil and capital:IsHasBuilding(buildingTypeID)) then
 					-- Remove any specialists from the building
 					while(capital:GetNumSpecialistsInBuilding(buildingTypeID) > 0) do
-						city:DoTask(TaskTypes.TASK_REMOVE_SPECIALIST, 1, buildingTypeID, playerID); --The second arg doesn't seem to do anything, don't know what the forth arg does
+						capital:DoTask(TaskTypes.TASK_REMOVE_SPECIALIST, 1, buildingTypeID, playerID); --The second arg doesn't seem to do anything, don't know what the forth arg does
 					end
 					-- Remove the building
 --					city:SetNumRealBuilding(GameInfoTypes[buildingType], 0);
@@ -256,6 +259,7 @@ function RemoveAllBlockedPolicyBuildings(playerID)
 
 				if(player:HasPolicy(policyID) and player:IsPolicyBlocked(policyID) and row.IsRemovedWhenPolicyBlocked) then
 					buildingType = GetBuildingTypeFromClass(row.BuildingClassType, player:GetCivilizationType());
+					buildingTypeID = GameInfoTypes[buildingType];
 					if(city:IsHasBuilding(buildingTypeID)) then
 						while(city:GetNumSpecialistsInBuilding(buildingTypeID) > 0) do
 							city:DoTask(TaskTypes.TASK_REMOVE_SPECIALIST, 1, buildingTypeID, playerID); --The second arg doesn't seem to do anything, don't know what the forth arg does
@@ -273,6 +277,7 @@ function RemoveAllBlockedPolicyBuildings(playerID)
 
 					if(player:HasPolicy(policyID) and player:IsPolicyBlocked(policyID) and row.IsRemovedWhenPolicyBlocked) then
 						buildingType = GetBuildingTypeFromClass(row.BuildingClassType, player:GetCivilizationType());
+						buildingTypeID = GameInfoTypes[buildingType];
 						if(city:IsHasBuilding(buildingTypeID)) then
 							while(city:GetNumSpecialistsInBuilding(buildingTypeID) > 0) do
 								city:DoTask(TaskTypes.TASK_REMOVE_SPECIALIST, 1, buildingTypeID, playerID); --The second arg doesn't seem to do anything, don't know what the forth arg does

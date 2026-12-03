@@ -1,8 +1,10 @@
 -------------------------------------------------------------------------------
--- AINavalReinforcements.lua  (v2 - unit class based, automatic upgrades)
+-- AINavalReinforcements.lua  (v3.1 - unit class based, automatic upgrades,
+--                              resource requirements)
 -- Grants AI civs naval units (Capital ship / Escort / Carrier) in their
--- capital (or largest coastal city) once a tech is known, topping them up
--- whenever they have fewer combat naval units than a city-based threshold.
+-- capital (or largest coastal city) once a tech is known. Every naval TYPE has
+-- its OWN threshold and is topped up only when the AI owns fewer units of that
+-- type than that type's threshold (v4: per-type thresholds).
 --
 -- Tiers are resolved by UNIT CLASS per civilization, so a civ whose unique
 -- unit replaces a class (Civilization_UnitClassOverrides) is granted its
@@ -12,6 +14,15 @@
 -- unit's PrereqTech in the database. As soon as a civ researches the tech for
 -- a newer tier, that tier is granted instead of the older one. Nothing to
 -- maintain by hand; add Tech = "TECH_X" to a tier only to override.
+--
+-- RESOURCE REQUIREMENTS: a unit is only granted if the civ has the spare
+-- strategic resources it needs (e.g. uranium for nuclear carriers). The
+-- requirements are read from the database. Optionally falls back to the newest
+-- older tier the civ can afford.
+--
+-- v3.1 FIX: the legacy Units.ResourceType column does not exist in every
+-- ruleset, and indexing a missing column throws "Cannot find key". That
+-- access is now wrapped in pcall, so it is used only where the column exists.
 --
 -- Multiplayer safe : no UI calls, no randomness, no stored gameplay state.
 --                    Only runs for AI players inside GameEvents.PlayerDoTurn
@@ -36,14 +47,21 @@ local CONFIG = {
 	-- Only check each AI every N turns (staggered per player to spread load).
 	CheckInterval = 10,
 
-	-- Threshold = BaseThreshold + (number of cities * UnitsPerCity),
-	-- rounded up, then clamped to Min/Max.
-	BaseThreshold = 0,
-	UnitsPerCity  = 1,
-	MinThreshold  = 5,
-	MaxThreshold  = 20,
+	-- Per-type thresholds. For each type:
+	--     threshold = BaseThreshold + (cities * UnitsPerCity),
+	--     rounded up, then clamped to MinThreshold..MaxThreshold.
+	-- A type is topped up only while the AI owns fewer units of that type
+	-- (every class listed in that type's Tiers counts) than its threshold.
+	-- Any field left out of a type falls back to Default.
+	Thresholds = {
+		Default = { BaseThreshold = 0, UnitsPerCity = 1, MinThreshold = 2, MaxThreshold = 6 },
 
-	-- How many of each type to grant per check while below the threshold.
+		Capital = { BaseThreshold = 0, UnitsPerCity = 0.5, MinThreshold = 2, MaxThreshold = 6 },
+		Escort  = { BaseThreshold = 0, UnitsPerCity = 1,   MinThreshold = 3, MaxThreshold = 10 },
+		Carrier = { BaseThreshold = 0, UnitsPerCity = 0.3, MinThreshold = 1, MaxThreshold = 3 },
+	},
+
+	-- Max units of each type to grant per check while below ITS threshold.
 	GrantPerType = {
 		Capital = 1,
 		Escort  = 3,
@@ -54,8 +72,17 @@ local CONFIG = {
 	-- deficits are not always filled by the first type.
 	GrantOrder = { "Capital", "Escort", "Carrier" },
 
-	-- Hard cap on total units granted in a single check (safety valve).
+	-- Hard cap on total units granted in a single check, all types combined
+	-- (safety valve).
 	MaxGrantsPerCheck = 5,
+
+	-- Only grant a unit if the civ has the spare strategic resources it needs
+	-- (uranium for nuclear carriers, oil for battleships, etc.).
+	RequireResources = true,
+
+	-- If the newest researched tier can't be afforded, grant the newest older
+	-- tier the civ CAN afford instead. false = grant nothing for that type.
+	FallbackToOlderTier = true,
 
 	-- If the capital is not coastal, spawn in the largest coastal city.
 	FallbackToCoastalCity = true,
@@ -95,22 +122,22 @@ local CONFIG = {
 	-- requirement is read from that unit's PrereqTech. Add Tech = "TECH_X" to
 	-- a tier to override it. Verify names against your ruleset / mods.
 	Tiers = {
-        Capital = {
-            { Class = "UNITCLASS_DREADNOUGHT"          },
-            { Class = "UNITCLASS_BATTLESHIP"        },
-            { Class = "UNITCLASS_FUTURE_BATTLESHIP" },
-        },
-        Escort = {
-            { Class = "UNITCLASS_IRONCLAD"         },
-            { Class = "UNITCLASS_DESTROYER"       },
-            { Class = "UNITCLASS_MODERN_DESTROYER" },
-        },
-        Carrier = {
-            { Class = "UNITCLASS_CARRIER" },
-            { Class = "UNITCLASS_NUCLEAR_CARRIER" },
-            { Class = "UNITCLASS_SUPER_CARRIER" },
-        },
-    },
+		Capital = {
+			{ Class = "UNITCLASS_DREADNOUGHT"       },
+			{ Class = "UNITCLASS_BATTLESHIP"        },
+			{ Class = "UNITCLASS_FUTURE_BATTLESHIP" },
+		},
+		Escort = {
+			{ Class = "UNITCLASS_IRONCLAD"         },
+			{ Class = "UNITCLASS_DESTROYER"        },
+			{ Class = "UNITCLASS_MODERN_DESTROYER" },
+		},
+		Carrier = {
+			{ Class = "UNITCLASS_CARRIER"         },
+			{ Class = "UNITCLASS_NUCLEAR_CARRIER" },
+			{ Class = "UNITCLASS_SUPER_CARRIER"   },
+		},
+	},
 }
 
 ---------------------------------------------------------------------------
@@ -129,19 +156,16 @@ end
 local activationTechID = nil
 local maxMajorCivs     = 22
 local resolvedTiers    = {}   -- [typeName] = { {classID=, techID=<id or nil>}, ... }
-local trackedClassIDs  = {}   -- [unitClassID] = true (configured classes always count as naval)
+local classToType      = {}   -- [unitClassID] = typeName (configured classes count toward that type's total)
+local thresholds       = {}   -- [typeName] = { base=, perCity=, min=, max= }
 local classOverrides   = {}   -- [civID][classID] = unitID, or false if the civ has no unit of that class
 local civCache         = {}   -- [civID][typeName] = { {unitID=, techID=<id or false>}, ... }
 local unitAI           = {}   -- [typeName] = UnitAI enum value
-local countableCache   = {}   -- [unitTypeID] = true/false
 local promotionIDs     = {}   -- [typeName] = { promotionID, ... }
+local unitReqCache     = {}   -- [unitID] = { {resID=, cost=}, ... }
 
 local function Resolve()
 	CONFIG.CheckInterval      = math.max(1, math.floor(num(CONFIG.CheckInterval, 1)))
-	CONFIG.BaseThreshold      = num(CONFIG.BaseThreshold, 0)
-	CONFIG.UnitsPerCity       = num(CONFIG.UnitsPerCity, 1)
-	CONFIG.MinThreshold       = num(CONFIG.MinThreshold, 0)
-	CONFIG.MaxThreshold       = num(CONFIG.MaxThreshold, 999)
 	CONFIG.MaxGrantsPerCheck  = num(CONFIG.MaxGrantsPerCheck, 999)
 
 	if GameDefines ~= nil and GameDefines.MAX_MAJOR_CIVS ~= nil then
@@ -164,6 +188,22 @@ local function Resolve()
 			local unitID = row.UnitType and GameInfoTypes[row.UnitType] or nil
 			classOverrides[civID][classID] = unitID or false
 		end
+	end
+
+	-- Per-type thresholds (missing fields fall back to Default, then to built-ins).
+	local thrCfg = CONFIG.Thresholds or {}
+	local thrDef = thrCfg.Default or {}
+	for _, typeName in ipairs(CONFIG.GrantOrder) do
+		local t = thrCfg[typeName] or {}
+		local minT = num(t.MinThreshold, num(thrDef.MinThreshold, 0))
+		local maxT = num(t.MaxThreshold, num(thrDef.MaxThreshold, 999))
+		if maxT < minT then maxT = minT end
+		thresholds[typeName] = {
+			base    = num(t.BaseThreshold, num(thrDef.BaseThreshold, 0)),
+			perCity = num(t.UnitsPerCity, num(thrDef.UnitsPerCity, 1)),
+			min     = minT,
+			max     = maxT,
+		}
 	end
 
 	-- Configured tiers -> class IDs.
@@ -196,7 +236,11 @@ local function Resolve()
 
 				if ok then
 					list[#list + 1] = { classID = classID, techID = techID }
-					trackedClassIDs[classID] = true
+					if classToType[classID] == nil then
+						classToType[classID] = typeName
+					elseif classToType[classID] ~= typeName then
+						print("[AINavalReinf] WARNING: class of " .. label .. " already belongs to type " .. classToType[classID] .. "; it will count there")
+					end
 				end
 			end
 		else
@@ -288,44 +332,149 @@ local function GetCivTiers(civID, typeName)
 	return list
 end
 
--- Newest tier the team has the tech for, or nil.
-local function GetBestUnit(civID, teamTechs, typeName)
+-- Safe column reads for GameInfo rows. Indexing a column that does not exist
+-- throws (and logs) "Cannot find key". To avoid touching missing columns at
+-- all, the column names of a table are learned once from a sample row using
+-- pairs() (which does not trigger the missing-key error). If the columns
+-- cannot be listed, it falls back to a pcall-protected read.
+local columnSets = {}   -- [tag] = { [columnName] = true } or false (unknown)
+
+local function LearnColumns(tag, row)
+	local known = columnSets[tag]
+	if known ~= nil then return known end
+	known = false
+	pcall(function()
+		local set, any = {}, false
+		for k in pairs(row) do
+			set[k] = true
+			any = true
+		end
+		if any then known = set end
+	end)
+	columnSets[tag] = known
+	return known
+end
+
+local function SafeGet(row, key, tag)
+	if tag ~= nil then
+		local known = LearnColumns(tag, row)
+		if known and not known[key] then return nil end
+	end
+	local ok, value = pcall(function() return row[key] end)
+	if ok then return value end
+	return nil
+end
+
+-- Strategic resources a unit needs, read from the database and cached.
+local function GetUnitResourceReqs(unitID)
+	local reqs = unitReqCache[unitID]
+	if reqs ~= nil then return reqs end
+
+	reqs = {}
+	local info = GameInfo.Units[unitID]
+	if info ~= nil then
+		local seen = {}
+
+		-- Standard source: Unit_ResourceQuantityRequirements (UnitType, ResourceType, Cost).
+		-- Every column read goes through SafeGet, because indexing a column that
+		-- does not exist on a GameInfo row throws "Cannot find key".
+		local okTable, tbl = pcall(function() return GameInfo.Unit_ResourceQuantityRequirements end)
+		if okTable and tbl ~= nil then
+			pcall(function()
+				for row in tbl() do
+					if SafeGet(row, "UnitType", "ResReq") == info.Type then
+						local resName = SafeGet(row, "ResourceType", "ResReq")
+						local resID = resName ~= nil and GameInfoTypes[resName] or nil
+						if resID ~= nil and not seen[resID] then
+							reqs[#reqs + 1] = { resID = resID, cost = num(SafeGet(row, "Cost", "ResReq"), 1) }
+							seen[resID] = true
+						end
+					end
+				end
+			end)
+		end
+
+		-- Legacy single-resource column (1 required). This column does not
+		-- exist in every ruleset, and indexing a missing column on a GameInfo
+		-- row throws "Cannot find key", so the access is wrapped in pcall.
+		local legacyRes = SafeGet(info, "ResourceType", "Units")
+		if legacyRes ~= nil then
+			local resID = GameInfoTypes[legacyRes]
+			if resID ~= nil and not seen[resID] then
+				reqs[#reqs + 1] = { resID = resID, cost = 1 }
+			end
+		end
+	end
+
+	unitReqCache[unitID] = reqs
+	return reqs
+end
+
+-- True if the player has enough spare (unused, incl. imported) resources.
+-- `pending` (optional) = resources granted units use that the engine has not
+-- yet deducted from GetNumResourceAvailable (see NotePendingUse).
+local function CanAffordUnit(player, unitID, pending)
+	if not CONFIG.RequireResources then return true end
+	for _, req in ipairs(GetUnitResourceReqs(unitID)) do
+		local have = player:GetNumResourceAvailable(req.resID, true)
+		if pending ~= nil then have = have - (pending[req.resID] or 0) end
+		if have < req.cost then
+			return false
+		end
+	end
+	return true
+end
+
+-- Snapshot of available amounts for a unit's resources, taken before InitUnit.
+local function SnapshotResources(player, unitID)
+	local snap = {}
+	if not CONFIG.RequireResources then return snap end
+	for _, req in ipairs(GetUnitResourceReqs(unitID)) do
+		snap[req.resID] = player:GetNumResourceAvailable(req.resID, true)
+	end
+	return snap
+end
+
+-- After InitUnit: if the engine did NOT deduct a resource yet (available is
+-- unchanged), remember it locally so the next grant in this same check does
+-- not spend it twice. If the engine already deducted it, nothing is recorded,
+-- so there is never any double counting.
+local function NotePendingUse(player, unitID, snap, pending)
+	if not CONFIG.RequireResources then return end
+	for _, req in ipairs(GetUnitResourceReqs(unitID)) do
+		local before = snap[req.resID]
+		if before ~= nil and player:GetNumResourceAvailable(req.resID, true) >= before then
+			pending[req.resID] = (pending[req.resID] or 0) + req.cost
+		end
+	end
+end
+
+-- Newest tier the team has the tech for AND the player can afford, or nil.
+local function GetBestUnit(player, civID, teamTechs, typeName, pending)
 	local best = nil
 	for _, tier in ipairs(GetCivTiers(civID, typeName)) do
 		if tier.techID == false or teamTechs:HasTech(tier.techID) then
-			best = tier.unitID
+			if CanAffordUnit(player, tier.unitID, pending) then
+				best = tier.unitID
+			elseif not CONFIG.FallbackToOlderTier then
+				best = nil      -- newest researched tier is unaffordable: grant nothing
+			end
 		end
 	end
 	return best
 end
 
--- Combat naval unit? Sea domain AND (has combat/ranged strength OR belongs to
--- a configured class). Excludes work boats and cargo ships. Cached per type.
-local function IsCountableNaval(unitTypeID)
-	local c = countableCache[unitTypeID]
-	if c ~= nil then return c end
-
-	c = false
-	local info = GameInfo.Units[unitTypeID]
-	if info ~= nil and info.Domain == "DOMAIN_SEA" then
-		if (info.Combat or 0) > 0
-			or (info.RangedCombat or 0) > 0
-			or trackedClassIDs[GameInfoTypes[info.Class]] then
-			c = true
-		end
-	end
-	countableCache[unitTypeID] = c
-	return c
-end
-
-local function CountNavalUnits(player)
-	local count = 0
+-- One pass over the player's units: how many they own of each configured type.
+local function CountByType(player)
+	local counts = {}
+	for _, typeName in ipairs(CONFIG.GrantOrder) do counts[typeName] = 0 end
 	for unit in player:Units() do
-		if IsCountableNaval(unit:GetUnitType()) then
-			count = count + 1
+		local typeName = classToType[unit:GetUnitClassType()]
+		if typeName ~= nil then
+			counts[typeName] = counts[typeName] + 1
 		end
 	end
-	return count
+	return counts
 end
 
 local function IsCoastalCity(city)
@@ -354,11 +503,12 @@ local function GetSpawnCity(player)
 	return best
 end
 
-local function GetThreshold(numCities)
-	local t = CONFIG.BaseThreshold + numCities * CONFIG.UnitsPerCity
-	t = math.ceil(t)
-	if t < CONFIG.MinThreshold then t = CONFIG.MinThreshold end
-	if t > CONFIG.MaxThreshold then t = CONFIG.MaxThreshold end
+local function GetThreshold(typeName, numCities)
+	local cfg = thresholds[typeName]
+	if cfg == nil then return 0 end
+	local t = math.ceil(cfg.base + numCities * cfg.perCity)
+	if t < cfg.min then t = cfg.min end
+	if t > cfg.max then t = cfg.max end
 	return t
 end
 
@@ -391,10 +541,21 @@ local function OnPlayerDoTurn(playerID)
 	local teamTechs = Teams[player:GetTeam()]:GetTeamTechs()
 	if not teamTechs:HasTech(activationTechID) then return end
 
-	-- Only now iterate units.
-	local threshold = GetThreshold(numCities)
-	local navalCount = CountNavalUnits(player)
-	if navalCount >= threshold then return end
+	local order = CONFIG.GrantOrder
+	local numTypes = #order
+	if numTypes == 0 then return end
+
+	-- Only now iterate units. Per-type shortfall, counted before any grant.
+	local counts = CountByType(player)
+	local missing = {}
+	local anyMissing = false
+	for _, typeName in ipairs(order) do
+		local m = GetThreshold(typeName, numCities) - counts[typeName]
+		if m < 0 then m = 0 end
+		missing[typeName] = m
+		if m > 0 then anyMissing = true end
+	end
+	if not anyMissing then return end
 
 	local city = GetSpawnCity(player)
 	if city == nil then
@@ -404,51 +565,51 @@ local function OnPlayerDoTurn(playerID)
 
 	local x, y = city:GetX(), city:GetY()
 	local civID = player:GetCivilizationType()
-	local order = CONFIG.GrantOrder
-	local numTypes = #order
-	if numTypes == 0 then return end
-
 	local maxGrants = CONFIG.MaxGrantsPerCheck
 	local granted = 0
+	local pending = {}   -- [resourceID] = amount used by this check's grants but not yet deducted by the engine
 
 	-- Deterministic rotation of which type is served first.
 	local startIdx = math.floor(turn / interval) % numTypes
 
 	for i = 0, numTypes - 1 do
 		local typeName = order[((startIdx + i) % numTypes) + 1]
-		local want = num(CONFIG.GrantPerType[typeName], 0)
-		if want > 0 then
-			local unitID = GetBestUnit(civID, teamTechs, typeName)
-			if unitID ~= nil then
-				for _ = 1, want do
-					if navalCount >= threshold or granted >= maxGrants then break end
+		local want = math.min(num(CONFIG.GrantPerType[typeName], 0), missing[typeName] or 0)
+		for _ = 1, want do
+			if granted >= maxGrants then break end
 
-					local newUnit
-					local ai = unitAI[typeName]
-					if ai ~= nil then
-						newUnit = player:InitUnit(unitID, x, y, ai)
-					else
-						newUnit = player:InitUnit(unitID, x, y)
-					end
+			-- Re-evaluated each time: resources are used up by every grant.
+			local unitID = GetBestUnit(player, civID, teamTechs, typeName, pending)
+			if unitID == nil then break end
 
-					if newUnit ~= nil then
-						-- Promotions first: JumpToNearestValidPlot can remove the unit
-						-- if no valid plot exists, so don't touch it afterwards.
-						for _, promoID in ipairs(promotionIDs[typeName] or {}) do
-							newUnit:SetHasPromotion(promoID, true)
-						end
-						newUnit:JumpToNearestValidPlot()   -- avoids illegal stacking in the city
-						navalCount = navalCount + 1
-						granted = granted + 1
-					end
+			local snap = SnapshotResources(player, unitID)
+
+			local newUnit
+			local ai = unitAI[typeName]
+			if ai ~= nil then
+				newUnit = player:InitUnit(unitID, x, y, ai)
+			else
+				newUnit = player:InitUnit(unitID, x, y)
+			end
+
+			if newUnit ~= nil then
+				NotePendingUse(player, unitID, snap, pending)
+				-- Promotions first: JumpToNearestValidPlot can remove the unit
+				-- if no valid plot exists, so don't touch it afterwards.
+				for _, promoID in ipairs(promotionIDs[typeName] or {}) do
+					newUnit:SetHasPromotion(promoID, true)
 				end
+				newUnit:JumpToNearestValidPlot()   -- avoids illegal stacking in the city
+				granted = granted + 1
+			else
+				break   -- InitUnit failed; don't keep retrying this type
 			end
 		end
-		if navalCount >= threshold or granted >= maxGrants then break end
+		if granted >= maxGrants then break end
 	end
 
 	if granted > 0 then
-		dprint("player", playerID, "now", navalCount, "of", threshold, "- granted", granted)
+		dprint("player", playerID, "granted", granted)
 	end
 end
 

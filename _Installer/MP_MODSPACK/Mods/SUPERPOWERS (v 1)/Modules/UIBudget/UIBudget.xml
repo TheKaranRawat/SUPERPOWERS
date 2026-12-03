@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Context ColorSet="Beige_Black" Font="TwCenMT16" FontStyle="Shadow">
+  <Container ID="Popup" Anchor="C,C" Size="920,780" Hidden="1">
+    <!-- soft drop shadow: stacked translucent boxes, largest first -->
+    <Box Anchor="C,C" Offset="0,5" Size="984,844" Color="0,0,0,10" />
+    <Box Anchor="C,C" Offset="0,5" Size="976,836" Color="0,0,0,10" />
+    <Box Anchor="C,C" Offset="0,5" Size="968,828" Color="0,0,0,10" />
+    <Box Anchor="C,C" Offset="0,5" Size="960,820" Color="0,0,0,10" />
+    <Box Anchor="C,C" Offset="0,5" Size="952,812" Color="0,0,0,10" />
+    <Box Anchor="C,C" Offset="0,5" Size="944,804" Color="0,0,0,10" />
+    <Box Anchor="C,C" Offset="0,5" Size="936,796" Color="0,0,0,10" />
+    <Box Anchor="C,C" Offset="0,5" Size="928,788" Color="0,0,0,10" />
+    <Box ID="Panel" Anchor="C,C" Size="920,780" Color="14,21,28,245" ConsumeMouse="1">
+    <Box Anchor="L,T" Size="920,2" Color="70,150,230,255" />
+    <Label ID="Title" Anchor="C,T" Offset="0,10" Font="TwCenMT24" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="Budget Overview" />
+    <Label ID="SummaryText" Anchor="C,T" Offset="0,42" Font="TwCenMT16" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="" WrapWidth="860"/>
+
+    <Label ID="IncomeHead" Anchor="C,T" Offset="-295,128" Font="TwCenMT20" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="Income" />
+    <Label ID="ExpenseHead" Anchor="C,T" Offset="0,128" Font="TwCenMT20" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="Expenses" />
+    <Label ID="MilitaryHead" Anchor="C,T" Offset="295,128" Font="TwCenMT20" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="Military Upkeep" />
+    <Container ID="ChartStack" Offset="30,154" Size="885,220" />
+    <Label ID="IncomeTotal" Anchor="C,T" Offset="-295,277" Font="TwCenMT16" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="" />
+    <Label ID="ExpenseTotal" Anchor="C,T" Offset="0,277" Font="TwCenMT16" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="" />
+    <Label ID="MilitaryTotal" Anchor="C,T" Offset="295,277" Font="TwCenMT16" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="" />
+
+    <Label ID="GraphTitle" Anchor="C,T" Offset="0,394" Font="TwCenMT14" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="" />
+    <Box Offset="30,414" Size="860,180" Color="0,0,0,120">
+      <Container ID="GraphArea" Offset="0,0" Size="860,180" />
+    </Box>
+    <Label ID="AxisStart" Anchor="L,T" Offset="30,597" Font="TwCenMT14" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="" />
+    <Label ID="AxisEnd" Anchor="R,T" Offset="30,597" Font="TwCenMT14" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="" />
+
+    <Container ID="StatArea" Offset="30,622" Size="860,104" />
+
+    <GridButton ID="WindowButton" Style="BaseButton" String="" Anchor="L,B" Offset="30,10" Size="180,30">
+    </GridButton>
+    <GridButton ID="CloseButton" Style="BaseButton" Anchor="R,B" Offset="30,10" Size="120,30">
+      <Label Anchor="C,C" Offset="0,0" Font="TwCenMT16" String="Close" />
+    </GridButton>
+    </Box>
+  </Container>
+
+  <Instance Name="StripInstance">
+    <Box ID="Box" Size="1,1" Color="255,255,255,255" />
+  </Instance>
+  <Instance Name="BarInstance">
+    <Box ID="Box" Size="1,1" Color="255,255,255,255" />
+  </Instance>
+  <Instance Name="LegendInstance">
+    <Container ID="Root" Size="230,15">
+      <Box ID="Swatch" Offset="0,3" Size="10,10" Color="255,255,255,255" />
+      <Label ID="Text" Offset="16,0" Font="TwCenMT14" ColorSet="Beige_Black_Alpha" String="" />
+    </Container>
+  </Instance>
+  <Instance Name="StatInstance">
+    <Box ID="Root" Size="168,48" Color="40,55,70,255">
+      <Label ID="Name" Anchor="C,T" Offset="0,5" Font="TwCenMT14" String="" />
+      <Label ID="Value" Anchor="C,B" Offset="0,4" Font="TwCenMT16" String="" />
+    </Box>
+  </Instance>
+</Context>

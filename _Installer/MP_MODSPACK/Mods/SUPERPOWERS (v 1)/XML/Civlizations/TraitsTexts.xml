@@ -1351,8 +1351,18 @@
 			<Text>10 players with 8 City States.</Text>
 		</Replace>
 
-
-
+		<Replace Tag="TXT_KEY_MISSION_AIRLIFT_HELP">
+			<Text>Airlifts the unit to another city or friendly city state.</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_MISSION_ALERT_HELP">
+			<Text>The Unit will wake upon seeing an enemy. The unit receives a defensive bonus. Shift+Click for mass alert order.</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_MISSION_ALERT_NO_FORTIFY_HELP">
+			<Text>The Unit will wake upon seeing an enemy. Shift+Click for mass fortify order.</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_MISSION_SLEEP_HELP">
+			<Text>Order the Unit to remain inactive until the player provides it new orders. Shift+Click for mass sleep order.</Text>
+		</Replace>
 
 	</Language_en_US>
 	

@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Context Name="WorldIdeology" ColorSet="Beige_Black_Alpha" Font="TwCenMT20" FontStyle="Shadow">
+
+	<!-- ================================================================= -->
+	<!-- INSTANCES                                                         -->
+	<!--                                                                   -->
+	<!-- Hex*          = one map cell. One instance type per colour so the -->
+	<!--                 Lua never has to set a colour (zero API risk).    -->
+	<!--                 Size/offset are set from the layout in Lua.       -->
+	<!-- CardInstance  = "top spot" card (one per ideology that exists).   -->
+	<!-- RowInstance   = one nation in the scrolling list (680 x 48).      -->
+	<!--   Stat columns are offset from the RIGHT edge so header + rows    -->
+	<!--   line up:  Tenets = 204   Cities = 114   Score = 24              -->
+	<!-- ================================================================= -->
+
+	<Instance Name="HexFreedom"><Box ID="Root" Anchor="L,T" Size="6,6" Color="60,140,235,255"/></Instance>
+	<Instance Name="HexOrder"><Box ID="Root" Anchor="L,T" Size="6,6" Color="215,60,60,255"/></Instance>
+	<Instance Name="HexAutocracy"><Box ID="Root" Anchor="L,T" Size="6,6" Color="165,105,55,255"/></Instance>
+	<Instance Name="HexNone"><Box ID="Root" Anchor="L,T" Size="6,6" Color="125,130,140,255"/></Instance>
+	<Instance Name="HexUnowned"><Box ID="Root" Anchor="L,T" Size="6,6" Color="58,64,76,255"/></Instance>
+
+	<!-- Region name drawn on the map over a large group of one ideology -->
+	<Instance Name="MapLabelFreedom">
+		<Box ID="Root" Anchor="L,T" Size="140,24" Color="0,0,0,0">
+			<Label ID="Shadow" Anchor="C,C" Offset="1,1" Font="TwCenMT16" Color="0,0,0,255" String=""/>
+			<Label ID="Text"   Anchor="C,C" Offset="0,0" Font="TwCenMT16" Color="60,140,235,255" String=""/>
+		</Box>
+	</Instance>
+	<Instance Name="MapLabelOrder">
+		<Box ID="Root" Anchor="L,T" Size="140,24" Color="0,0,0,0">
+			<Label ID="Shadow" Anchor="C,C" Offset="1,1" Font="TwCenMT16" Color="0,0,0,255" String=""/>
+			<Label ID="Text"   Anchor="C,C" Offset="0,0" Font="TwCenMT16" Color="215,60,60,255" String=""/>
+		</Box>
+	</Instance>
+	<Instance Name="MapLabelAutocracy">
+		<Box ID="Root" Anchor="L,T" Size="140,24" Color="0,0,0,0">
+			<Label ID="Shadow" Anchor="C,C" Offset="1,1" Font="TwCenMT16" Color="0,0,0,255" String=""/>
+			<Label ID="Text"   Anchor="C,C" Offset="0,0" Font="TwCenMT16" Color="165,105,55,255" String=""/>
+		</Box>
+	</Instance>
+
+	<!-- Ideology top-spot card -->
+	<Instance Name="CardInstance">
+		<Box ID="Root" Anchor="L,T" Size="236,100" Color="212,175,90,255">
+			<Box Anchor="C,C" Size="234,98" Color="30,34,46,200"/>
+			<Box ID="TintF" Anchor="C,C" Size="234,98" Color="60,140,235,95" Hidden="1"/>
+			<Box ID="TintO" Anchor="C,C" Size="234,98" Color="215,60,60,95" Hidden="1"/>
+			<Box ID="TintA" Anchor="C,C" Size="234,98" Color="165,105,55,110" Hidden="1"/>
+			<Box ID="StripF" Anchor="L,T" Offset="1,1" Size="234,4" Color="60,140,235,255" Hidden="1"/>
+			<Box ID="StripO" Anchor="L,T" Offset="1,1" Size="234,4" Color="215,60,60,255" Hidden="1"/>
+			<Box ID="StripA" Anchor="L,T" Offset="1,1" Size="234,4" Color="165,105,55,255" Hidden="1"/>
+			<Box ID="Self" Anchor="L,C" Size="4,98" Color="90,200,140,255" Hidden="1"/>
+
+			<Label ID="Rank"     Anchor="L,T" Offset="12,8"  Font="TwCenMT24" String="1"/>
+			<Label ID="IdeoName" Anchor="L,T" Offset="40,12" Font="TwCenMT20" String=""/>
+
+			<Box ID="IconBox" Anchor="L,T" Offset="10,32" Size="64,64" Color="0,0,0,0">
+				<Image ID="CivIconBG"     Anchor="C,C" Size="64,64"/>
+				<Image ID="CivIconShadow" Anchor="C,C" Size="64,64"/>
+				<Image ID="CivIcon"       Anchor="C,C" Size="64,64"/>
+			</Box>
+
+			<Label ID="Name"   Anchor="L,T" Offset="82,34" Font="TwCenMT18" String=""/>
+			<Label ID="Leader" Anchor="L,T" Offset="82,56" Font="TwCenMT14" String=""/>
+			<Label ID="Stats"  Anchor="L,T" Offset="82,76" Font="TwCenMT14" String=""/>
+		</Box>
+	</Instance>
+
+	<!-- Nation row -->
+	<Instance Name="RowInstance">
+		<Box ID="Root" Anchor="L,T" Size="680,48" Color="22,26,36,225">
+			<Box Anchor="L,B" Size="680,1" Color="255,255,255,18"/>
+			<Box ID="Self" Anchor="L,C" Size="4,48" Color="90,200,140,255" Hidden="1"/>
+
+			<Label ID="Rank" Anchor="L,C" Offset="22,0" Font="TwCenMT18" String="1"/>
+
+			<Box ID="IconBox" Anchor="L,C" Offset="60,0" Size="45,45" Color="0,0,0,0">
+				<Image ID="CivIconBG"     Anchor="C,C" Size="45,45"/>
+				<Image ID="CivIconShadow" Anchor="C,C" Size="45,45"/>
+				<Image ID="CivIcon"       Anchor="C,C" Size="45,45"/>
+			</Box>
+
+			<Label ID="Name" Anchor="L,C" Offset="124,0" Font="TwCenMT18" String=""/>
+
+			<!-- ideology colour dot + name -->
+			<Box ID="DotF" Anchor="L,C" Offset="304,0" Size="10,10" Color="60,140,235,255" Hidden="1"/>
+			<Box ID="DotO" Anchor="L,C" Offset="304,0" Size="10,10" Color="215,60,60,255" Hidden="1"/>
+			<Box ID="DotA" Anchor="L,C" Offset="304,0" Size="10,10" Color="165,105,55,255" Hidden="1"/>
+			<Label ID="Ideology" Anchor="L,C" Offset="322,0" Font="TwCenMT18" String=""/>
+
+			<Label ID="Tenets" Anchor="R,C" Offset="204,0" Font="TwCenMT18" String="0"/>
+			<Label ID="Cities" Anchor="R,C" Offset="114,0" Font="TwCenMT18" String="0"/>
+			<Label ID="Score"  Anchor="R,C" Offset="24,0"  Font="TwCenMT18" String="0"/>
+		</Box>
+	</Instance>
+
+
+	<!-- ================================================================= -->
+	<!-- TOP RIGHT BUTTON (sizes/offsets overwritten from CONFIG in Lua)  -->
+	<!-- ================================================================= -->
+	<Button ID="IdeologyButton" Anchor="R,T" Offset="436,24" Size="64,64" Hidden="1" ConsumeMouse="1">
+		<Image ID="IconShadowFar"  Anchor="C,C" Offset="3,4" Size="64,64" Color="0,0,0,70"/>
+		<Image ID="IconShadowNear" Anchor="C,C" Offset="1,2" Size="64,64" Color="0,0,0,120"/>
+		<Image ID="ButtonIcon"     Anchor="C,C" Offset="0,0" Size="64,64" Color="255,255,255,225"/>
+	</Button>
+
+
+	<!-- ================================================================= -->
+	<!-- POPUP  (740 x 664 panel)                                          -->
+	<!--   y=12   title            y=44  description                       -->
+	<!--   y=108  divider                                                  -->
+	<!--   y=116  hex map frame (704 x 224, inner map area 700 x 216)      -->
+	<!--   y=348  ideology cards (100 high)                                -->
+	<!--   y=454  "ALL NATIONS" header                                     -->
+	<!--   y=480  scrolling nation list (156 high = 3 rows)                -->
+	<!--   footer at the bottom                                            -->
+	<!-- ================================================================= -->
+	<Box ID="Popup" Anchor="C,C" Size="parent,parent" Color="0,0,0,0" Hidden="1">
+
+		<Box ID="DimRoot" Anchor="C,C" Size="4096,2304" Color="0,0,0,120">
+			<Button ID="Backdrop" Anchor="C,C" Size="4096,2304" ConsumeMouse="1"/>
+		</Box>
+
+		<Box ID="AnimRoot" Anchor="C,C" Offset="0,92" Size="804,774" Color="0,0,0,0">
+
+			<Box Anchor="C,C" Size="750,770" Color="0,0,0,140"/>
+			<Box ID="Panel" Anchor="C,C" Size="740,768" Color="0,0,0,140" ConsumeMouse="1">
+
+				<Button ID="PanelCatcher" Anchor="C,C" Size="798,768" ConsumeMouse="1"/>
+
+				<Label ID="TitleShadow" Anchor="C,T" Offset="2,14" Font="TwCenMT24" Color="184,100,36,235" String=""/>
+				<Label ID="Title"       Anchor="C,T" Offset="0,12" Font="TwCenMT24" FontStyle="Shadow" Color="184,100,36,255" String=""/>
+				<Label ID="Description" Anchor="C,T" Offset="0,44" Font="TwCenMT16" WrapWidth="700" String=""/>
+
+				<Box Anchor="C,T" Offset="0,108" Size="730,1" Color="255,255,255,40"/>
+
+				<!-- HEX MAP -->
+				<Box ID="MapFrame" Anchor="C,T" Offset="0,116" Size="704,328" Color="255,255,255,45">
+					<Box Anchor="C,C" Size="702,326" Color="12,20,34,235"/>
+					<Box ID="MapArea" Anchor="C,C" Size="700,320" Color="0,0,0,0"/>
+					<Box ID="LabelArea" Anchor="C,C" Size="700,320" Color="0,0,0,0"/>
+				</Box>
+
+				<!-- TOP SPOT PER IDEOLOGY (cards for ideologies nobody follows are simply not created) -->
+				<Stack ID="CardStack" Anchor="C,T" Offset="0,452" StackGrowth="Right" Padding="8"/>
+
+				<!-- list header -->
+				<Box ID="OthersRow" Anchor="C,T" Offset="0,558" Size="680,22" Color="0,0,0,0">
+					<Label ID="OthersLabel" Anchor="L,C" Offset="22,0"  Font="TwCenMT14" String=""/>
+					<Label ID="HdrIdeology" Anchor="L,C" Offset="322,0" Font="TwCenMT14" String=""/>
+					<Label ID="HdrTenets"   Anchor="R,C" Offset="204,0" Font="TwCenMT14" String=""/>
+					<Label ID="HdrCities"   Anchor="R,C" Offset="114,0" Font="TwCenMT14" String=""/>
+					<Label ID="HdrScore"    Anchor="R,C" Offset="24,0"  Font="TwCenMT14" String=""/>
+					<Box Anchor="L,B" Size="680,1" Color="255,255,255,45"/>
+				</Box>
+
+				<ScrollPanel ID="Scroll" Anchor="C,T" Offset="0,584" Size="680,156" Vertical="1" AutoScrollBar="0">
+					<ScrollBar ID="ScrollBarCtl" Style="VertSlider" Length="120" Offset="-4000,18" Anchor="R,T" AnchorSide="O,I" Hidden="1"/>
+					<UpButton ID="ScrollUpCtl" Offset="-4000,0" Style="ScrollBarUp" Anchor="R,T" AnchorSide="O,I" Hidden="1"/>
+					<DownButton ID="ScrollDownCtl" Offset="-4000,0" Style="ScrollBarDown" Anchor="R,B" AnchorSide="O,I" Hidden="1"/>
+					<Stack ID="Stack" Anchor="L,T" StackGrowth="Bottom" Padding="4"/>
+				</ScrollPanel>
+
+				<Label ID="Footer" Anchor="C,B" Offset="0,8" Font="TwCenMT14" String=""/>
+
+				<Button ID="CloseButton" Anchor="R,T" Offset="12,12" Size="26,26" ConsumeMouse="1" Hidden="1">
+					<Box Anchor="C,C" Size="26,26" Color="52,58,74,255"/>
+					<Label Anchor="C,C" Font="TwCenMT18" String="X"/>
+				</Button>
+
+			</Box>
+
+			<!-- Header icon, drawn after the panel so it sits on top (set from CONFIG in Lua) -->
+			<Image ID="HeaderShadowFar"  Anchor="C,T" Offset="13,-193" Size="256,256" Color="0,0,0,70"/>
+			<Image ID="HeaderShadowNear" Anchor="C,T" Offset="6,-201"  Size="256,256" Color="0,0,0,120"/>
+			<Image ID="HeaderIcon"       Anchor="C,T" Offset="0,-209"  Size="256,256"/>
+
+		</Box>
+	</Box>
+
+</Context>

@@ -2948,31 +2948,13 @@
 			<UnitCombatType>UNITCOMBAT_SUBMARINE</UnitCombatType>
 			<Modifier>100</Modifier>
 		</Row>
+		<!-- DESTROYER -->
 		<Row>
 			<PromotionType>PROMOTION_DESTROYER_COMBAT</PromotionType>
 			<UnitCombatType>UNITCOMBAT_SUBMARINE</UnitCombatType>
 			<Modifier>100</Modifier>
 		</Row>
-		<Row>
-			<PromotionType>PROMOTION_NAVALMELEE_COMBAT</PromotionType>
-			<UnitCombatType>UNITCOMBAT_FIGHTER</UnitCombatType>
-			<Modifier>-50</Modifier>
-		</Row>
-		<Row>
-			<PromotionType>PROMOTION_NAVALMELEE_COMBAT</PromotionType>
-			<UnitCombatType>UNITCOMBAT_ARCHER</UnitCombatType>
-			<Modifier>-50</Modifier>
-		</Row>
-		<Row>
-			<PromotionType>PROMOTION_DESTROYER_COMBAT</PromotionType>
-			<UnitCombatType>UNITCOMBAT_FIGHTER</UnitCombatType>
-			<Modifier>-50</Modifier>
-		</Row>
-		<Row>
-			<PromotionType>PROMOTION_DESTROYER_COMBAT</PromotionType>
-			<UnitCombatType>UNITCOMBAT_ARCHER</UnitCombatType>
-			<Modifier>-50</Modifier>
-		</Row>
+		
 	</UnitPromotions_UnitCombatMods>
 
 	
@@ -3218,6 +3200,8 @@
 			<UnitCombatType>UNITCOMBAT_NAVALRANGED</UnitCombatType>
 			<Modifier>150</Modifier>
 		</Row>
+
+		<!-- SUBMARINES COUNTER NAVAL RANGED/CAPITAL UNITS -->
 		<Row>
 			<PromotionType>PROMOTION_SUBMARINE_COMBAT</PromotionType>
 			<UnitCombatType>UNITCOMBAT_NAVALRANGED</UnitCombatType>
@@ -3604,7 +3588,8 @@
 
 
 	<UnitPromotions_UnitCombatMods>
-		<!--<Row>
+		<!--
+		<Row>
 			<PromotionType>PROMOTION_NAVAL_CAPITAL_SHIP</PromotionType>
 			<UnitCombatType>UNITCOMBAT_ARCHER</UnitCombatType>
 			<Modifier>-33</Modifier>
@@ -3614,11 +3599,12 @@
 			<UnitCombatType>UNITCOMBAT_FIGHTER</UnitCombatType>
 			<Modifier>-33</Modifier>
 		</Row>
+		-->
 		<Row>
 			<PromotionType>PROMOTION_NAVAL_CAPITAL_SHIP</PromotionType>
 			<UnitCombatType>UNITCOMBAT_SUBMARINE</UnitCombatType>
 			<Modifier>-33</Modifier>
-		</Row>-->
+		</Row>
 	</UnitPromotions_UnitCombatMods>
 	
 	
@@ -3880,6 +3866,7 @@
 	</UnitPromotions_UnitCombats>
 
 	<UnitPromotions_Domains>
+		<!-- aircraft vs ships -->
 		<Row>
 			<PromotionType>PROMOTION_CARRIER_FIGHTER</PromotionType>
 			<DomainType>DOMAIN_LAND</DomainType>
@@ -3890,12 +3877,41 @@
 			<DomainType>DOMAIN_SEA</DomainType>
 			<Modifier>100</Modifier>
 		</Row>
+		<!-- ships vs aircraft -->
 		<Row>
 			<PromotionType>PROMOTION_NAVAL_RANGED_CRUISER</PromotionType>
 			<DomainType>DOMAIN_AIR</DomainType>
 			<Modifier>100</Modifier>
 		</Row>
+		<Row>
+			<PromotionType>PROMOTION_NAVAL_CAPITAL_SHIP</PromotionType>
+			<DomainType>DOMAIN_AIR</DomainType>
+			<Modifier>-40</Modifier>
+		</Row>
+		<Row>
+			<PromotionType>PROMOTION_DESTROYER_COMBAT</PromotionType>
+			<DomainType>DOMAIN_AIR</DomainType>
+			<Modifier>-30</Modifier>
+		</Row>
+		<Row>
+			<PromotionType>PROMOTION_NAVALMELEE_COMBAT</PromotionType>
+			<DomainType>DOMAIN_AIR</DomainType>
+			<Modifier>-30</Modifier>
+		</Row>
 
+		<!-- submarines surive aircraft -->
+		<Row>
+			<PromotionType>PROMOTION_SUBMARINE_COMBAT</PromotionType>
+			<DomainType>DOMAIN_AIR</DomainType>
+			<Modifier>50</Modifier>
+		</Row>	
+
+		<!-- capital ships rule the seas -->
+		<Row>
+			<PromotionType>PROMOTION_NAVAL_CAPITAL_SHIP</PromotionType>
+			<DomainType>DOMAIN_SEA</DomainType>
+			<Modifier>30</Modifier>
+		</Row>
 
 	</UnitPromotions_Domains>
 

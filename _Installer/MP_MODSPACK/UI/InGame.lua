@@ -667,36 +667,48 @@ function HideParadropRangeIndicator()
 	ClearUnitHexHighlights();
 end
 
+-- helper to show highlighted tiles for city states
+
+local function IsAirliftOwnerValid( plotOwnerID, iPlayerID )
+	if plotOwnerID == iPlayerID then
+		return true;
+	end
+	-- unowned plots are -1, and Players[-1] is nil
+	if plotOwnerID == nil or plotOwnerID < 0 then
+		return false;
+	end
+	local pOwner = Players[plotOwnerID];
+	if pOwner ~= nil and pOwner:IsMinorCiv() and pOwner:IsAllies( iPlayerID ) then
+		return true;
+	end
+	return false;
+end
+
 function ShowAirliftRangeIndicator()
 
-	print ("In ShowAirliftRangeIndicator()");
-	
-	local pHeadSelectedUnit = UI.GetHeadSelectedUnit();
-	if not pHeadSelectedUnit then
-		return;
-	end
-	
-	local thisPlot = pHeadSelectedUnit:GetPlot();
-	if pHeadSelectedUnit:CanAirlift(thisPlot, false) then		
-		for iPlotLoop = 0, Map.GetNumPlots()-1, 1 do
-			pPlot = Map.GetPlotByIndex(iPlotLoop);
-			local plotX = pPlot:GetX();
-			local plotY = pPlot:GetY();
-			
-			---------------SP fix airlift to enemy's city bug (temp method) ----------------
-			
-			local iPlayerID = Game.GetActivePlayer()
-			local plotOwnerID = pPlot:GetOwner()
-			
-			if pHeadSelectedUnit:CanAirliftAt(thisPlot, plotX, plotY) and plotOwnerID == iPlayerID then
-			
-			---------------SP fix airlift to enemy's city bug (temp method) END ----------------	
-			
-				local hexID = ToHexFromGrid( Vector2( plotX, plotY) );
-				Events.SerialEventHexHighlight( hexID, true, turn1Color, pathBorderStyle );
-			end
-		end
-	end
+    print ("In ShowAirliftRangeIndicator()");
+    
+    local pHeadSelectedUnit = UI.GetHeadSelectedUnit();
+    if not pHeadSelectedUnit then
+        return;
+    end
+    
+    local thisPlot = pHeadSelectedUnit:GetPlot();
+    if pHeadSelectedUnit:CanAirlift(thisPlot, false) then       
+        local iPlayerID = Game.GetActivePlayer();
+        for iPlotLoop = 0, Map.GetNumPlots()-1, 1 do
+            local pPlot = Map.GetPlotByIndex(iPlotLoop);
+            local plotX = pPlot:GetX();
+            local plotY = pPlot:GetY();
+            
+            local plotOwnerID = pPlot:GetOwner();
+            
+            if pHeadSelectedUnit:CanAirliftAt(thisPlot, plotX, plotY) and IsAirliftOwnerValid( plotOwnerID, iPlayerID ) then
+                local hexID = ToHexFromGrid( Vector2( plotX, plotY) );
+                Events.SerialEventHexHighlight( hexID, true, turn1Color, pathBorderStyle );
+            end
+        end
+    end
 end
 
 function HideAirliftRangeIndicator()
@@ -1365,7 +1377,6 @@ for addin in Modding.GetActivatedModEntryPoints("InGameUIAddin") do
 	table.insert(g_uiAddins, ContextPtr:LoadNewContext(path));
 end
 
-ContextPtr:LoadNewContext("Stfu")
 ContextPtr:LoadNewContext("AINukes")
 ContextPtr:LoadNewContext("AINukesStrike")
 ContextPtr:LoadNewContext("AIRefugees")
@@ -1379,8 +1390,10 @@ ContextPtr:LoadNewContext("AutoImprovements")
 ContextPtr:LoadNewContext("AutoRanged")
 ContextPtr:LoadNewContext("AutoRoad")
 ContextPtr:LoadNewContext("CSNeutral")
+ContextPtr:LoadNewContext("Canals")
 ContextPtr:LoadNewContext("CityStateAirbases")
 ContextPtr:LoadNewContext("CrisisColdWar")
+ContextPtr:LoadNewContext("CrisisIdeology")
 ContextPtr:LoadNewContext("DisableCSUnits")
 ContextPtr:LoadNewContext("EnemyPromotion")
 ContextPtr:LoadNewContext("EventBanner")
@@ -1398,12 +1411,15 @@ ContextPtr:LoadNewContext("NewTraitEffects")
 ContextPtr:LoadNewContext("NewUnitsRules")
 ContextPtr:LoadNewContext("Historical Religions Preference Handle")
 ContextPtr:LoadNewContext("PuppetBuilder")
+ContextPtr:LoadNewContext("QoLMassOrders")
 ContextPtr:LoadNewContext("SettlerFoundDelay")
 ContextPtr:LoadNewContext("Terra")
 ContextPtr:LoadNewContext("TerrainTransform")
 ContextPtr:LoadNewContext("TopCities_Main")
 ContextPtr:LoadNewContext("TopCities")
+ContextPtr:LoadNewContext("UIBudget")
 ContextPtr:LoadNewContext("UnitSpecialButtons")
 ContextPtr:LoadNewContext("UnitAutoNaming")
 ContextPtr:LoadNewContext("WarPopup")
 ContextPtr:LoadNewContext("WarTracker")
+ContextPtr:LoadNewContext("Stfu")

@@ -1,36 +1,61 @@
 -- AIUnitThrottle.lua
-local DEBUG                 = true   -- set false for release (no log output, no counting)
-local INTERVAL              = 3
-local COUNT_CITY_STATE_WARS = true
-local ONLY_IN_OWN_BORDERS   = true
+-- Staggered movement throttle for AI units, scaled by proximity and hostility toward humans.
 
-local Players, Teams, GameInfo, Game = Players, Teams, GameInfo, Game
+local DEBUG                 = true  -- logging is local-only and never affects game state
+local DEFAULT_INTERVAL      = 3      -- AI with no relevant human relationship
+local BORDER_INTERVAL       = 2      -- max interval for an AI near a human (lower = freer)
+local BORDER_DISTANCE       = 10     -- hexes between any AI city and any human city
+local DENOUNCE_INTERVAL     = 2      -- AI has denounced a human
+local COUNT_CITY_STATE_WARS = false  -- true = any war (incl. city-states) disables throttling
+
+-- Exemptions
+local EXEMPT_TYPES = {
+    "UNIT_CARAVAN", "UNIT_CARGO_SHIP",   -- trade units
+    "UNIT_SETTLER",                      -- expansion shouldn't be delayed
+    -- "UNIT_WORKER", "UNIT_WORKBOAT",   -- add back if you re-enable them
+}
+local EXEMPT_AIR      = false   -- aircraft/missiles (rebasing and intercepts)
+local EXEMPT_EMBARKED = true   -- units mid-landing or at sea
+local EXEMPT_DAMAGED  = true   -- hurt units are probably in danger, let them act
+
+-- Interval by the AI's approach toward a human (1 = never throttled)
+local APPROACH_INTERVALS = {
+    MAJOR_CIV_APPROACH_WAR       = 1,
+    MAJOR_CIV_APPROACH_HOSTILE   = 1,
+    MAJOR_CIV_APPROACH_DECEPTIVE = 2,
+    MAJOR_CIV_APPROACH_GUARDED   = 3,
+    MAJOR_CIV_APPROACH_AFRAID    = 3,
+    MAJOR_CIV_APPROACH_NEUTRAL   = 3,
+    MAJOR_CIV_APPROACH_FRIENDLY  = 4,
+}
+
+local Players, Teams, GameInfo, Game, Map = Players, Teams, GameInfo, Game, Map
+local MAX_MAJOR        = GameDefines.MAX_MAJOR_CIVS
 local MAX_CIV          = GameDefines.MAX_CIV_PLAYERS
 local ACTIVITY_MISSION = ActivityTypes.ACTIVITY_MISSION
+local DOMAIN_AIR       = DomainTypes.DOMAIN_AIR
 
-local function Log(...)
-    if DEBUG then print("[AIThrottle]", ...) end
+local Log = DEBUG and function(...) print("[AIThrottle]", ...) end or function() end
+
+-- Lookup tables (built once at load; static data, identical on every client)
+local EXEMPT = {}
+for _, typeName in ipairs(EXEMPT_TYPES) do
+    local info = GameInfo.Units[typeName]
+    if info then EXEMPT[info.ID] = true
+    else Log("Exempt type not found, skipped:", typeName) end
 end
 
-local THROTTLE = {}
-local loaded = 0
-for _, typeName in ipairs({
-    "UNIT_WORKER", "UNIT_WORKBOAT", "UNIT_SCOUT",
-    "UNIT_ARCHAEOLOGIST", "UNIT_CARAVAN", "UNIT_CARGO_SHIP",
-}) do
-    local info = GameInfo.Units[typeName]
-    if info then
-        THROTTLE[info.ID] = true
-        loaded = loaded + 1
-    else
-        Log("WARNING: unit type not found, skipped:", typeName)
+local APPROACH = {}
+if MajorCivApproachTypes then
+    for name, interval in pairs(APPROACH_INTERVALS) do
+        local id = MajorCivApproachTypes[name]
+        if id ~= nil then APPROACH[id] = interval end
     end
 end
 
--- One-time startup report
-Log("Loaded. Throttled unit types:", loaded, "| interval:", INTERVAL,
-    "| own-borders only:", tostring(ONLY_IN_OWN_BORDERS))
-
+---------------------------------------------------------------------
+-- Helpers (all derive their answer fresh from game state each call)
+---------------------------------------------------------------------
 local function IsAtWar(player)
     local team = Teams[player:GetTeam()]
     if team.GetAtWarCount then
@@ -48,43 +73,101 @@ local function IsAtWar(player)
     return false
 end
 
+local function BordersPlayer(ai, human)
+    for aiCity in ai:Cities() do
+        local ax, ay = aiCity:GetX(), aiCity:GetY()
+        for hCity in human:Cities() do
+            if Map.PlotDistance(ax, ay, hCity:GetX(), hCity:GetY()) <= BORDER_DISTANCE then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+-- API names differ between vanilla / Community Patch / Vox Populi, so every call is pcall-guarded.
+local function GetApproach(ai, humanID)
+    if ai.GetMajorCivApproach then
+        local ok, approach = pcall(ai.GetMajorCivApproach, ai, humanID)
+        if ok then return approach end
+    end
+    return nil
+end
+
+local function HasDenounced(ai, humanID)
+    if ai.IsDenouncedPlayer then
+        local ok, result = pcall(ai.IsDenouncedPlayer, ai, humanID)
+        if ok and result then return true end
+    end
+    return false
+end
+
+-- Interval for this AI against one human (lower = less throttling)
+local function IntervalVsHuman(ai, human, humanID)
+    local approach = GetApproach(ai, humanID)
+    local interval = APPROACH[approach] or DEFAULT_INTERVAL
+
+    if interval > DENOUNCE_INTERVAL and HasDenounced(ai, humanID) then
+        interval = DENOUNCE_INTERVAL
+    end
+    if interval > BORDER_INTERVAL and BordersPlayer(ai, human) then
+        interval = BORDER_INTERVAL
+    end
+    Log("   vs human", humanID, "| approach:", tostring(approach), "| interval:", interval)
+    return interval
+end
+
+-- Most hostile / closest human wins (lowest interval)
+local function GetInterval(ai)
+    if IsAtWar(ai) then return 1 end
+
+    local interval = DEFAULT_INTERVAL
+    local aiTeam = ai:GetTeam()
+    for i = 0, MAX_MAJOR - 1 do
+        local human = Players[i]
+        if human:IsAlive() and human:IsHuman() and human:GetTeam() ~= aiTeam then
+            local v = IntervalVsHuman(ai, human, i)
+            if v < interval then interval = v end
+            if interval <= 1 then return 1 end
+        end
+    end
+    return interval
+end
+
+---------------------------------------------------------------------
+-- Main hook
+---------------------------------------------------------------------
 function AIThrottle_PlayerDoTurn(playerID)
     local player = Players[playerID]
     if not player:IsAlive() or player:IsHuman()
        or player:IsBarbarian() or player:IsMinorCiv() then return end
     if player:GetNumUnits() == 0 then return end
 
+    local interval = GetInterval(player)
+    if interval <= 1 then return end   -- full processing, skip the unit scan entirely
+
     local turn = Game.GetGameTurn()
-
-    if IsAtWar(player) then
-        Log("Turn", turn, "| player", playerID, "- at war, full processing")
-        return
-    end
-
-    local candidates, frozen, onMission, outsideBorders = 0, 0, 0, 0
+    local total, frozen = 0, 0
 
     for unit in player:Units() do
-        if THROTTLE[unit:GetUnitType()] then
-            candidates = candidates + 1
-            if (turn + unit:GetID()) % INTERVAL ~= 0 then
-                if unit:GetActivityType() == ACTIVITY_MISSION then
-                    onMission = onMission + 1
-                elseif ONLY_IN_OWN_BORDERS and unit:GetPlot():GetOwner() ~= playerID then
-                    outsideBorders = outsideBorders + 1
-                else
-                    unit:SetMoves(0)
-                    frozen = frozen + 1
-                end
-            end
+        total = total + 1
+        if (turn + unit:GetID()) % interval ~= 0
+           and not EXEMPT[unit:GetUnitType()]
+           and unit:GetMoves() > 0
+           and unit:GetActivityType() ~= ACTIVITY_MISSION
+           and not (EXEMPT_DAMAGED and unit:GetDamage() > 0)
+           and not (EXEMPT_AIR and unit:GetDomainType() == DOMAIN_AIR)
+           and not (EXEMPT_EMBARKED and unit:IsEmbarked()) then
+            unit:SetMoves(0)
+            frozen = frozen + 1
         end
     end
 
-    Log("Turn", turn, "| player", playerID,
-        "| throttle-type units:", candidates,
-        "| frozen:", frozen,
-        "| skipped (on mission):", onMission,
-        "| skipped (outside borders):", outsideBorders)
+    if DEBUG then
+        Log("Turn", turn, "| player", playerID, "| interval:", interval,
+            "| units:", total, "| frozen:", frozen)
+    end
 end
 
 GameEvents.PlayerDoTurn.Add(AIThrottle_PlayerDoTurn)
-Log("PlayerDoTurn hook registered")
+Log("Loaded | exempt types:", #EXEMPT_TYPES, "| default interval:", DEFAULT_INTERVAL)

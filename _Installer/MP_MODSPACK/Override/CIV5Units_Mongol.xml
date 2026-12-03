@@ -5113,7 +5113,7 @@
 				[ICON_BULLET]LMB adds item to the queue
 			[NEWLINE][ICON_BULLET]Shift+LMB adds at queue front
 			[NEWLINE][ICON_BULLET]RMB[ICON_INVEST]purchases item (except military)
-			[NEWLINE][ICON_BULLET]Ctrl+RMB opens the [ICON_MISSIONARY]Civpedia
+			[NEWLINE][ICON_BULLET]Ctrl+RMB opens the [ICON_MISSIONARY]Civilopedia
 			[NEWLINE][ICON_BULLET]Drag items in the queue to move
 			[NEWLINE][ICON_BULLET]RMB items in the queue to remove
 			[NEWLINE][ICON_BULLET][COLOR_NEGATIVE_TEXT][ICON_WAR]Military Units cannot be purchased[ENDCOLOR]
@@ -6565,6 +6565,11 @@
 		<Replace Tag="TXT_KEY_BUILDING_CAIRO"> 
 			<Text>
 				Cairo Citadel
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_BUILDING_CANAL_DUMMY"> 
+			<Text>
+				Canal Dummy
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_BUILDING_CANDI_DESC"> 
@@ -13397,6 +13402,16 @@ Not only was Askia a patron of Islam, he also was gifted in administration and e
 		<Replace Tag="TXT_KEY_BUILD_CAMP"> 
 			<Text>
 				Construct a [LINK=IMPROVEMENT_CAMP]Camp[\LINK]
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_BUILD_CANAL"> 
+			<Text>
+				Construct a [LINK=IMPROVEMENT_CANAL]Canal[\LINK]
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_BUILD_CANAL_HELP"> 
+			<Text>
+				Permits naval units to traverse this land tile[NEWLINE][NEWLINE]Forms a [ICON_CONNECTED] City Connection to inland cities[NEWLINE][NEWLINE][COLOR_NEGATIVE_TEXT]Costs[ENDCOLOR] 3 [ICON_GOLD] Gold per turn to maintain
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_BUILD_CHATEAU"> 
@@ -67668,6 +67683,21 @@ The ship has weather'd every rack; the prize we sought is won."
 				Camp
 			</Text>
 		</Replace>
+		<Replace Tag="TXT_KEY_IMPROVEMENT_CANAL"> 
+			<Text>
+				Canal
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_IMPROVEMENT_CANAL_HELP"> 
+			<Text>
+				Permits naval units to traverse this land tile[NEWLINE][NEWLINE]Forms a [ICON_CONNECTED] City Connection to inland cities[NEWLINE][NEWLINE][COLOR_NEGATIVE_TEXT]Costs[ENDCOLOR] 3 [ICON_GOLD] Gold per turn to maintain
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_IMPROVEMENT_CANAL_PEDIA"> 
+			<Text>
+				A canal is an artificial waterway constructed to allow the passage of ships inland. Canals may only be constructed as an individual line
+			</Text>
+		</Replace>
 		<Replace Tag="TXT_KEY_IMPROVEMENT_CHATEAU"> 
 			<Text>
 				Winery
@@ -92575,7 +92605,7 @@ The ship has weather'd every rack; the prize we sought is won."
 		</Replace>
 		<Replace Tag="TXT_KEY_MISSION_AIRLIFT_HELP"> 
 			<Text>
-				Airlifts the unit to another city.
+				Airlifts the unit to another city or friendly city state.
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_MISSION_ALERT"> 
@@ -92585,12 +92615,12 @@ The ship has weather'd every rack; the prize we sought is won."
 		</Replace>
 		<Replace Tag="TXT_KEY_MISSION_ALERT_HELP"> 
 			<Text>
-				The Unit will wake upon seeing an enemy. The unit receives a defensive bonus.
+				The Unit will wake upon seeing an enemy. The unit receives a defensive bonus. Shift+Click for mass alert order.
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_MISSION_ALERT_NO_FORTIFY_HELP"> 
 			<Text>
-				The Unit will wake upon seeing an enemy.
+				The Unit will wake upon seeing an enemy. Shift+Click for mass fortify order.
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_MISSION_BOMBARD"> 
@@ -93070,7 +93100,7 @@ The ship has weather'd every rack; the prize we sought is won."
 		</Replace>
 		<Replace Tag="TXT_KEY_MISSION_SLEEP_HELP"> 
 			<Text>
-				Order the Unit to remain inactive until the player provides it new orders.
+				Order the Unit to remain inactive until the player provides it new orders. Shift+Click for mass sleep order.
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_MISSION_SPREAD_RELIGION"> 
@@ -108579,7 +108609,7 @@ The ship has weather'd every rack; the prize we sought is won."
 			<Text>
 				[COLOR_POSITIVE_TEXT]Schools of Thought[ENDCOLOR]
 				[NEWLINE][ICON_BULLET]+1 [ICON_RESEARCH] Science for every 2 [ICON_CITIZEN] Citizens in a city. 
-				[NEWLINE][ICON_BULLET]Add 2 [RESEARCH] Scientist Slots in every city.
+				[NEWLINE][ICON_BULLET]Add 1 [RESEARCH] Scientist Slot in every city.
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_POLICY_FAMILY_REGISTER_TEXT"> 
@@ -112898,7 +112928,7 @@ The ship has weather'd every rack; the prize we sought is won."
 		</Replace>
 		<Replace Tag="TXT_KEY_PROJECT_BAZOOKA_TRAINING"> 
 			<Text>
-				Tactical Nuke Shell Project
+				Tactical Nuclear Launcher: Project
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_PROJECT_BAZOOKA_TRAINING_HELP"> 
@@ -129884,7 +129914,7 @@ The ship has weather'd every rack; the prize we sought is won."
 		</Replace>
 		<Replace Tag="TXT_KEY_SP_VERSION"> 
 			<Text>
-				2.1.6
+				2.2.1
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_SS_BOOSTER"> 

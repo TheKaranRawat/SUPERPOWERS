@@ -35,6 +35,9 @@
                 <Image Size="32,32" Offset="-1,-1" Anchor="C,C" Color="PlayerColor1"  Texture="Assets/UI/Art/Icons/Units/UnitFlagAtlasWhite.dds"  ID="UnitIcon" />
             </Image>
 
+            <!-- Enemy unit / city name, shown at the top beside the portrait icon -->
+            <Label ID="EnemyName" Anchor="C,B" AnchorSide="o,i" Offset="37,-48" Font="TwCenMT20" ColorSet="Beige_Black_Alpha" FontStyle="Stroke" />
+
             <!-- Promotions -->
             <Box Anchor="R,T" Size="280,26" Offset="54,147" Color="White,0" HideBox="0">
                 <Stack Anchor="L,T"  Offset="-2,-4" Padding="-7"  StackGrowth="Right">

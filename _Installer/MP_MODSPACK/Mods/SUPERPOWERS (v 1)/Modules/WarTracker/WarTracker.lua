@@ -578,12 +578,39 @@ end)
 
 -- Unit losses since the war group was created: any destroyed unit owned by either side
 -- (approximate: includes disbands and civilians). Counters only, no UI work per death.
-Events.SerialEventUnitDestroyed.Add(function(playerID, unitID)
-	if #g_Conflicts == 0 then return end
+-- Unit losses, counted only from combat that involves the active player:
+--   lossesOur   = our-side units killed by the active player's enemies in this conflict
+--   lossesTheir = enemy-side units killed by the active player
+-- Disbands, kills by third parties (barbarians, other AIs) and kills by our allies are ignored.
+-- Counters only, no UI work per combat.
+Events.EndCombatSim.Add(function(
+		attackerPlayer, attackerUnitID, attackerDamage, attackerFinalDamage, attackerMaxHP,
+		defenderPlayer, defenderUnitID, defenderDamage, defenderFinalDamage, defenderMaxHP)
+	if #g_Conflicts == 0 or not Ready() then return end
+	local me = Game.GetActivePlayer()
+
+	local function Died(unitID, finalDamage, maxHP)
+		return unitID ~= nil and unitID >= 0 and maxHP ~= nil and maxHP > 0
+			and finalDamage ~= nil and finalDamage >= maxHP
+	end
+
+	local victim, killer
+	if Died(defenderUnitID, defenderFinalDamage, defenderMaxHP) then
+		victim, killer = defenderPlayer, attackerPlayer
+	elseif Died(attackerUnitID, attackerFinalDamage, attackerMaxHP) then
+		victim, killer = attackerPlayer, defenderPlayer
+	else
+		return
+	end
+	if victim == nil or killer == nil or victim < 0 or killer < 0 then return end
+
 	for _, c in ipairs(g_Conflicts) do
-		local side = SideOfPlayer(c, playerID)
-		if side == "our" then c.lossesOur = c.lossesOur + 1
-		elseif side == "their" then c.lossesTheir = c.lossesTheir + 1 end
+		local victimSide = SideOfPlayer(c, victim)
+		if victimSide == "their" and killer == me then
+			c.lossesTheir = c.lossesTheir + 1
+		elseif victimSide == "our" and SideOfPlayer(c, killer) == "their" then
+			c.lossesOur = c.lossesOur + 1
+		end
 	end
 end)
 
