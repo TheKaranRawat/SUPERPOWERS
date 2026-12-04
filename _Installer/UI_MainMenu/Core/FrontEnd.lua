@@ -51,9 +51,7 @@ if bRandomWallpaperOnLoad then
     iCurrentBG = tonumber(sBG)
 
     if not tValidBGs[iCurrentBG] then iCurrentBG = 1; sBG = "1" end
-	
-	
-	
+
     Modding.SetSystemProperty("CurrentBG", sBG)
 
 else
@@ -64,15 +62,13 @@ end
 -- Suk_ChangeBackground
 -------------------------------------------------
 LuaEvents.Suk_ChangeBackground.Add(function(iDelta)
-
-    Controls.AtlasLogo:SetTexture(tValidBGs[iCurrentBG])
-
     iCurrentBG = iCurrentBG + iDelta
     if iCurrentBG > #tValidBGs then iCurrentBG = 1 end
     if iCurrentBG < 1 then iCurrentBG = #tValidBGs end
 
     Modding.SetSystemProperty("CurrentBG", tostring(iCurrentBG))
 
+    Controls.AtlasLogo:SetTexture(tValidBGs[iCurrentBG])
     Controls.AtlasAnim:SetToBeginning()
     Controls.AtlasLogo2:SetTexture(tValidBGs[iCurrentBG])
     Controls.AtlasAnim:Play()
@@ -97,7 +93,9 @@ function ShowHideHandler( bIsHide, bIsInit )
         UIManager:QueuePopup( Controls.MainMenu, PopupPriority.MainMenu );
         UIManager:SetUICursor( 0 );
     else
-        Controls.AtlasLogo:UnloadTexture();
+        -- Keep AtlasLogo / AtlasLogo2 loaded when FrontEnd hides so child/popup
+        -- screens (such as GameSetupScreen) without a solid black cover still see the wallpaper.
+        -- Controls.AtlasLogo:UnloadTexture();
     end
 end
 ContextPtr:SetShowHideHandler( ShowHideHandler );

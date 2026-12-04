@@ -27,6 +27,11 @@ UPDATE Missions SET CtrlDown = 1 WHERE Type = 'MISSION_DISEMBARK';
 UPDATE Missions SET HotKey = 'KB_X' WHERE Type = 'MISSION_SET_UP_FOR_RANGED_ATTACK';--S => X
 
 
+
 UPDATE Missions SET HotKey = 'KB_Z' WHERE Type = 'MISSION_ALERT';					--A => Z
 UPDATE Missions SET HotKey = 'KB_SPACE' WHERE Type = 'MISSION_SKIP';					--A => Z
 UPDATE Missions SET HotKey = 'KB_F' WHERE Type = 'MISSION_SLEEP';					--A => Z
+
+UPDATE Controls SET HotKey = 'KB_TAB' WHERE Type = 'CONTROL_CYCLEUNIT';					--A => Z    CONTROL_PREVUNIT
+UPDATE Controls SET HotKey = 'KB_GRAVE' WHERE Type = 'CONTROL_CYCLEUNIT_ALT';					--A => Z    CONTROL_NEXTUNIT
+UPDATE Controls SET HotKey = '' WHERE Type = 'CONTROL_TOGGLE_STRATEGIC_VIEW';					--A => Z

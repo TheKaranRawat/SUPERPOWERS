@@ -39,13 +39,12 @@
 			<Type>UNIT_REFUGEE</Type>
 			<Cost>-1</Cost>
 			<Moves>2</Moves>
-			<Combat>20</Combat>
 			<BaseSightRange>1</BaseSightRange>
 			<!--<Capture>UNITCLASS_WORKER</Capture>-->
-			<CivilianAttackPriority>CIVILIAN_ATTACK_PRIORITY_HIGH_EARLY_GAME_ONLY</CivilianAttackPriority>
+			<CivilianAttackPriority>CIVILIAN_ATTACK_PRIORITY_LOW</CivilianAttackPriority>
 			<HurryCostModifier>-1</HurryCostModifier>
 			<Domain>DOMAIN_LAND</Domain>
-			<DefaultUnitAI>UNITAI_SETTLE</DefaultUnitAI>
+			<DefaultUnitAI>UNITAI_WORKER</DefaultUnitAI>
 			<Description>TXT_KEY_UNIT_REFUGEE</Description>
 			<Civilopedia>TXT_KEY_CIV5_ANTIQUITY_SETTLER_TEXT</Civilopedia>
 			<Strategy>TXT_KEY_UNIT_SETTLER_STRATEGY</Strategy>
@@ -54,7 +53,6 @@
 			<Food>false</Food>
 			<!-- <Unhappiness>200</Unhappiness>
 			-->
-			<Found>true</Found>
 			<CombatLimit>0</CombatLimit>
 			<UnitArtInfo>ART_DEF_UNIT__SETTLER</UnitArtInfo>
 			<UnitArtInfoCulturalVariation>true</UnitArtInfoCulturalVariation>
@@ -1481,6 +1479,10 @@
 		<Row>
 			<UnitType>UNIT_SETTLER</UnitType>
 			<UnitAIType>UNITAI_SETTLE</UnitAIType>
+		</Row>
+		<Row>
+			<UnitType>UNIT_REFUGEE</UnitType>
+			<UnitAIType>UNITAI_WORKER</UnitAIType>
 		</Row>
 		<Row>
 			<UnitType>UNIT_WORKER</UnitType>

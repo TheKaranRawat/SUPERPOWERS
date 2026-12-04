@@ -3881,22 +3881,22 @@
 		<Row>
 			<PromotionType>PROMOTION_NAVAL_RANGED_CRUISER</PromotionType>
 			<DomainType>DOMAIN_AIR</DomainType>
-			<Modifier>100</Modifier>
+			<Modifier>-50</Modifier>
 		</Row>
 		<Row>
 			<PromotionType>PROMOTION_NAVAL_CAPITAL_SHIP</PromotionType>
 			<DomainType>DOMAIN_AIR</DomainType>
-			<Modifier>-40</Modifier>
+			<Modifier>-100</Modifier>
 		</Row>
 		<Row>
 			<PromotionType>PROMOTION_DESTROYER_COMBAT</PromotionType>
 			<DomainType>DOMAIN_AIR</DomainType>
-			<Modifier>-30</Modifier>
+			<Modifier>-50</Modifier>
 		</Row>
 		<Row>
 			<PromotionType>PROMOTION_NAVALMELEE_COMBAT</PromotionType>
 			<DomainType>DOMAIN_AIR</DomainType>
-			<Modifier>-30</Modifier>
+			<Modifier>-50</Modifier>
 		</Row>
 
 		<!-- submarines surive aircraft -->

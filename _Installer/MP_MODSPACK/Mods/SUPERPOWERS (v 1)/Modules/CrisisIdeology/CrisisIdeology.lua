@@ -57,8 +57,8 @@ local CONFIG = {
 
 	-- Button position (pixels in from the right / down from the top).
 	-- The Cold War button uses X = 356, so this sits just to its left.
-	BUTTON_OFFSET_X = 401,
-	BUTTON_OFFSET_Y = 24,
+	BUTTON_OFFSET_X = 188,
+	BUTTON_OFFSET_Y = 64,
 
 	-- Unlock condition
 	REQUIRE_IDEOLOGY = true,   -- false = button always visible (handy for testing)

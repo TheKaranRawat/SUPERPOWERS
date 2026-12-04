@@ -14,7 +14,8 @@ local kSlideOutDist = 370;     -- pixels the popup travels while sliding out
 local kPopupBaseY   = 60;     -- resting position; must match Offset="0,60" of the Popup grid in the XML
 local kMouseCloseAnimated = true;  -- right click / mouse side button: false = close instantly, true = play slide-out
 local kRivalInTooltip = true;   -- true: rival shows in the influence bar tooltip; false: shows as a line (RivalLabel in the XML)
-local kMeterTextureGreen = "Assets/UI/Art/Notification/CityStateMeterBaseGreen.dds";  -- influence bar fill while influence >= 0 ("" = use the game's own colours)
+local kMeterTextureGreen = "Assets/UI/Art/Notification/CityStateMeterBaseGreen.dds";  -- influence bar fill while Friends
+local kMeterTextureBlue  = "Assets/UI/Art/Notification/CityStateMeterBaseBlue.dds";   -- influence bar fill while Allies ("" = fall back to the game's own colours)
 
 -------------------------------------------------
 -- Constants / state
@@ -751,8 +752,9 @@ function RefreshImpl( bForcePeace )
 	local info = GetStatusRow( pPlayer:GetMinorCivFriendshipWithMajor( iActivePlayer ) );
 	-- Green fill while influence is positive; negative influence keeps the game's own (red) bar.
 	local sMeterTexture = nil;
-	if N( pPlayer:GetMinorCivFriendshipWithMajor( iActivePlayer ) ) >= 0
-		and kMeterTextureGreen ~= nil and kMeterTextureGreen ~= "" then
+	if bAllies and kMeterTextureBlue ~= nil and kMeterTextureBlue ~= "" then
+		sMeterTexture = kMeterTextureBlue;
+	elseif bFriends and not bAllies and kMeterTextureGreen ~= nil and kMeterTextureGreen ~= "" then
 		sMeterTexture = kMeterTextureGreen;
 	elseif info.row ~= nil then
 		sMeterTexture = info.row.StatusMeter;

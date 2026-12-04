@@ -2,6 +2,35 @@
 <!-- Created by ModBuddy on 6/3/2015 9:27:51 PM -->
 <GameData>
 
+	<!-- game options -->
+    <GameOptions>
+        <Update>
+            <Where Type="GAMEOPTION_POLICY_SAVING"/>
+            <Set Default="1"/>
+        </Update>
+		
+		<Update>
+            <Where Type="GAMEOPTION_NO_BARBARIANS"/>
+            <Set Default="1"/>
+        </Update>
+
+		<Update>
+            <Where Type="GAMEOPTION_SIMULTANEOUS_TURNS"/>
+            <Set Default="1"/>
+        </Update>
+		
+		<Update>
+            <Where Type="GAMEOPTION_QUICK_COMBAT"/>
+            <Set Default="1"/>
+        </Update>
+
+		<Update>
+            <Where Type="GAMEOPTION_QUICK_MOVEMENT"/>
+            <Set Default="1"/>
+        </Update>	
+		
+    </GameOptions>
+
 	<!-- Table data -->
 	<Eras>
 		<Row>
