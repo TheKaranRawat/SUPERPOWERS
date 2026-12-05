@@ -781,7 +781,7 @@ local function SetupNotification( instance, sequence, Id, type, toolTip, strSumm
 	end
 	instance.Button:SetToolTipString( toolTip )
 	if instance.Container then
-		--instance.FingerTitle:SetText( strSummary )
+		instance.FingerTitle:SetText( strSummary )
 		local itemInfo, itemImage, smallCivFrame
 -- todo reset finger animation - requires style modification
 		if type == NotificationTypes.NOTIFICATION_WONDER_COMPLETED_ACTIVE_PLAYER
