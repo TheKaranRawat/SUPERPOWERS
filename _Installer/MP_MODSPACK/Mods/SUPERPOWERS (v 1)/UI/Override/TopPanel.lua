@@ -353,6 +353,7 @@ local function UpdateTopPanelNow()
 			local faithPurchaseType = activePlayer:GetFaithPurchaseType()
 			local faithPurchaseIndex = activePlayer:GetFaithPurchaseIndex()
 			local capitalCity = activePlayer:GetCapitalCity()
+			local hasReligion = activePlayer:HasCreatedReligion()
 
 			if faithPurchaseType == FaithPurchaseTypes.FAITH_PURCHASE_UNIT then
 
@@ -366,8 +367,10 @@ local function UpdateTopPanelNow()
 
 			elseif faithPurchaseType == FaithPurchaseTypes.FAITH_PURCHASE_SAVE_PROPHET then
 
-				faithTarget = GameInfo.Units.UNIT_PROPHET
-				faithNeeded = activePlayer:GetMinimumFaithNextGreatProphet()
+				if not hasReligion then
+					faithTarget = GameInfo.Units.UNIT_PROPHET
+					faithNeeded = activePlayer:GetMinimumFaithNextGreatProphet()
+				end
 
 			elseif activePlayer:GetCurrentEra() < GameInfoTypes.ERA_INDUSTRIAL then
 				if activePlayer:CanCreatePantheon(false) then
@@ -376,7 +379,7 @@ local function UpdateTopPanelNow()
 					iconSize = 48
 					faithNeeded = Game.GetMinimumFaithNextPantheon()
 
-				elseif Game.GetNumReligionsStillToFound() > 0 then
+				elseif Game.GetNumReligionsStillToFound() > 0 and not hasReligion then
 
 					faithTarget = GameInfo.Units.UNIT_PROPHET
 					faithNeeded = activePlayer:GetMinimumFaithNextGreatProphet()
@@ -394,7 +397,7 @@ local function UpdateTopPanelNow()
 				Controls.FaithString:SetText( format("+%i[ICON_PEACE]", faithPerTurn ) )
 			else
 				Controls.FaithBox:SetHide(true)
-				Controls.FaithString:SetText( format("[ICON_PEACE]%i(+%i)", faithProgress, faithPerTurn ) )
+				Controls.FaithString:SetText( format("[ICON_PEACE]%s(+%s)", FormatK( faithProgress ), FormatK( faithPerTurn ) ) )
 			end
 
 			Controls.FaithTurns:SetText( turnsRemaining )

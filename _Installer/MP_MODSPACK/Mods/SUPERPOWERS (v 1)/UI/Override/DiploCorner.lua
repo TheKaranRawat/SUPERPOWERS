@@ -201,7 +201,9 @@ Controls.ChatEntry:RegisterCallback( SendChat );
 -------------------------------------------------
 function ShowHideInviteButton()
 	local bShow = PreGame.IsInternetGame();
-	Controls.MPInvite:SetHide( not bShow );
+	--Controls.MPInvite:SetHide( not bShow );
+	--hide invite button
+	Controls.MPInvite:SetHide(true);
 end
 
 -------------------------------------------------
@@ -443,7 +445,10 @@ if( Game.IsGameMultiPlayer() ) then
 
 	if ( not Game.IsHotSeat() ) then
 		Controls.ChatToggle:SetHide( false );
-		OnChatToggle();
+
+		-- Start with chat closed, but keep the toggle button working
+		m_bChatOpen = false;
+		Controls.ChatPanel:SetHide( true );
 	end
 end
 

@@ -172,7 +172,7 @@
           <Label Anchor="L,C" Offset="0,-1" Font="TwCenMT18" FontStyle="Shadow" ID="CityName" Hidden="0"/>
           <!-- Ally of this city-state (only shown for allied city-states) -->
           <Container Anchor="L,C" Size="32,32" Hidden="1" ID="AllyIconContainer">
-            <Image Anchor="L,C" ID="AllyIconShadow" Offset="1,1" Color="0,0,0,255" Size="32,32" Texture="Assets/UI/Art/Icons/CivSymbolAtlas32.dds"/>
+            <Image Anchor="L,C" ID="AllyIconBG" Offset="0,0" Color="255,255,255,255" Size="32,32" Texture="Assets/UI/Art/Notification/CityStateMeterBlack32.dds"/>
             <Image Anchor="L,C" ID="AllyIcon" Offset="0,0" Color="255,255,255,255" Size="32,32" Texture="Assets/UI/Art/Icons/CivSymbolAtlas32.dds"/>
           </Container>
           <Container Anchor="L,C" Size="32,32" Hidden="0" ID="ReligiousIconContainer">

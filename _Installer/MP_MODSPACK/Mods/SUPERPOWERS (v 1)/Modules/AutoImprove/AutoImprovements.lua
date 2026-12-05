@@ -10,6 +10,13 @@
 -- (inside a priority, tiles are taken nearest first; tiles at the same
 -- distance are taken in a fixed scan order).
 --
+-- Unique improvements are tried before every other improvement for the civ
+-- that owns them (UNIQUE_REPLACE_GENERIC also lets them replace plain
+-- improvements on tiles without a resource).
+--
+-- Iroquois only: a Farm built on a forest does not clear the forest
+-- (IROQUOIS_FARM_KEEPS_FOREST).
+--
 -- Forests farther than FOREST_RANGE tiles from the city are left alone (so
 -- they are not cleared) until the Lumber Mill tech is known. Resource tiles
 -- are not affected by this.
@@ -52,8 +59,8 @@
 --     full, the generic CanBuild search is skipped entirely.
 --   * The enemy-nearby repair check only runs for tiles that are actually
 --     pillaged, on a city's repair turns.
---   * The optional map-wide outside-range pass scans only a slice of the map
---     per run (OUTSIDE_RANGE_SLICES) using cached plot handles.
+--   * The optional outside-range pass scans only a cached list of
+--     strategic/luxury/antiquity resource tiles, not the whole map.
 --==========================================================================
 
 local CONFIG = {
@@ -101,16 +108,13 @@ local CONFIG = {
 	-- Strategic/luxury resource tiles that are inside our borders but not
 	-- covered by any city's range. With BUILD_RANGE 5 the city pass already
 	-- covers every tile a city can normally own, so this only matters for
-	-- tiles claimed by Citadels and similar edge cases. It scans the map for
-	-- the player's own tiles in slices, which is the most expensive part of
-	-- the script, so it is OFF by default. If you enable it, keep INTERVAL x
-	-- SLICES large on big maps. The whole map is covered every
-	-- INTERVAL x SLICES turns, and up to PER_RUN tiles (plus the bonus-tech
-	-- extras) are improved per run.
+	-- tiles claimed by Citadels and similar edge cases. It checks a cached
+	-- list of every strategic/luxury/antiquity resource tile on the map, so it
+	-- is cheap. Up to PER_RUN tiles (plus the bonus-tech extras) are improved
+	-- per run.
 	OUTSIDE_RANGE_ENABLED  = true,
-	OUTSIDE_RANGE_INTERVAL = 6,        -- each player scans every N turns...
-	--OUTSIDE_RANGE_SLICES   = 4,        -- ...1/N of the map each time
-	OUTSIDE_RANGE_PER_RUN  = 3,        -- improvements allowed per scan run
+	OUTSIDE_RANGE_INTERVAL = 6,        -- each player runs this every N turns
+	OUTSIDE_RANGE_PER_RUN  = 3,        -- improvements allowed per run
 
 	-- ANTIQUITY SITES ------------------------------------------------------
 	ANTIQUITY_ENABLED = true,          -- master toggle for the whole feature
@@ -156,6 +160,7 @@ local CONFIG = {
 
 	-- Which improvement goes on a plain tile when several are possible:
 	-- listed ones first (in this order), unlisted next, last-resort ones last.
+	-- (A civ's own unique improvements always come before all of these.)
 	PREFERRED_IMPROVEMENTS = {
 		"IMPROVEMENT_LUMBERMILL",
 		"IMPROVEMENT_FARM",
@@ -174,6 +179,14 @@ local CONFIG = {
 		"IMPROVEMENT_ARCHAEOLOGICAL_DIG",
 		"IMPROVEMENT_CANAL",
 	},
+
+	-- Unique improvements are always tried before everything else for the civ
+	-- that owns them. If true, an existing plain improvement on a tile with
+	-- NO resource is replaced by the civ's unique improvement when it is legal there.
+	UNIQUE_REPLACE_GENERIC = true,
+
+	-- Iroquois only: a Farm built on a forest does not clear the forest
+	IROQUOIS_FARM_KEEPS_FOREST = true,
 
 	DEBUG = false,
 }
@@ -201,10 +214,16 @@ local FALLOUT_INTERVAL  = math.max(1, math.floor(CONFIG.FALLOUT_INTERVAL))
 local FALLOUTS_PER_CITY = math.max(1, math.floor(CONFIG.FALLOUTS_PER_CITY))
 local OUTSIDE_ENABLED   = CONFIG.OUTSIDE_RANGE_ENABLED
 local OUTSIDE_INTERVAL  = math.max(1, math.floor(CONFIG.OUTSIDE_RANGE_INTERVAL))
---local OUTSIDE_SLICES    = math.max(1, math.floor(CONFIG.OUTSIDE_RANGE_SLICES))
 local OUTSIDE_PER_RUN   = math.max(1, math.floor(CONFIG.OUTSIDE_RANGE_PER_RUN))
 local FOREST_ID         = GameInfoTypes["FEATURE_FOREST"]
 local FOREST_RANGE      = math.max(0, math.floor(CONFIG.FOREST_RANGE))
+
+-- Unique improvement handling and the Iroquois farm exception
+local UNIQUE_REPLACE   = CONFIG.UNIQUE_REPLACE_GENERIC
+local IROQUOIS_ID      = GameInfoTypes["CIVILIZATION_IROQUOIS"]
+local FARM_ID          = GameInfoTypes["IMPROVEMENT_FARM"]
+local IROQUOIS_KEEP_FOREST = CONFIG.IROQUOIS_FARM_KEEPS_FOREST
+	and IROQUOIS_ID ~= nil and FARM_ID ~= nil
 
 -- Plot types for the water/mountain shortcut (disabled if the globals are absent)
 local PLOT_OCEAN    = PlotTypes and PlotTypes.PLOT_OCEAN
@@ -288,7 +307,9 @@ for row in GameInfo.Improvements() do
 	end
 end
 
--- All improvement builds, best-ranked first (deterministic order)
+-- All improvement builds, best-ranked first (deterministic order).
+-- Unique improvements get rank 0, so they come before everything else
+-- (other civs' unique improvements are filtered out by GetAvailableBuilds).
 local improvementBuilds = {}
 for row in GameInfo.Builds() do
 	local impID = row.ImprovementType and GameInfoTypes[row.ImprovementType]
@@ -297,7 +318,7 @@ for row in GameInfo.Builds() do
 			build       = row.ID,
 			improvement = impID,
 			tech        = row.PrereqTech and GameInfoTypes[row.PrereqTech] or nil,
-			rank        = rank[impID] or DEFAULT_RANK,
+			rank        = improvementCiv[impID] and 0 or rank[impID] or DEFAULT_RANK,
 		}
 	end
 end
@@ -396,10 +417,13 @@ local function PlayerQualifies(pPlayer)
 	return CONFIG.APPLY_TO_AI
 end
 
--- Builds this player can use right now: ordered list, count, and a set
+-- Builds this player can use right now: ordered list, count, and a set.
+-- The set also carries .unique, the ordered list of this player's own
+-- unique-improvement builds (string key, cannot clash with numeric build IDs).
 local function GetAvailableBuilds(iTeam, iCiv)
 	local team = Teams[iTeam]
 	local list, n, set = {}, 0, {}
+	local unique, nu = {}, 0
 	for i = 1, #improvementBuilds do
 		local b = improvementBuilds[i]
 		local owner = improvementCiv[b.improvement]
@@ -408,8 +432,13 @@ local function GetAvailableBuilds(iTeam, iCiv)
 			n = n + 1
 			list[n] = b
 			set[b.build] = true
+			if owner ~= nil then
+				nu = nu + 1
+				unique[nu] = b
+			end
 		end
 	end
+	set.unique = unique
 	return list, n, set
 end
 
@@ -627,11 +656,28 @@ local function ChooseForEmpty(pPlot, iPlayer, iTeam, builds, nBuilds, available,
 end
 
 -- Improved tile: replace a non-connecting improvement of ours once the
--- resource's proper improvement is available.
+-- resource's proper improvement is available. On a tile with no resource,
+-- a plain improvement is swapped for the civ's unique improvement (if any
+-- is legal there and UNIQUE_REPLACE_GENERIC is on).
 local function ChooseUpgrade(pPlot, iPlayer, iTeam, imp, available)
 	if not buildable[imp] then return nil end
 	local resID = pPlot:GetResourceType(iTeam)
-	if resID == nil or resID < 0 then return nil end
+	if resID == nil or resID < 0 then
+		-- No resource: swap a plain improvement for the civ's unique one
+		-- (an Iroquois farm kept on a forest is left alone, otherwise the
+		-- Longhouse would immediately replace it)
+		if UNIQUE_REPLACE and improvementCiv[imp] == nil
+			and not (IROQUOIS_KEEP_FOREST and imp == FARM_ID
+				and pPlot:GetFeatureType() == FOREST_ID
+				and Players[iPlayer]:GetCivilizationType() == IROQUOIS_ID) then
+			local unique = available.unique
+			for i = 1, #unique do
+				local b = unique[i]
+				if pPlot:CanBuild(b.build, iPlayer) then return b, 3 end
+			end
+		end
+		return nil
+	end
 	local current = improvementConnects[imp]
 	if current and current[resID] then return nil end   -- already proper
 
@@ -646,12 +692,16 @@ end
 
 -- Places the improvement. A forest/jungle is cleared first, but only when the
 -- improvement cannot exist on that feature (a Lumber Mill keeps its forest).
+-- Iroquois farms on a forest also keep the forest.
 local function PlaceImprovement(pPlot, build, iPlayer)
 	local imp = build.improvement
 	local feature = pPlot:GetFeatureType()
 	if feature ~= nil and clearFeature[feature] then
 		local vf = validFeature[imp]
-		if not (vf and vf[feature]) then
+		local keepForest = IROQUOIS_KEEP_FOREST
+			and imp == FARM_ID and feature == FOREST_ID
+			and Players[iPlayer]:GetCivilizationType() == IROQUOIS_ID
+		if not keepForest and not (vf and vf[feature]) then
 			pPlot:SetFeatureType(NO_FEATURE, -1)
 		end
 	end
@@ -668,9 +718,12 @@ local function ApplyTiers(tiers, perTurn, iPlayer)
 		for i = 1, #list do
 			if applied >= perTurn then return end
 			local c = list[i]
-			PlaceImprovement(c.plot, c.build, iPlayer)
-			applied = applied + 1
-			if DEBUG then dprint("Player", iPlayer, "tier", t, "built at", c.plot:GetX(), c.plot:GetY()) end
+			-- re-check: an earlier placement this turn may have changed adjacency rules
+			if c.plot:CanBuild(c.build.build, iPlayer) then
+				PlaceImprovement(c.plot, c.build, iPlayer)
+				applied = applied + 1
+				if DEBUG then dprint("Player", iPlayer, "tier", t, "built at", c.plot:GetX(), c.plot:GetY()) end
+			end
 		end
 	end
 end
@@ -725,9 +778,6 @@ end
 -- every city's reach. Only connecting improvements are placed here.
 --------------------------------------------------------------------------
 
--- Plot handles (not game state) are cached on first use, so a scan costs one
--- ownership check per tile instead of two engine calls.
-local allPlots, numAllPlots = nil, 0
 -- Plot handles of every strategic/luxury/antiquity-site resource tile.
 -- Built once, in plot index order (identical on every client). Only
 -- handles are cached; everything is re-checked live when used.

@@ -82,7 +82,7 @@
 			<Immobile>true</Immobile>
 			<Range>6</Range>
 			<AirInterceptRange>6</AirInterceptRange>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<Special>SPECIALUNIT_STEALTH</Special>
 			<CombatClass>UNITCOMBAT_FIGHTER</CombatClass>
 			<Domain>DOMAIN_AIR</Domain>
@@ -123,7 +123,7 @@
 			<Immobile>true</Immobile>
 			<Range>8</Range>
 			<AirInterceptRange>8</AirInterceptRange>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<Special>SPECIALUNIT_STEALTH</Special>
 			<CombatClass>UNITCOMBAT_FIGHTER</CombatClass>
 			<Domain>DOMAIN_AIR</Domain>
@@ -163,7 +163,7 @@
 			<Immobile>true</Immobile>
 			<Range>10</Range>
 			<AirInterceptRange>10</AirInterceptRange>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<Special>SPECIALUNIT_STEALTH</Special>
 			<CombatClass>UNITCOMBAT_FIGHTER</CombatClass>
 			<Domain>DOMAIN_AIR</Domain>
@@ -244,7 +244,7 @@
 			<Immobile>true</Immobile>
 			<Range>12</Range>
 			<AirInterceptRange>12</AirInterceptRange>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<Special>SPECIALUNIT_STEALTH</Special>
 			<CombatClass>UNITCOMBAT_FIGHTER</CombatClass>
 			<Domain>DOMAIN_AIR</Domain>
@@ -316,7 +316,7 @@
 			<RangedCombat>200</RangedCombat>
 			<Cost>3000</Cost>
 			<Moves>2</Moves>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<Immobile>true</Immobile>
 			<Range>14</Range>
 			<AirInterceptRange>14</AirInterceptRange>
@@ -358,7 +358,7 @@
 			<Special>SPECIALUNIT_STEALTH</Special>
 			<Immobile>true</Immobile>
 			<Range>8</Range>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_ARCHER</CombatClass>
 			<Domain>DOMAIN_AIR</Domain>
 			<DefaultUnitAI>UNITAI_ATTACK_AIR</DefaultUnitAI>
@@ -396,7 +396,7 @@
 			<Immobile>true</Immobile>
 			<Range>10</Range>
 			<Special>SPECIALUNIT_STEALTH</Special>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_ARCHER</CombatClass>
 			<Domain>DOMAIN_AIR</Domain>
 			<DefaultUnitAI>UNITAI_ATTACK_AIR</DefaultUnitAI>
@@ -472,7 +472,7 @@
 			<Immobile>true</Immobile>
 			<Range>12</Range>
 			<Special>SPECIALUNIT_STEALTH</Special>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_ARCHER</CombatClass>
 			<Domain>DOMAIN_AIR</Domain>
 			<DefaultUnitAI>UNITAI_ATTACK_AIR</DefaultUnitAI>
@@ -542,7 +542,7 @@
 			<RangedCombat>200</RangedCombat>
 			<Cost>2500</Cost>
 			<Moves>3</Moves>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<Immobile>true</Immobile>
 			<Range>14</Range>
 			<Special>SPECIALUNIT_STEALTH</Special>
@@ -584,7 +584,7 @@
 			<Moves>2</Moves>
 			<Immobile>true</Immobile>
 			<Range>10</Range>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<Special>SPECIALUNIT_STEALTH</Special>
 			<CombatClass>UNITCOMBAT_ARCHER</CombatClass>
 			<Domain>DOMAIN_AIR</Domain>
@@ -659,7 +659,7 @@
 			<Immobile>true</Immobile>
 			<Range>14</Range>
 			<Special>SPECIALUNIT_STEALTH</Special>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_ARCHER</CombatClass>
 			<Domain>DOMAIN_AIR</Domain>
 			<DefaultUnitAI>UNITAI_ATTACK_AIR</DefaultUnitAI>
@@ -694,7 +694,7 @@
 			<RangedCombat>500</RangedCombat>
 			<Cost>3500</Cost>
 			<Moves>2</Moves>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<Special>SPECIALUNIT_STEALTH</Special>
 			<Immobile>true</Immobile>
 			<Range>16</Range>
@@ -731,7 +731,7 @@
 			<RangedCombat>700</RangedCombat>
 			<Cost>4500</Cost>
 			<Moves>3</Moves>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<Special>SPECIALUNIT_STEALTH</Special>
 			<Immobile>true</Immobile>
 			<Range>16</Range>
@@ -965,7 +965,7 @@
 			<Range>6</Range>
 			<Special>SPECIALUNIT_MISSILE</Special>
 			<Domain>DOMAIN_AIR</Domain>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<DefaultUnitAI>UNITAI_MISSILE_AIR</DefaultUnitAI>
 			<Description>TXT_KEY_UNIT_GUIDED_MISSILE</Description>
 			<Civilopedia>TXT_KEY_CIVILOPEDIA_UNITS_MODERN_GUIDEDMISSLE_TEXT</Civilopedia>
@@ -995,7 +995,7 @@
 			<PrereqTech>TECH_QUANTUM_COMPUTERS</PrereqTech>
 			<RangedCombat>800</RangedCombat>
 			<Cost>800</Cost>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<Moves>3</Moves>
 			<Immobile>true</Immobile>
 			<NoMaintenance>true</NoMaintenance>
@@ -1036,7 +1036,7 @@
 			<Immobile>true</Immobile>
 			<Range>12</Range>
 			<Suicide>true</Suicide>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<Special>SPECIALUNIT_NUKE</Special>
 			<Domain>DOMAIN_AIR</Domain>
 			<DefaultUnitAI>UNITAI_MISSILE_AIR</DefaultUnitAI>
@@ -1073,7 +1073,7 @@
 			<PrereqTech>TECH_NUCLEAR_FISSION</PrereqTech>
 			<Cost>3500</Cost>
 			<Moves>2</Moves>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<Immobile>true</Immobile>
 			<Range>8</Range>
 			<Special>SPECIALUNIT_STEALTH</Special>
@@ -1110,7 +1110,7 @@
 			<PrereqTech>TECH_ADVANCED_BALLISTICS</PrereqTech>
 			<Cost>5500</Cost>
 			<Moves>2</Moves>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<Immobile>true</Immobile>
 			<Range>16</Range>
 			<Special>SPECIALUNIT_NUKE</Special>
@@ -1146,7 +1146,7 @@
 			<PrereqTech>TECH_INTEGRATED_DEFENSE</PrereqTech>
 			<Cost>8000</Cost>
 			<Moves>2</Moves>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<Immobile>true</Immobile>
 			<Range>22</Range>
 			<Special>SPECIALUNIT_NUKE</Special>

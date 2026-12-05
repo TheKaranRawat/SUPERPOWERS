@@ -29,6 +29,15 @@
           <Label ID="WarIcon" Anchor="L,T" Offset="56,54" Font="TwCenMT24"/>
 
           <Label ID="MoreLabel" Anchor="L,T" Offset="212,36" Font="TwCenMT20" Color="235,205,120,255"/>
+
+          <!-- war exhaustion bar under the icons (Lua sizes it, picks one fill colour, hides it when no war is tracked) -->
+          <Container ID="ExhBox" Anchor="L,T" Offset="16,83" Size="192,10" Hidden="1">
+            <Box ID="ExhTrack" Anchor="L,T" Size="192,10" Color="0,0,0,170"/>
+            <Box ID="ExhFillG" Anchor="L,T" Size="192,10" Color="95,185,105,235" Hidden="1"/>
+            <Box ID="ExhFillA" Anchor="L,T" Size="192,10" Color="225,175,60,235" Hidden="1"/>
+            <Box ID="ExhFillR" Anchor="L,T" Size="192,10" Color="205,75,65,235"  Hidden="1"/>
+            <Label ID="ExhLabel" Anchor="C,C" Font="TwCenMT14" Color="255,255,255,255"/>
+          </Container>
         </Button>
       </AlphaAnim>
     </Container>
@@ -64,23 +73,23 @@
 
           <!-- Stat rows: our value | label | their value -->
           <Label ID="OurArmies"   Anchor="C,T" Offset="-105,104" Font="TwCenMT20"/>
-          <Label String="ARMIES" Anchor="C,T" Offset="0,104" Font="TwCenMT16" Color="170,170,180,255"/>
+          <Label String="SOLDIERS" Anchor="C,T" Offset="0,104" Font="TwCenMT16" Color="170,170,180,255"/>
           <Label ID="TheirArmies" Anchor="C,T" Offset="105,104" Font="TwCenMT20"/>
 
           <Label ID="OurNavies"   Anchor="C,T" Offset="-105,134" Font="TwCenMT20"/>
-          <Label String="NAVIES" Anchor="C,T" Offset="0,134" Font="TwCenMT16" Color="170,170,180,255"/>
+          <Label String="FLEET" Anchor="C,T" Offset="0,134" Font="TwCenMT16" Color="170,170,180,255"/>
           <Label ID="TheirNavies" Anchor="C,T" Offset="105,134" Font="TwCenMT20"/>
 
           <Label ID="OurProduction"   Anchor="C,T" Offset="-105,164" Font="TwCenMT20"/>
-          <Label String="PRODUCTION" Anchor="C,T" Offset="0,164" Font="TwCenMT16" Color="170,170,180,255"/>
+          <Label String="PROD(Metric)" Anchor="C,T" Offset="0,164" Font="TwCenMT16" Color="170,170,180,255"/>
           <Label ID="TheirProduction" Anchor="C,T" Offset="105,164" Font="TwCenMT20"/>
 
           <Label ID="OurLand"   Anchor="C,T" Offset="-105,194" Font="TwCenMT20"/>
-          <Label String="LAND AREA" Anchor="C,T" Offset="0,194" Font="TwCenMT16" Color="170,170,180,255"/>
+          <Label String="AREA(SQ. KM)" Anchor="C,T" Offset="0,194" Font="TwCenMT16" Color="170,170,180,255"/>
           <Label ID="TheirLand" Anchor="C,T" Offset="105,194" Font="TwCenMT20"/>
 
           <Label ID="OurLosses"   Anchor="C,T" Offset="-105,224" Font="TwCenMT20"/>
-          <Label String="UNIT LOSSES" Anchor="C,T" Offset="0,224" Font="TwCenMT16" Color="170,170,180,255"/>
+          <Label String="DEATHS" Anchor="C,T" Offset="0,224" Font="TwCenMT16" Color="170,170,180,255"/>
           <Label ID="TheirLosses" Anchor="C,T" Offset="105,224" Font="TwCenMT20"/>
 
           <!-- Floating icons (drawn last so they sit on top of the panel edge). Fixed slots that
@@ -167,6 +176,72 @@
               <Box Color="212,175,55,60" Size="24,24"/>
             </ShowOnMouseOver>
           </Button>
+        </Container>
+      </SlideAnim>
+    </AlphaAnim>
+  </Container>
+
+  <!-- ============ WAR EXHAUSTION BREAKDOWN (sits directly below the war popup, opens/closes with it) ============
+       Rows are text slots filled from the top down by Lua; the background box is resized to fit them,
+       and Lua offsets this wrap and the war popup so the two stack flush (popup on top, breakdown underneath). -->
+  <Container ID="ExhWrap" Anchor="C,B" Size="440,180" Offset="0,110" Hidden="1">
+    <AlphaAnim ID="ExhAlpha" Size="440,180" Start="0" End="1" Speed="4" Cycle="Once" Function="Root">
+      <SlideAnim ID="ExhSlide" Size="440,180" Start="0,40" End="0,0" Speed="4" Cycle="Once" Function="Root">
+        <Container Anchor="L,T" Size="440,180">
+          <Box ID="ExhBg"    Anchor="L,T" Offset="0,0"   Size="440,174" Color="10,10,16,215" ConsumeMouse="1"/>
+          <Box ID="ExhEdgeL" Anchor="L,T" Offset="0,0"   Size="1,174"   Color="212,175,55,255"/>
+          <Box ID="ExhEdgeR" Anchor="L,T" Offset="439,0" Size="1,174"   Color="212,175,55,255"/>
+          <Box ID="ExhEdgeB" Anchor="L,T" Offset="0,173" Size="440,1"   Color="212,175,55,255"/>
+          <Box   ID="ExhLine1" Anchor="L,T" Offset="0,4" Size="440,1" Color="212,175,55,255" Hidden="1"/>
+          <Label ID="ExhName1" Anchor="L,T" Offset="14,8" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="ExhVal1"  Anchor="C,T" Offset="165,8" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Box   ID="ExhLine2" Anchor="L,T" Offset="0,22" Size="440,1" Color="212,175,55,255" Hidden="1"/>
+          <Label ID="ExhName2" Anchor="L,T" Offset="14,26" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="ExhVal2"  Anchor="C,T" Offset="165,26" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Box   ID="ExhLine3" Anchor="L,T" Offset="0,40" Size="440,1" Color="212,175,55,255" Hidden="1"/>
+          <Label ID="ExhName3" Anchor="L,T" Offset="14,44" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="ExhVal3"  Anchor="C,T" Offset="165,44" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Box   ID="ExhLine4" Anchor="L,T" Offset="0,58" Size="440,1" Color="212,175,55,255" Hidden="1"/>
+          <Label ID="ExhName4" Anchor="L,T" Offset="14,62" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="ExhVal4"  Anchor="C,T" Offset="165,62" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Box   ID="ExhLine5" Anchor="L,T" Offset="0,76" Size="440,1" Color="212,175,55,255" Hidden="1"/>
+          <Label ID="ExhName5" Anchor="L,T" Offset="14,80" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="ExhVal5"  Anchor="C,T" Offset="165,80" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Box   ID="ExhLine6" Anchor="L,T" Offset="0,94" Size="440,1" Color="212,175,55,255" Hidden="1"/>
+          <Label ID="ExhName6" Anchor="L,T" Offset="14,98" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="ExhVal6"  Anchor="C,T" Offset="165,98" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Box   ID="ExhLine7" Anchor="L,T" Offset="0,112" Size="440,1" Color="212,175,55,255" Hidden="1"/>
+          <Label ID="ExhName7" Anchor="L,T" Offset="14,116" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="ExhVal7"  Anchor="C,T" Offset="165,116" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Box   ID="ExhLine8" Anchor="L,T" Offset="0,130" Size="440,1" Color="212,175,55,255" Hidden="1"/>
+          <Label ID="ExhName8" Anchor="L,T" Offset="14,134" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="ExhVal8"  Anchor="C,T" Offset="165,134" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Box   ID="ExhLine9" Anchor="L,T" Offset="0,148" Size="440,1" Color="212,175,55,255" Hidden="1"/>
+          <Label ID="ExhName9" Anchor="L,T" Offset="14,152" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="ExhVal9"  Anchor="C,T" Offset="165,152" Font="TwCenMT14" Color="215,205,175,255"/>
+        </Container>
+      </SlideAnim>
+    </AlphaAnim>
+  </Container>
+
+  <!-- ============ WAR-ENDED-BY-EXHAUSTION TOAST (slides up + fades in above the chip bar) ============ -->
+  <Container ID="ToastWrap" Anchor="C,B" Size="480,100" Offset="0,110" Hidden="1">
+    <AlphaAnim ID="ToastAlpha" Size="480,100" Start="0" End="1" Speed="4" Cycle="Once" Function="Root">
+      <SlideAnim ID="ToastSlide" Size="480,100" Start="0,50" End="0,0" Speed="4" Cycle="Once" Function="Root">
+        <Container Anchor="L,T" Offset="10,8" Size="460,84">
+          <Box Color="10,10,16,225"   Anchor="L,T" Offset="0,0"   Size="460,84"/>
+          <Box Color="212,175,55,255" Anchor="L,T" Offset="0,0"   Size="460,1"/>
+          <Box Color="212,175,55,255" Anchor="L,T" Offset="0,83"  Size="460,1"/>
+          <Box Color="212,175,55,255" Anchor="L,T" Offset="0,0"   Size="1,84"/>
+          <Box Color="212,175,55,255" Anchor="L,T" Offset="459,0" Size="1,84"/>
+
+          <Image ID="ToastIcon" Anchor="L,T" Offset="14,18" Size="48,48"/>
+          <Label ID="ToastTitle" Anchor="L,T" Offset="76,10" Font="TwCenMT20" Color="235,205,120,255"/>
+          <Label ID="ToastLine1" Anchor="L,T" Offset="76,36" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="ToastLine2" Anchor="L,T" Offset="76,54" Font="TwCenMT14" Color="215,205,175,255"/>
+
+          <!-- click anywhere on the toast to dismiss it -->
+          <Button ID="ToastButton" Anchor="L,T" Size="460,84" ConsumeMouse="1"/>
         </Container>
       </SlideAnim>
     </AlphaAnim>

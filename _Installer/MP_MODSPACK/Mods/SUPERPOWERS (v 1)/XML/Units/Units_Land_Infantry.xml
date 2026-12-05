@@ -250,7 +250,7 @@
 			<Class>UNITCLASS_NATIONAL_GUARD</Class>
 			<Type>UNIT_NATIONAL_GUARD</Type>
 			<PrereqTech>TECH_CIVIL_SERVICE</PrereqTech>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<BaseSightRange>4</BaseSightRange>
 			<Combat>18</Combat>
 			<Cost>150</Cost>
@@ -312,7 +312,7 @@
 			<Class>UNITCLASS_GUN_GUARD</Class>
 			<Type>UNIT_FRENCH_MUSKETEER</Type>
 			<PrereqTech>TECH_ECONOMICS</PrereqTech>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<BaseSightRange>4</BaseSightRange>
 			<Combat>30</Combat>
 			<Cost>225</Cost>
@@ -342,7 +342,7 @@
 			<Class>UNITCLASS_WWI_PARATROOPER</Class>
 			<Type>UNIT_WWI_PARATROOPER</Type>
 			<PrereqTech>TECH_FLIGHT</PrereqTech>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<BaseSightRange>4</BaseSightRange>
 			<Combat>80</Combat>
 			<Cost>325</Cost>
@@ -372,7 +372,7 @@
 			<Class>UNITCLASS_MARINE</Class>
 			<Type>UNIT_MARINE</Type>
 			<PrereqTech>TECH_ATOMIC_THEORY</PrereqTech>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<BaseSightRange>4</BaseSightRange>
 			<Combat>100</Combat>
 			<Cost>500</Cost>
@@ -404,7 +404,7 @@
 			<Class>UNITCLASS_MARINE</Class>
 			<Type>UNIT_ROYAL_MARINE</Type>
 			<PrereqTech>TECH_ATOMIC_THEORY</PrereqTech>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<BaseSightRange>2</BaseSightRange>
 			<Combat>45</Combat>
 			<Cost>405</Cost>
@@ -435,7 +435,7 @@
 			<Class>UNITCLASS_PARATROOPER</Class>
 			<Type>UNIT_PARATROOPER</Type>
 			<PrereqTech>TECH_SATELLITES</PrereqTech>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<BaseSightRange>4</BaseSightRange>
 			<Combat>110</Combat>
 			<Cost>750</Cost>
@@ -500,7 +500,7 @@
 			<Type>UNIT_XCOM_SQUAD</Type>
 			<PrereqTech>TECH_GEN_MANIP</PrereqTech>
 			<BaseSightRange>4</BaseSightRange>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<Combat>150</Combat>
 			<Cost>3000</Cost>
 			<Moves>3</Moves>
@@ -533,7 +533,7 @@
 			<Type>UNIT_SPACEMARINE</Type>
 			<PrereqTech>TECH_GEN_MANIP</PrereqTech>
 			<BaseSightRange>4</BaseSightRange>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<Combat>300</Combat>
 			<Cost>3000</Cost>
 			<Moves>3</Moves>
@@ -669,7 +669,7 @@
 			<Combat>20</Combat>
 			<Cost>65</Cost>
 			<Moves>2</Moves>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_MELEE</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
 			<DefaultUnitAI>UNITAI_ATTACK</DefaultUnitAI>
@@ -765,7 +765,7 @@
 			<Combat>30</Combat>
 			<Cost>90</Cost>
 			<Moves>2</Moves>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_MELEE</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
 			<DefaultUnitAI>UNITAI_ATTACK</DefaultUnitAI>
@@ -865,7 +865,7 @@
 			<Combat>40</Combat>
 			<Cost>120</Cost>
 			<Moves>2</Moves>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_MELEE</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
 			<DefaultUnitAI>UNITAI_ATTACK</DefaultUnitAI>
@@ -961,7 +961,7 @@
 			<Combat>50</Combat>
 			<Cost>180</Cost>
 			<Moves>2</Moves>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_MELEE</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
 			<DefaultUnitAI>UNITAI_ATTACK</DefaultUnitAI>
@@ -1061,7 +1061,7 @@
 			<Combat>70</Combat>
 			<Cost>225</Cost>
 			<Moves>3</Moves>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_MELEE</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
 			<DefaultUnitAI>UNITAI_ATTACK</DefaultUnitAI>
@@ -1163,7 +1163,7 @@
 			<Combat>90</Combat>
 			<Cost>300</Cost>
 			<Moves>3</Moves>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_MELEE</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
 			<DefaultUnitAI>UNITAI_ATTACK</DefaultUnitAI>
@@ -1231,7 +1231,7 @@
 			<Combat>110</Combat>
 			<Cost>380</Cost>
 			<Moves>5</Moves>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_MELEE</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
 			<DefaultUnitAI>UNITAI_ATTACK</DefaultUnitAI>
@@ -1268,7 +1268,7 @@
 			<Combat>150</Combat>
 			<Cost>475</Cost>
 			<Moves>5</Moves>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_MELEE</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
 			<DefaultUnitAI>UNITAI_ATTACK</DefaultUnitAI>
@@ -1300,7 +1300,7 @@
 			<PrereqTech>TECH_ADAMANTIUM</PrereqTech>
 			<Combat>200</Combat>
 			<Cost>2000</Cost>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<Moves>3</Moves>
 			<CombatClass>UNITCOMBAT_GUN</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
@@ -1332,7 +1332,7 @@
 			<Combat>150</Combat>
 			<Cost>1000</Cost>
 			<Moves>3</Moves>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_GUN</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
 			<DefaultUnitAI>UNITAI_ATTACK</DefaultUnitAI>
@@ -1368,7 +1368,7 @@
 			<Combat>20</Combat>
 			<Cost>25</Cost>
 			<Moves>2</Moves>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_MELEE</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
 			<DefaultUnitAI>UNITAI_COUNTER</DefaultUnitAI>
@@ -1523,7 +1523,7 @@
 			<Combat>30</Combat>
 			<Cost>50</Cost>
 			<Moves>2</Moves>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_MELEE</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
 			<DefaultUnitAI>UNITAI_COUNTER</DefaultUnitAI>
@@ -1625,7 +1625,7 @@
 			<Range>1</Range>
 			<Cost>115</Cost>
 			<Moves>3</Moves>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_MELEE</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
 			<DefaultUnitAI>UNITAI_COUNTER</DefaultUnitAI>
@@ -1662,7 +1662,7 @@
 			<Range>1</Range>
 			<Cost>160</Cost>
 			<Moves>4</Moves>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_MELEE</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
 			<DefaultUnitAI>UNITAI_COUNTER</DefaultUnitAI>
@@ -1736,7 +1736,7 @@
 			<Range>1</Range>
 			<Cost>225</Cost>
 			<Moves>4</Moves>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_MELEE</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
 			<DefaultUnitAI>UNITAI_COUNTER</DefaultUnitAI>

@@ -57,7 +57,7 @@
 			<Cost>35</Cost>
 			<Moves>2</Moves>
 			<Range>2</Range>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_SIEGE</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
 			<DefaultUnitAI>UNITAI_RANGED</DefaultUnitAI>
@@ -121,7 +121,7 @@
 			<Cost>65</Cost>
 			<Moves>2</Moves>
 			<Range>2</Range>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_SIEGE</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
 			<DefaultUnitAI>UNITAI_RANGED</DefaultUnitAI>
@@ -190,7 +190,7 @@
 			<Cost>90</Cost>
 			<Moves>2</Moves>
 			<Range>2</Range>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_SIEGE</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
 			<DefaultUnitAI>UNITAI_RANGED</DefaultUnitAI>
@@ -290,7 +290,7 @@
 			<Cost>130</Cost>
 			<Moves>2</Moves>
 			<Range>2</Range>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_SIEGE</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
 			<DefaultUnitAI>UNITAI_RANGED</DefaultUnitAI>
@@ -357,7 +357,7 @@
 			<Cost>180</Cost>
 			<Moves>2</Moves>
 			<Range>2</Range>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_SIEGE</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
 			<DefaultUnitAI>UNITAI_RANGED</DefaultUnitAI>
@@ -392,7 +392,7 @@
 			<Moves>3</Moves>
 			<Range>2</Range>
 			<AirInterceptRange>1</AirInterceptRange>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_SIEGE</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
 			<DefaultUnitAI>UNITAI_RANGED</DefaultUnitAI>
@@ -429,7 +429,7 @@
 			<Moves>3</Moves>
 			<Range>2</Range>
 			<AirInterceptRange>4</AirInterceptRange>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_SIEGE</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
 			<DefaultUnitAI>UNITAI_COUNTER</DefaultUnitAI>
@@ -467,7 +467,7 @@
 			<Moves>4</Moves>
 			<Range>2</Range>
 			<AirInterceptRange>4</AirInterceptRange>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_SIEGE</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
 			<DefaultUnitAI>UNITAI_RANGED</DefaultUnitAI>
@@ -503,7 +503,7 @@
 			<Moves>5</Moves>
 			<Range>2</Range>
 			<AirInterceptRange>6</AirInterceptRange>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_SIEGE</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
 			<DefaultUnitAI>UNITAI_RANGED</DefaultUnitAI>
@@ -535,7 +535,7 @@
 			<Moves>5</Moves>
 			<Range>2</Range>
 			<AirInterceptRange>6</AirInterceptRange>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_SIEGE</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
 			<DefaultUnitAI>UNITAI_RANGED</DefaultUnitAI>
@@ -570,7 +570,7 @@
 			<Cost>75</Cost>
 			<Moves>3</Moves>
 			<Range>3</Range>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_SIEGE</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
 			<DefaultUnitAI>UNITAI_CITY_BOMBARD</DefaultUnitAI>
@@ -701,7 +701,7 @@
 			<Cost>150</Cost>
 			<Moves>2</Moves>
 			<Range>3</Range>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_SIEGE</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
 			<DefaultUnitAI>UNITAI_CITY_BOMBARD</DefaultUnitAI>
@@ -773,7 +773,7 @@
 			<Cost>225</Cost>
 			<Moves>2</Moves>
 			<Range>3</Range>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_SIEGE</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
 			<DefaultUnitAI>UNITAI_CITY_BOMBARD</DefaultUnitAI>
@@ -811,7 +811,7 @@
 			<Cost>315</Cost>
 			<Moves>2</Moves>
 			<Range>3</Range>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_SIEGE</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
 			<DefaultUnitAI>UNITAI_CITY_BOMBARD</DefaultUnitAI>
@@ -882,7 +882,7 @@
 			<Cost>750</Cost>
 			<Moves>2</Moves>
 			<Range>4</Range>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_SIEGE</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
 			<DefaultUnitAI>UNITAI_CITY_BOMBARD</DefaultUnitAI>
@@ -955,7 +955,7 @@
 			<Cost>1000</Cost>
 			<Moves>3</Moves>
 			<Range>3</Range>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_SIEGE</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
 			<DefaultUnitAI>UNITAI_CITY_BOMBARD</DefaultUnitAI>
@@ -994,7 +994,7 @@
 			<Cost>1500</Cost>
 			<Moves>3</Moves>
 			<Range>3</Range>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_SIEGE</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
 			<DefaultUnitAI>UNITAI_CITY_BOMBARD</DefaultUnitAI>
@@ -1057,7 +1057,7 @@
 			<RangedCombat>450</RangedCombat>
 			<Cost>1800</Cost>
 			<Moves>3</Moves>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<Range>1</Range>
 			<CombatClass>UNITCOMBAT_SIEGE</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
@@ -1099,7 +1099,7 @@
 			<Cost>1100</Cost>
 			<Moves>1</Moves>
 			<Range>4</Range>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_BOMBER</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
 			<DefaultUnitAI>UNITAI_RANGED</DefaultUnitAI>
@@ -1135,7 +1135,7 @@
 			<Cost>1200</Cost>
 			<Moves>3</Moves>
 			<Range>4</Range>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_BOMBER</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
 			<DefaultUnitAI>UNITAI_RANGED</DefaultUnitAI>
@@ -1171,7 +1171,7 @@
 			<Cost>1600</Cost>
 			<Moves>3</Moves>
 			<Range>4</Range>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_BOMBER</CombatClass>
 			<Domain>DOMAIN_LAND</Domain>
 			<DefaultUnitAI>UNITAI_RANGED</DefaultUnitAI>

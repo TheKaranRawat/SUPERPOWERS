@@ -1,5 +1,5 @@
 -------------------------------------------------
--- CityBannerManager  (optimised + hardened)
+-- CityBannerManager  (optimised + hardened, patched)
 -------------------------------------------------
 include( "IconSupport" );
 include( "InstanceManager" );
@@ -17,6 +17,12 @@ local CACHE_WAR_TOOLTIPS = true;
 -- Show focus / avoid-growth / specialist icons on OTHER human players' cities (multiplayer).
 -- The original showed them for every human; that leaks another player's city management.
 local SHOW_MANAGEMENT_ICONS_FOR_OTHER_HUMANS = false;
+-- Show city size / city hall level / resource demand icons on OTHER human players' cities.
+-- Off by default: in multiplayer these leak another player's city details.
+local SHOW_CUSTOM_ICONS_FOR_OTHER_HUMANS = false;
+-- While it is NOT the active player's turn, run the full banner refresh at most this often
+-- (seconds). The refresh is immediate while the active player's turn is running.
+local THROTTLE_SECONDS = 0.25;
 
 local g_TeamIM     = InstanceManager:new( "TeamCityBanner",  "Anchor", Controls.CityBanners );
 local g_OtherIM    = InstanceManager:new( "OtherCityBanner", "Anchor", Controls.CityBanners );
@@ -182,9 +188,12 @@ do
 	};
 	for i = 1, #defs do
 		local d = defs[i];
+		local okIDs = d.ok and ResolveIDs( d.ok ) or nil;
+		-- If none of the "ok" buildings exist in this database, don't force the NOAC icon
+		if okIDs ~= nil and #okIDs == 0 then okIDs = nil; end
 		g_HallDefs[ #g_HallDefs + 1 ] = {
 			halls = ResolveIDs( d.halls ),
-			ok = d.ok and ResolveIDs( d.ok ) or nil,
+			ok = okIDs,
 			icon = d.icon, tip = d.tip, noacTip = d.noacTip,
 		};
 	end
@@ -361,9 +370,14 @@ local function RefreshNameAndTooltip( cityBanner, controls, player, city, iActiv
 		local warTip = cityBanner.WarTipText;
 		local turn = Game.GetGameTurn();
 		if not CACHE_WAR_TOOLTIPS or warTip == nil or cityBanner.WarTipTurn ~= turn then
-			warTip = "[NEWLINE]----------------[NEWLINE]" .. player:GetWarmongerPreviewString( city:GetOwner() );
-			if city:GetOriginalOwner() ~= city:GetOwner() then
-				warTip = warTip .. "[NEWLINE]----------------[NEWLINE]" .. player:GetLiberationPreviewString( city:GetOriginalOwner() );
+			-- The previews describe what happens when the ACTIVE player takes this city
+			local pActivePlayer = Players[ iActivePlayer ];
+			warTip = "";
+			if pActivePlayer ~= nil then
+				warTip = "[NEWLINE]----------------[NEWLINE]" .. pActivePlayer:GetWarmongerPreviewString( city:GetOwner() );
+				if city:GetOriginalOwner() ~= city:GetOwner() then
+					warTip = warTip .. "[NEWLINE]----------------[NEWLINE]" .. pActivePlayer:GetLiberationPreviewString( city:GetOriginalOwner() );
+				end
 			end
 			cityBanner.WarTipText = warTip;
 			cityBanner.WarTipTurn = turn;
@@ -453,6 +467,13 @@ local function RefreshStatusIcons( controls, city, isActivePlayerCity, isActiveT
 	end
 
 	ShowIconKey( controls.OccupiedIcon, city:IsOccupied() and not city:IsNoOccupiedUnhappiness(), "TXT_KEY_CITY_OCCUPIED" );
+end
+
+-- Hide every custom icon (used when a pooled banner must not show them)
+local function ClearCustomIcons( controls )
+	HideAll( controls, SIZE_CONTROL_NAMES );
+	HideAll( controls, HALL_CONTROL_NAMES );
+	SetHide( controls.CityIcon_ResurceDemand, true );
 end
 
 -- Custom mod icons: city size, city hall level, resource demand
@@ -754,6 +775,19 @@ local function GetAllyColor( pAlly, allyID )
 	return c;
 end
 
+local g_AllyBGColorCache = {};
+
+-- Round background = the ally civ's accent (secondary) colour
+local function GetAllyBGColor( pAlly, allyID )
+	local c = g_AllyBGColorCache[ allyID ];
+	if c == nil then
+		local _, secondary = pAlly:GetPlayerColors();
+		c = { x = secondary.x, y = secondary.y, z = secondary.z, w = 1 };
+		g_AllyBGColorCache[ allyID ] = c;
+	end
+	return c;
+end
+
 -- Optional text key TXT_KEY_CITY_BANNER_ALLY; falls back to English if it isn't defined.
 local function GetAllyLabel()
 	if g_AllyLabel == nil then
@@ -814,8 +848,9 @@ local function RefreshAllyIcon( cityBanner, controls, player, iActiveTeam, isMin
 	local civInfo = GameInfo.Civilizations[ pAlly:GetCivilizationType() ];
 	local ok = SetCivIcon( icon, civInfo, GetAllyColor( pAlly, allyID ) );
 	if ok then
-		if controls.AllyIconShadow ~= nil then
-			SetCivIcon( controls.AllyIconShadow, civInfo, COLOR_BLACK );
+		if controls.AllyIconBG ~= nil and CivIconHookup ~= nil then
+			-- Game helper: sets the glyph, the round background and their colours for this civ
+			CivIconHookup( allyID, 32, icon, controls.AllyIconBG, nil, false, false );
 		end
 		icon:SetToolTipString( GetAllyLabel() .. " " .. L( pAlly:GetCivilizationShortDescription() ) );
 	end
@@ -830,37 +865,53 @@ local function RefreshOtherPlayerIcons( cityBanner, controls, player, city, iAct
 	end
 
 	local statusIcon = controls.StatusIcon;
-	statusIcon:SetHide( false );
-	statusIcon:SetColor( colors.text );
 
+	-- A banner's owner never changes (a capture destroys and recreates the banner), so the
+	-- civ / trait icons only need re-hooking when the cached key changes.
 	if isMinor then
+		statusIcon:SetHide( false );
+		statusIcon:SetColor( colors.text );
+
 		SetUpMinorMeter( iActivePlayer, cityBanner.playerID, controls, colors.text );
 
 		-- Minor civ trait icon
-		local minorInfo = GameInfo.MinorCivilizations[ player:GetMinorCivType() ];
-		local traitInfo = minorInfo ~= nil and GameInfo.MinorCivTraits[ minorInfo.MinorCivTrait ] or nil;
-		if traitInfo ~= nil then
-			statusIcon:SetTexture( traitInfo.TraitIcon );
-			statusIcon:SetTextureOffsetVal( 0, 0 );
+		local minorType = player:GetMinorCivType();
+		if cityBanner.LastMinorType ~= minorType then
+			cityBanner.LastMinorType = minorType;
+			local minorInfo = GameInfo.MinorCivilizations[ minorType ];
+			local traitInfo = minorInfo ~= nil and GameInfo.MinorCivTraits[ minorInfo.MinorCivTrait ] or nil;
+			if traitInfo ~= nil then
+				statusIcon:SetTexture( traitInfo.TraitIcon );
+				statusIcon:SetTextureOffsetVal( 0, 0 );
+			end
 		end
 	else
-		local civInfo = GameInfo.Civilizations[ player:GetCivilizationType() ];
-		SetCivIcon( statusIcon, civInfo, colors.text );
-		statusIcon:SetOffsetX( 0 );
-		SetHide( controls.StatusIconBG, true );
-		SetHide( controls.StatusMeterFrame, true );
+		local civType = player:GetCivilizationType();
+		if cityBanner.LastStatusCiv ~= civType then
+			cityBanner.LastStatusCiv = civType;
+			statusIcon:SetHide( false );
+			SetCivIcon( statusIcon, GameInfo.Civilizations[ civType ], colors.text );
+			statusIcon:SetOffsetX( 0 );
+			SetHide( controls.StatusIconBG, true );
+			SetHide( controls.StatusMeterFrame, true );
+		end
 	end
 
 	-- Original owner (only drawn for ex city-state cities)
 	local originalOwnerID = city:GetOriginalOwner();
-	local pOriginalOwner = Players[ originalOwnerID ];
-	local bIndicator = false;
-	if pOriginalOwner ~= nil and pOriginalOwner:IsMinorCiv() then
-		local origInfo = GameInfo.Civilizations[ pOriginalOwner:GetCivilizationType() ];
-		bIndicator = SetCivIcon( controls.MinorIndicator, origInfo, GetOriginalOwnerColor( pOriginalOwner, originalOwnerID ) );
-	else
-		controls.MinorIndicator:SetHide( true );
+	if cityBanner.LastOrigOwner ~= originalOwnerID then
+		cityBanner.LastOrigOwner = originalOwnerID;
+		local pOriginalOwner = Players[ originalOwnerID ];
+		local shown = false;
+		if pOriginalOwner ~= nil and pOriginalOwner:IsMinorCiv() then
+			local origInfo = GameInfo.Civilizations[ pOriginalOwner:GetCivilizationType() ];
+			shown = SetCivIcon( controls.MinorIndicator, origInfo, GetOriginalOwnerColor( pOriginalOwner, originalOwnerID ) );
+		else
+			controls.MinorIndicator:SetHide( true );
+		end
+		cityBanner.OrigIndicatorShown = shown;
 	end
+	local bIndicator = cityBanner.OrigIndicatorShown and true or false;
 
 	-- Both of these live in the name stack, so the banner width must follow them
 	local bLayoutChanged = ( cityBanner.LastIndicator ~= bIndicator );
@@ -905,8 +956,13 @@ function RefreshCityBanner( cityBanner, iActiveTeam, iActivePlayer, spyMap )
 
 		RefreshStatusIcons( controls, city, isActivePlayerCity, isActiveTeamCity );
 
-		if player:IsHuman() then
+		if player:IsHuman() and ( isActiveTeamCity or SHOW_CUSTOM_ICONS_FOR_OTHER_HUMANS ) then
 			RefreshCustomIcons( controls, city );
+			cityBanner.CustomIconsShown = true;
+		elseif cityBanner.CustomIconsShown ~= false then
+			-- Pooled controls may still carry icons from a previous (human) city
+			ClearCustomIcons( controls );
+			cityBanner.CustomIconsShown = false;
 		end
 
 		RefreshSpyIcons( controls, city, spyMap, isActivePlayerCity, isMinor );
@@ -926,8 +982,10 @@ function RefreshCityBanner( cityBanner, iActiveTeam, iActivePlayer, spyMap )
 		controls.NameStack:CalculateSize();
 		controls.NameStack:ReprocessAnchoring();
 	end
-	controls.IconsStack:CalculateSize();
-	controls.IconsStack:ReprocessAnchoring();
+	if controls.IconsStack ~= nil then
+		controls.IconsStack:CalculateSize();
+		controls.IconsStack:ReprocessAnchoring();
+	end
 end
 
 local function RefreshSingleBanner( instance )
@@ -935,6 +993,20 @@ local function RefreshSingleBanner( instance )
 	local pActive = Players[ iActivePlayer ];
 	if pActive == nil then return; end
 	RefreshCityBanner( instance, pActive:GetTeam(), iActivePlayer );
+end
+
+-- Per-city refreshes are queued and flushed once per frame with a shared spy map
+-- (SpecificCityInfoDirty can fire for many cities in a single frame during AI turns).
+local g_DirtyBanners = {};
+local g_HasDirtyBanners = false;
+
+local function QueueBannerRefresh( instance )
+	if instance == nil then return; end
+	if not USE_DEFERRED_REFRESH then
+		return RefreshSingleBanner( instance );
+	end
+	g_DirtyBanners[ instance ] = true;
+	g_HasDirtyBanners = true;
 end
 
 ----------------------------------------------------------------
@@ -1090,6 +1162,8 @@ function CheckCityBannerRebuild( instance, iActiveTeam, iActivePlayer )
 		return;
 	end
 
+	if instance.SubControls == nil then return; end
+
 	local worldPos = HexToWorld( instance.Hex );
 	local bWasHidden = instance.SubControls.Anchor:IsHidden();
 
@@ -1126,6 +1200,11 @@ function CheckCityBannerRebuild( instance, iActiveTeam, iActivePlayer )
 	instance.ProdButtonHooked = nil;
 	instance.LastAlly = nil;
 	instance.LastIndicator = nil;
+	instance.LastMinorType = nil;
+	instance.LastStatusCiv = nil;
+	instance.LastOrigOwner = nil;
+	instance.OrigIndicatorShown = nil;
+	instance.CustomIconsShown = nil;
 
 	RefreshCityBanner( instance, iActiveTeam, iActivePlayer );
 
@@ -1137,6 +1216,10 @@ end
 -- Change the width of the banner so it looks good with the length of the city name
 -------------------------------------------------
 function DoResizeBanner( BannerInstance )
+
+	if BannerInstance == nil or BannerInstance.NameStack == nil then
+		return;
+	end
 
 	-- Just in case
 	BannerInstance.NameStack:CalculateSize();
@@ -1158,11 +1241,11 @@ function DoResizeBanner( BannerInstance )
 		BannerInstance.CityBannerBaseFrame:SetSizeX( iWidth );
 	end
 
-	BannerInstance.BannerButton:SetSizeX( iWidth );
-	BannerInstance.CityBannerBackground:SetSizeX( iWidth );
+	if BannerInstance.BannerButton ~= nil then BannerInstance.BannerButton:SetSizeX( iWidth ); end
+	if BannerInstance.CityBannerBackground ~= nil then BannerInstance.CityBannerBackground:SetSizeX( iWidth ); end
 	if BannerInstance.CityBannerBackgroundHL ~= nil then BannerInstance.CityBannerBackgroundHL:SetSizeX( iWidth ); end
 
-	BannerInstance.BannerButton:ReprocessAnchoring();
+	if BannerInstance.BannerButton ~= nil then BannerInstance.BannerButton:ReprocessAnchoring(); end
 	BannerInstance.NameStack:ReprocessAnchoring();
 end
 
@@ -1205,11 +1288,42 @@ if Events.MinorAlliesChanged ~= nil then
 end
 
 if USE_DEFERRED_REFRESH then
+	local g_ThrottleAccum = 0;
+
+	local function ClearDirtyBanners()
+		g_HasDirtyBanners = false;
+		for banner in pairs( g_DirtyBanners ) do
+			g_DirtyBanners[ banner ] = nil;
+		end
+	end
+
 	-- Cheap per-frame check; the real work only happens when something was marked dirty.
-	ContextPtr:SetUpdate( function()
+	ContextPtr:SetUpdate( function( fDTime )
 		if g_bAllDirty then
-			g_bAllDirty = false;
-			RefreshAllBanners();
+			-- While other players are moving, don't rebuild every banner every frame.
+			g_ThrottleAccum = g_ThrottleAccum + ( fDTime or 0 );
+			local pActive = Players[ Game.GetActivePlayer() ];
+			local waiting = ( pActive ~= nil ) and not pActive:IsTurnActive();
+			if ( not waiting ) or g_ThrottleAccum >= THROTTLE_SECONDS then
+				g_ThrottleAccum = 0;
+				g_bAllDirty = false;
+				ClearDirtyBanners(); -- the full pass covers every queued banner
+				RefreshAllBanners();
+			end
+		elseif g_HasDirtyBanners then
+			local iActivePlayer = Game.GetActivePlayer();
+			local pActive = Players[ iActivePlayer ];
+			if pActive ~= nil then
+				local iActiveTeam = pActive:GetTeam();
+				local spyMap = BuildSpyMap( iActivePlayer );
+				g_HasDirtyBanners = false;
+				for banner in pairs( g_DirtyBanners ) do
+					g_DirtyBanners[ banner ] = nil;
+					RefreshCityBanner( banner, iActiveTeam, iActivePlayer, spyMap );
+				end
+			else
+				ClearDirtyBanners();
+			end
 		end
 	end );
 end
@@ -1337,7 +1451,7 @@ function OnSpecificCityInfoDirty( iPlayerID, iCityID, eUpdateType )
 			UpdateRangeStrikeIcon( instance );
 		else
 			instance.WarTipTurn = nil; -- something about this city changed: rebuild the cached war tooltip
-			RefreshSingleBanner( instance );
+			QueueBannerRefresh( instance );
 		end
 	end
 
@@ -1385,7 +1499,7 @@ function OnHexFogEvent( hexPos, fowType, bWholeMap )
 			anchor:SetHide( false );
 
 			if wasHidden then
-				RefreshSingleBanner( instance );
+				QueueBannerRefresh( instance );
 			end
 		end
 	end
@@ -1469,10 +1583,12 @@ function OnBannerClick( x, y )
 	local plot = Map.GetPlot( x, y );
 	if plot == nil then return; end
 
-	local playerID = plot:GetOwner();
-	local player = Players[ playerID ];
 	local plotCity = plot:GetPlotCity();
-	if player == nil or plotCity == nil then return; end
+	if plotCity == nil then return; end
+
+	local playerID = plotCity:GetOwner();
+	local player = Players[ playerID ];
+	if player == nil then return; end
 
 	-- Active player city
 	if playerID == Game.GetActivePlayer() then
@@ -1624,6 +1740,9 @@ function OnCityBannerActivePlayerChanged( iActivePlayer, iPrevActivePlayer )
 	for _, v in pairs( Instances ) do
 		for _, vCities in pairs( v ) do
 			CheckCityBannerRebuild( vCities, iActiveTeam, iActivePlayer );
+			-- The cached war tooltip is written from the active player's point of view
+			vCities.WarTipTurn = nil;
+			vCities.WarTipText = nil;
 		end
 	end
 
@@ -1715,19 +1834,10 @@ Events.EndCombatSim.Add( OnCombatEnd );
 --------------------------------------------------------------
 function OnActivePlayerTurnStart()
 
-	-- Picks up civs met since the last refresh (ally icons only show for met civs)
+	-- Picks up civs met since the last refresh (ally icons only show for met civs).
+	-- The refresh also updates every team banner's range strike icon (RefreshCoreStats),
+	-- so no separate per-banner pass is needed here.
 	OnCityUpdate();
-
-	local playerTable = Instances[ Game.GetActivePlayer() ];
-	if playerTable == nil then
-		return;
-	end
-
-	-- City IDs are NOT contiguous (cities get lost / founded), so iterate the banners we
-	-- actually have rather than GetCityByID( 0 .. NumCities-1 ).
-	for _, pBannerInstance in pairs( playerTable ) do
-		UpdateRangeStrikeIcon( pBannerInstance );
-	end
 end
 Events.ActivePlayerTurnStart.Add( OnActivePlayerTurnStart );
 
@@ -1741,8 +1851,22 @@ if ContextPtr:IsHotLoad() then
 	while player ~= nil do
 		if player:IsAlive() then
 			-- Cities() is the safe way to walk a player's cities (IDs are not contiguous)
+			local pActiveHL = Players[ Game.GetActivePlayer() ];
+			local iTeamHL = pActiveHL ~= nil and pActiveHL:GetTeam() or nil;
 			for city in player:Cities() do
-				OnCityCreated( ToHexFromGrid( Vector2( city:GetX(), city:GetY() ) ), player:GetID(), city:GetID() );
+				-- Work out the real fog state so cities the active team has never seen stay hidden
+				local fow = WhiteFog;
+				local plot = city:Plot();
+				if iTeamHL ~= nil and plot ~= nil then
+					if plot:IsVisible( iTeamHL, true ) then
+						fow = WhiteFog;
+					elseif plot:IsRevealed( iTeamHL, true ) then
+						fow = GreyFog;
+					else
+						fow = BlackFog;
+					end
+				end
+				OnCityCreated( ToHexFromGrid( Vector2( city:GetX(), city:GetY() ) ), player:GetID(), city:GetID(), nil, nil, nil, nil, nil, fow );
 			end
 		end
 

@@ -2026,10 +2026,6 @@
 		</Row>
 		<Row>
 			<UnitType>UNIT_BRAZILIAN_LABOR</UnitType>
-			<BuildType>BUILD_FORT</BuildType>
-		</Row>
-		<Row>
-			<UnitType>UNIT_BRAZILIAN_LABOR</UnitType>
 			<BuildType>BUILD_REMOVE_JUNGLE</BuildType>
 		</Row>
 		<Row>
@@ -2131,7 +2127,13 @@
 			<BuildType>BUILD_REMOVE_JUNGLE</BuildType>
 		</Row>
 
-		<!-- fort -->
+		<!-- fort 
+
+		
+		<Row>
+			<UnitType>UNIT_BRAZILIAN_LABOR</UnitType>
+			<BuildType>BUILD_FORT</BuildType>
+		</Row>
 
 		<Row>
 			<UnitType>UNIT_AMERICAN_MINUTEMAN</UnitType>
@@ -2149,9 +2151,9 @@
 			<UnitType>UNIT_MILITIA_MODERN</UnitType>
 			<BuildType>BUILD_FORT</BuildType>
 		</Row>
-
+		-->
 		
-		</Unit_Builds>
+	</Unit_Builds>
 	
 
 

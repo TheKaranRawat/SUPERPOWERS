@@ -30,15 +30,20 @@ local AIR_DIRTY_INTERVAL = 10                    -- min frames between dirty-tri
 local AUTO_AIRSTRIKE = true                      -- aircraft enter air strike mode when enemies are in range
 
 -- Auto-order for aircraft that have used all their attacks
-local AUTO_AIR_ORDER = true                      -- give a spent aircraft an order automatically
+local AUTO_AIR_ORDER = true                     -- MASTER SWITCH. false = the script never gives aircraft any
+                                                 -- order (no heal/sleep, ever). true = enable the options below.
 local AIR_ORDER_DELAY = 6                        -- frames to wait after the last attack (lets combat finish)
 local AIR_ORDER_MAX_RETRIES = 20                 -- retry attempts while the unit/UI is still busy
 local AIR_ORDER_RETRY_DELAY = 3                  -- frames between retries
 local AIR_ORDER_IF_ALREADY_SPENT = false         -- also order aircraft that are already spent when selected
-local AUTO_ORDER_ON_SELECT = true                -- selecting/cycling to an aircraft with no enemy in range
-                                                 -- orders it right away (heal, else sleep)
+local AUTO_ORDER_ON_SELECT = true                -- at the START OF THE TURN only: the aircraft the game
+                                                 -- selects automatically is ordered right away if no enemy
+                                                 -- is in range (heal, else sleep). Clicking an aircraft later
+                                                 -- in the turn never does this.
+local AUTO_ORDER_ON_SELECT_WINDOW = 20          -- frames after turn start in which a selection counts as
+                                                 -- "start of turn" (~2 s at 60 fps; 0 = never on select)
 local AIR_SELECT_ORDER_DELAY = 1                 -- frames to wait after selection before ordering
-local AUTO_ORDER_WHEN_CLEAR = true               -- also re-check after a strike (attacks may remain) or a rebase:
+local AUTO_ORDER_WHEN_CLEAR = false               -- also re-check after a strike (attacks may remain) or a rebase:
                                                  -- no enemy in range -> heal, else sleep
 -- First available one wins, in this order:
 local AIR_ORDER_PRIORITY = { "MISSION_HEAL", "MISSION_SLEEP" }
@@ -78,11 +83,15 @@ local g_frame = 0                                -- frame counter (advanced by t
 local g_airLeftFrame = 0                         -- frame on which air strike mode was left
 local g_cancelFrame = -1000                      -- frame of the last right click / Escape
 
+-- Start-of-turn tracking (local UI state only; never networked)
+local g_turnStartFrame = -100000                 -- frame on which the local player's turn started
+local g_turnStartPending = false                 -- fallback when there is no update callback: first selection only
+
 -- Auto-order for spent aircraft
 local g_orderWait = 0           -- frames until the pending order is attempted
 local g_orderID = nil           -- aircraft the pending order is for
 local g_orderRetries = 0
-local g_orderOnSelect = false   -- pending order came from selecting the unit (not from spending attacks)
+local g_orderOnSelect = false   -- pending order came from a start-of-turn selection / rebase / strike (not from spending attacks)
 local g_hadID = nil             -- aircraft whose attack state we are tracking
 local g_hadAttacks = false      -- that aircraft still had attacks left last time we looked
 local g_orderActions = nil      -- cached action IDs, in priority order
@@ -152,10 +161,12 @@ local function CanShowFor(unit)
 end
 
 -- Multiplayer safety: interface mode and hex highlights are local UI only.
--- The one thing that changes game state (the auto heal/alert/sleep order) goes
+-- The one thing that changes game state (the auto heal/sleep order) goes
 -- through Game.HandleAction, the same networked path the unit panel buttons use,
 -- so every machine receives and applies it identically. We only ever act on the
--- local player's own units during their own turn.
+-- local player's own units during their own turn. All timing (frame counters,
+-- the start-of-turn window) is purely local and never influences what other
+-- machines see; only the resulting HandleAction is sent over the network.
 local function IsLocalOwnedUnit(unit)
     return unit ~= nil and unit:GetOwner() == Game.GetActivePlayer()
 end
@@ -179,6 +190,21 @@ end
 -- so skip the expensive game-side checks for it.
 local function MayHaveTarget(plot)
     return plot:GetNumUnits() > 0 or plot:IsCity()
+end
+
+-- True only shortly after the local player's turn started, i.e. for the unit the
+-- game selects automatically. A click later in the turn is outside the window.
+local function InTurnStartWindow()
+    if AUTO_ORDER_ON_SELECT_WINDOW <= 0 then return false end
+    if HAVE_UPDATE then
+        return (g_frame - g_turnStartFrame) <= AUTO_ORDER_ON_SELECT_WINDOW
+    end
+    -- No frame counter available: only the first selection after turn start counts.
+    if g_turnStartPending then
+        g_turnStartPending = false
+        return true
+    end
+    return false
 end
 
 ------------------------------------------------------------
@@ -465,7 +491,7 @@ end
 
 ------------------------------------------------------------
 -- Auto-order for aircraft that have used all their attacks
--- (heal > alert > sleep, whichever the game says is available)
+-- (heal > sleep, whichever the game says is available)
 ------------------------------------------------------------
 
 -- Look up the game's action IDs once. Using the game's own action list means
@@ -551,6 +577,7 @@ local function ProcessAirOrder()
     local id = g_orderID
     g_orderID = nil
     if id == nil then return end
+    if not AUTO_AIR_ORDER then return end   -- master switch: never issue an order
 
     -- Re-validate everything: this runs a few frames after the trigger.
     if not IsMyTurn() then return end
@@ -596,10 +623,11 @@ local function ProcessAirOrder()
             return
         end
     end
-    if DEBUG then print("RangeDisplay: no heal/alert/sleep action available") end
+    if DEBUG then print("RangeDisplay: no heal/sleep action available") end
 end
 
 local function ScheduleAirOrder(unit, onSelect, delay)
+    if not AUTO_AIR_ORDER then return end   -- master switch
     g_orderID = unit:GetID()
     g_orderRetries = 0
     g_orderOnSelect = onSelect and true or false
@@ -796,6 +824,8 @@ end
 local function ResetEverything()
     ClearOrder()
     g_hadID, g_hadAttacks = nil, false
+    g_turnStartFrame = -100000     -- no start-of-turn window until the next turn starts
+    g_turnStartPending = false
     ResetAll()
 end
 
@@ -822,8 +852,9 @@ Events.UnitSelectionChanged.Add(Safe("selection", function(playerID, unitID, i, 
             g_hadAttacks = (not IsSpent(unit)) or AIR_ORDER_IF_ALREADY_SPENT
             if g_hadAttacks and IsSpent(unit) then CheckAirSpent(unit) end
         end
-        -- Cycled/clicked to: if nothing is in range, heal/sleep right away.
-        if AUTO_AIR_ORDER and AUTO_ORDER_ON_SELECT and IsMyTurn() then
+        -- Only at the start of the turn (the game's automatic selection): if nothing is in
+        -- range, heal/sleep right away. Clicking an aircraft later in the turn never does this.
+        if AUTO_AIR_ORDER and AUTO_ORDER_ON_SELECT and IsMyTurn() and InTurnStartWindow() then
             ScheduleAirOrder(unit, true, AIR_SELECT_ORDER_DELAY)
         end
         RequestAirRefresh(true, AIR_SELECT_DELAY, true)
@@ -947,6 +978,17 @@ if Events.EndCombatSim then
             g_airStruck = true
         end
     end))
+end
+
+-- Remember when the local player's turn started, so only the unit the game selects
+-- automatically at that moment can be ordered on selection. Local UI state only.
+local function MarkTurnStart()
+    ClearOrder()                   -- drop anything left over from before the new turn
+    g_turnStartFrame = g_frame
+    g_turnStartPending = true
+end
+if Events.ActivePlayerTurnStart then
+    Events.ActivePlayerTurnStart.Add(Safe("turn start", MarkTurnStart))
 end
 
 -- Don't leave stale modes/highlights/pending orders behind when the turn ends or

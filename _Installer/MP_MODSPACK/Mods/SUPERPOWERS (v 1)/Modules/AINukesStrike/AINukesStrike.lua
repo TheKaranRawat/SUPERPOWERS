@@ -6,6 +6,11 @@
 -- on the following turn. Banners are drawn by the matching
 -- .xml file (same name, same folder).
 --
+-- Targeting:
+--  * The city that was just captured is never nuked.
+--  * Among the captor's cities, the AI prefers the ones with
+--    the most enemy units within UNIT_SEARCH_RADIUS tiles.
+--
 -- Add BOTH files to your mod as InGameUIAddin content, ONCE.
 --
 -- MULTIPLAYER DESIGN
@@ -23,6 +28,8 @@
 --  * PlayerDoTurn exits after one table lookup unless that AI
 --    has a strike pending.
 --  * Unit/city scans only happen on the turn a strike runs.
+--  * Nearby-unit counts are computed lazily: only for cities
+--    that a nuke can actually reach, and at most once each.
 --  * The per-frame UI update only exists while a banner is
 --    visible, and only touches controls while fading/sliding.
 --==========================================================
@@ -36,6 +43,8 @@ local MAX_PREP_ATTEMPTS    = 3    -- max rebase turns before giving up for now
 local REBASE_RANGE_MULT    = 2    -- air rebase range = unit range * this
 local AI_VS_AI             = true -- AI also retaliates against AI captors
 local AI_ALERT_ONLY_IF_MET = true -- AI-vs-AI banners only for players who have met either civ
+local UNIT_SEARCH_RADIUS   = 2    -- tiles around a target city scanned for enemy units
+local SPARE_ORIGINAL_CITIES = true -- never nuke cities the striking AI originally founded, even if lost long ago
 
 -- Banner switches (the strikes themselves are unaffected by these)
 local SHOW_PREPARING_BANNER   = false  -- "is preparing a nuclear strike" popup
@@ -63,11 +72,12 @@ local PHASE_ALERT = 1   -- waiting to (re)announce
 local PHASE_ACT   = 2   -- announced; launch / rebase on this turn
 
 local PlotDistance = Map.PlotDistance
+local PlotXYWithRangeCheck = Map.PlotXYWithRangeCheck
 local mathFloor, mathMax, mathMin = math.floor, math.max, math.min
 
 -- Synced game-logic state (saved with the game, see Persist/LoadState)
 local captures = {}         -- [aiID] = cities lost (capped)
-local plans    = {}         -- [aiID] = { phase, turn, target, remaining, preps, retries, cityKey }
+local plans    = {}         -- [aiID] = { phase, turn, target, remaining, preps, retries, cityKey, cityX, cityY }
 
 -- Local, UI-only state (never read by game logic)
 local pendingStrikes = {}   -- launched nukes waiting to detonate
@@ -88,6 +98,9 @@ end
 ----------------------------------------------------------
 -- Persistence (keeps every client's logic state identical
 -- across save/load and rejoin). Safe no-op if unavailable.
+-- Record layout: id,captures,phase,turn,target,remaining,
+--                preps,retries,cityKey,cityX,cityY
+-- (older saves without cityX/cityY still load fine)
 ----------------------------------------------------------
 local function Persist()
     pcall(function()
@@ -101,6 +114,7 @@ local function Persist()
                     p and p.phase or 0, p and p.turn or 0, p and p.target or -1,
                     p and p.remaining or 0, p and p.preps or 0, p and p.retries or 0,
                     (p and p.cityKey) or "",
+                    (p and p.cityX) or "", (p and p.cityY) or "",
                 }, ",")
             end
         end
@@ -125,7 +139,8 @@ local function LoadState()
                     plans[id] = { phase = phase, turn = tonumber(f[4]) or 0, target = target,
                                   remaining = tonumber(f[6]) or 0, preps = tonumber(f[7]) or 0,
                                   retries = tonumber(f[8]) or 0,
-                                  cityKey = (f[9] and f[9] ~= "") and f[9] or nil }
+                                  cityKey = (f[9] and f[9] ~= "") and f[9] or nil,
+                                  cityX = tonumber(f[10]), cityY = tonumber(f[11]) }
                 end
             end
         end
@@ -168,18 +183,45 @@ local function GetNukes(pPlayer)
     return list
 end
 
--- Lightweight city list: only what the strike logic needs
-local function GetCityList(pPlayer, withInfo)
+-- Lightweight city list: only what the strike logic needs.
+-- exX/exY (optional)  = a city to leave out of the list (the one just captured).
+-- exOwner (optional)  = leave out every city whose original owner is this player ID.
+local function GetCityList(pPlayer, withInfo, exX, exY, exOwner)
     local list = {}
     for city in pPlayer:Cities() do
-        if withInfo then
-            list[#list + 1] = { x = city:GetX(), y = city:GetY(),
-                                pop = city:GetPopulation(), nameKey = city:GetNameKey() }
-        else
-            list[#list + 1] = { x = city:GetX(), y = city:GetY() }
+        local cx, cy = city:GetX(), city:GetY()
+        if not (cx == exX and cy == exY) and city:GetOriginalOwner() ~= exOwner then
+            if withInfo then
+                list[#list + 1] = { x = cx, y = cy,
+                                    pop = city:GetPopulation(), nameKey = city:GetNameKey() }
+            else
+                list[#list + 1] = { x = cx, y = cy }
+            end
         end
     end
     return list
+end
+
+-- Number of units belonging to teams at war with the AI within
+-- UNIT_SEARCH_RADIUS of a plot (hex range, so the area is a proper hexagon).
+-- Fixed loop order and a plain count, so every client gets the same number.
+local function CountEnemyUnits(x, y, aiTeam)
+    local R     = UNIT_SEARCH_RADIUS
+    local count = 0
+    for dx = -R, R do
+        for dy = -R, R do
+            local plot = PlotXYWithRangeCheck(x, y, dx, dy, R)
+            if plot then
+                for i = 0, plot:GetNumUnits() - 1 do
+                    local u = plot:GetUnit(i)
+                    if u and aiTeam:IsAtWar(u:GetTeam()) then
+                        count = count + 1
+                    end
+                end
+            end
+        end
+    end
+    return count
 end
 
 ----------------------------------------------------------
@@ -399,11 +441,15 @@ local function ExecutePlan(iAI, plan, turn)
     local nukes = GetNukes(pAI)
     if #nukes == 0 then plans[iAI] = nil return end
 
-    local targets = GetCityList(pTarget, true)
+    -- Excluded from the target list: the just-captured city, and (optionally)
+    -- every city the striking AI originally founded, however long ago it was lost
+    local targets = GetCityList(pTarget, true, plan.cityX, plan.cityY,
+                                SPARE_ORIGINAL_CITIES and iAI or nil)
     if #targets == 0 then plans[iAI] = nil return end
 
     PrunePending(turn)
 
+    local aiTeam    = Teams[pAI:GetTeam()]
     local remaining = plan.remaining
     local launched  = 0
     local used      = {}
@@ -416,14 +462,22 @@ local function ExecutePlan(iAI, plan, turn)
         local range = unit:Range()
         local ux, uy = unit:GetX(), unit:GetY()
 
-        -- Prefer cities with fewer nukes assigned, then higher population
-        local best, bestCount, bestPop
+        -- Prefer cities with fewer nukes assigned, then more nearby enemy units,
+        -- then higher population. Unit counts are computed lazily, once per city,
+        -- and only for cities this nuke can actually reach.
+        local best, bestCount, bestUnits, bestPop
         for t = 1, #targets do
             local tc = targets[t]
             if PlotDistance(ux, uy, tc.x, tc.y) <= range then
+                if not tc.units then
+                    tc.units = CountEnemyUnits(tc.x, tc.y, aiTeam)
+                end
                 local c = assigned[t] or 0
-                if not best or c < bestCount or (c == bestCount and tc.pop > bestPop) then
-                    best, bestCount, bestPop = t, c, tc.pop
+                if not best
+                   or c < bestCount
+                   or (c == bestCount and (tc.units > bestUnits
+                       or (tc.units == bestUnits and tc.pop > bestPop))) then
+                    best, bestCount, bestUnits, bestPop = t, c, tc.units, tc.pop
                 end
             end
         end
@@ -537,9 +591,11 @@ local function OnCityCaptured(iOldOwner, bIsCapital, iX, iY, iNewOwner, iPop, bC
         plan.remaining = count
         plan.target    = iNewOwner
         plan.cityKey   = cityKey
+        plan.cityX, plan.cityY = iX, iY     -- most recent capture is protected from the strike
     else
         plan = { phase = PHASE_ACT, turn = Game.GetGameTurn() + 1, target = iNewOwner,
-                 remaining = count, preps = 0, retries = 0, cityKey = cityKey }
+                 remaining = count, preps = 0, retries = 0, cityKey = cityKey,
+                 cityX = iX, cityY = iY }
         plans[iOldOwner] = plan
         SafeUI(QueuePreparing, iOldOwner, plan)
     end

@@ -13,6 +13,8 @@
 			<Immobile>true</Immobile>
 			<Range>10</Range>
 			<AirInterceptRange>10</AirInterceptRange>
+			<HurryCostModifier>-1</HurryCostModifier>
+			<Special>SPECIALUNIT_STEALTH</Special>
 			<CombatClass>UNITCOMBAT_FIGHTER</CombatClass>
 			<Domain>DOMAIN_AIR</Domain>
 			<DefaultUnitAI>UNITAI_DEFENSE_AIR</DefaultUnitAI>
@@ -22,14 +24,15 @@
 			<Help>TXT_KEY_UNIT_MC_SOVIET_MIG_21_HELP</Help>
 			<MilitarySupport>true</MilitarySupport>
 			<MilitaryProduction>true</MilitaryProduction>
+			<RangeAttackOnlyInDomain>true</RangeAttackOnlyInDomain>
 			<IgnoreBuildingDefense>true</IgnoreBuildingDefense>
 			<Mechanized>true</Mechanized>
-			<AdvancedStartCost>100</AdvancedStartCost>
+			<AdvancedStartCost>70</AdvancedStartCost>
 			<AirUnitCap>1</AirUnitCap>
 			<RangedCombatLimit>100</RangedCombatLimit>
 			<CombatLimit>0</CombatLimit>
-			<XPValueAttack>2</XPValueAttack>
-			<XPValueDefense>3</XPValueDefense>
+			<XPValueAttack>3</XPValueAttack>
+			<XPValueDefense>2</XPValueDefense>
 			<UnitArtInfo>ART_DEF_UNIT_MC_SOVIET_MIG_21</UnitArtInfo>
 			<UnitFlagAtlas>MC_SOVIET_MIG_21_FLAG</UnitFlagAtlas>
 			<UnitFlagIconOffset>0</UnitFlagIconOffset>
@@ -37,33 +40,23 @@
 			<PortraitIndex>2</PortraitIndex>
 			<MoveRate>AIR_REBASE</MoveRate>
 			<ProjectPrereq>PROJECT_MIG</ProjectPrereq>
-			<HurryCostModifier>-1</HurryCostModifier>
-			<ExtraMaintenanceCost>140</ExtraMaintenanceCost>
+			<ExtraMaintenanceCost>90</ExtraMaintenanceCost>
 		</Row>
-	
-   </Units>
-	 
 
-  <Unit_FreePromotions>
-    
-	
-	
-  </Unit_FreePromotions>
+    </Units>
   
-  <Unit_AITypes>
-    
-  </Unit_AITypes>
+  	<Unit_AITypes>
   
-  <Unit_Flavors>
+		<Row>
+			<UnitType>UNIT_MC_SOVIET_MIG_21</UnitType>
+			<UnitAIType>UNITAI_ATTACK_AIR</UnitAIType>
+		</Row>
+		<Row>
+			<UnitType>UNIT_MC_SOVIET_MIG_21</UnitType>
+			<UnitAIType>UNITAI_DEFENSE_AIR</UnitAIType>
+		</Row>
     
-  </Unit_Flavors>
-
-  <UnitGameplay2DScripts>
-  
-    
-	
-  </UnitGameplay2DScripts>
-  
+  	</Unit_AITypes>
 
   
 </GameData>

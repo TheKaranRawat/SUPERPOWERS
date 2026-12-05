@@ -1124,18 +1124,6 @@ local g_SelectionListCallBacks = {
 				Events.SerialEventCityScreenDirty()
 			end
 		end,
-		-- right click buys units, Ctrl + right click opens the Pedia
-		-- add purchase fail sound
-		-- right click buys: units (gold, or faith if only faith works) and faith buildings.
-		-- Ctrl + right click and everything else opens the Pedia.
-		-- right click buys: units (gold, or faith if only faith works), faith buildings, and for Venice
-		-- buildings with gold in every city. Ctrl + right click and everything else opens the Pedia.
-		-- right click buys: units (gold, or faith if only faith works) in normal cities, buildings with gold
-		-- for Venice in all its cities, and faith buildings. Ctrl + right click and everything else opens the Pedia.
-		-- right click buys: units (gold, or faith if only faith works) and buildings
-		-- (gold, or faith if only faith works) in all cities, except Venice puppet cities.
-		-- Failed building purchases play the fail sound.
-		-- Ctrl + right click and everything else opens the Pedia.
 		-- right click buys: units (gold, or faith if only faith works) and buildings
 		-- (gold, or faith if only faith works) in all cities, except Venice puppet cities.
 		-- Failed building purchases play the fail sound and show an alert message.
@@ -1168,6 +1156,8 @@ local g_SelectionListCallBacks = {
 
 								if isCivilian then
 									Events.GameplayAlertMessage( "Insufficient gold to purchase " .. unitName )
+								elseif isVenicePuppet then
+									Events.GameplayAlertMessage( "Venice can only purchase units in the capital!" )
 								else
 									Events.GameplayAlertMessage( "Only Unique Units can be purchased!" )
 								end

@@ -2624,6 +2624,7 @@
     <File md5="AD5B3919E99D6BCD9B3D3799234CB3A1" import="1">Modules/WarTracker/WarTrackerGlow.dds</File>
     <File md5="7213711753C2054CBBA0714A23844667" import="0">Modules/WarTracker/WarTracker.lua</File>
     <File md5="DFAF9F80A9B6F38D0F40077DCAB8C750" import="0">Modules/WarTracker/WarTracker.xml</File>
+    <File md5="7213711753C2054CBBA0714A23844667" import="0">Modules/WarTracker/WarExhaustion.lua</File>
     <File md5="0D1D6CF7B78F9EBABC2DE163F8D48D65" import="0">Modules/AutoRanged/AutoRanged.lua</File>
     <File md5="F7BCB17B1C044CA65FAC9B65BBE696B0" import="0">Modules/AutoRanged/AutoRanged.xml</File>
     <File md5="7C96C62FE041DE6FFCD01B174F6DCB9E" import="0">Modules/MouseSleep/MouseSleep.lua</File>
@@ -3011,6 +3012,10 @@
     <EntryPoint type="InGameUIAddin" file="Modules/WarTracker/WarTracker.lua">
       <Name>WarTracker</Name>
       <Description>War Tracker</Description>
+    </EntryPoint>
+    <EntryPoint type="InGameUIAddin" file="Modules/WarTracker/WarExhaustion.lua">
+      <Name>WarExhaustion</Name>
+      <Description>War Exhaustion</Description>
     </EntryPoint>
     <EntryPoint type="InGameUIAddin" file="Modules/AutoRanged/AutoRanged.lua">
       <Name>AutoRanged</Name>

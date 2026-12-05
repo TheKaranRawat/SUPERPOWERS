@@ -50,7 +50,7 @@
 			<Cost>40</Cost>
 			<Moves>3</Moves>
 			<Range>1</Range>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_RECON</CombatClass>
 			<Domain>DOMAIN_SEA</Domain>
 			<DefaultUnitAI>UNITAI_ESCORT_SEA</DefaultUnitAI>
@@ -229,7 +229,7 @@
 			<Combat>50</Combat>
 			<Cost>130</Cost>
 			<Moves>5</Moves>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_NAVALMELEE</CombatClass>
 			<Domain>DOMAIN_SEA</Domain>
 			<DefaultUnitAI>UNITAI_ATTACK_SEA</DefaultUnitAI>
@@ -299,7 +299,7 @@
 			<Combat>80</Combat>
 			<Cost>225</Cost>
 			<Moves>5</Moves>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_NAVALMELEE</CombatClass>
 			<Domain>DOMAIN_SEA</Domain>
 			<DefaultUnitAI>UNITAI_ATTACK_SEA</DefaultUnitAI>
@@ -368,7 +368,7 @@
 			<Combat>100</Combat>
 			<Cost>340</Cost>
 			<Moves>6</Moves>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_NAVALMELEE</CombatClass>
 			<Domain>DOMAIN_SEA</Domain>
 			<DefaultUnitAI>UNITAI_ATTACK_SEA</DefaultUnitAI>
@@ -473,7 +473,7 @@
 			<Combat>120</Combat>
 			<Cost>565</Cost>
 			<Moves>7</Moves>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_NAVALMELEE</CombatClass>
 			<Domain>DOMAIN_SEA</Domain>
 			<DefaultUnitAI>UNITAI_ATTACK_SEA</DefaultUnitAI>
@@ -512,7 +512,7 @@
 			<Cost>875</Cost>
 			<Moves>8</Moves>
 			<AirInterceptRange>2</AirInterceptRange>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_NAVALMELEE</CombatClass>
 			<Domain>DOMAIN_SEA</Domain>
 			<DefaultUnitAI>UNITAI_ATTACK_SEA</DefaultUnitAI>
@@ -584,7 +584,7 @@
 			<Cost>1850</Cost>
 			<Moves>9</Moves>
 			<AirInterceptRange>2</AirInterceptRange>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_NAVALMELEE</CombatClass>
 			<Domain>DOMAIN_SEA</Domain>
 			<DefaultUnitAI>UNITAI_ATTACK_SEA</DefaultUnitAI>
@@ -664,7 +664,7 @@
 			<Cost>120</Cost>
 			<Moves>5</Moves>
 			<Range>1</Range>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_SUBMARINE</CombatClass>
 			<Domain>DOMAIN_SEA</Domain>
 			<DefaultUnitAI>UNITAI_ASSAULT_SEA</DefaultUnitAI>
@@ -701,7 +701,7 @@
 			<Cost>200</Cost>
 			<Moves>6</Moves>
 			<Range>1</Range>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_SUBMARINE</CombatClass>
 			<Domain>DOMAIN_SEA</Domain>
 			<DefaultUnitAI>UNITAI_ASSAULT_SEA</DefaultUnitAI>
@@ -778,7 +778,7 @@
 			<Cost>315</Cost>
 			<Moves>7</Moves>
 			<Range>1</Range>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_SUBMARINE</CombatClass>
 			<Domain>DOMAIN_SEA</Domain>
 			<DefaultUnitAI>UNITAI_ASSAULT_SEA</DefaultUnitAI>
@@ -818,7 +818,7 @@
 			<RangedCombat>120</RangedCombat>
 			<Cost>450</Cost>
 			<Moves>8</Moves>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<Range>2</Range>
 			<CombatClass>UNITCOMBAT_SUBMARINE</CombatClass>
 			<Domain>DOMAIN_SEA</Domain>
@@ -893,7 +893,7 @@
 			<RangedCombat>180</RangedCombat>
 			<Cost>900</Cost>
 			<Moves>9</Moves>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<Range>2</Range>
 			<CombatClass>UNITCOMBAT_SUBMARINE</CombatClass>
 			<Domain>DOMAIN_SEA</Domain>
@@ -932,7 +932,7 @@
 			<RangedCombat>240</RangedCombat>
 			<Cost>700</Cost>
 			<Moves>10</Moves>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<Range>2</Range>
 			<CombatClass>UNITCOMBAT_SUBMARINE</CombatClass>
 			<Domain>DOMAIN_SEA</Domain>
@@ -969,7 +969,7 @@
 			<Cost>3500</Cost>
 			<Moves>10</Moves>
 			<Range>2</Range>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_SUBMARINE</CombatClass>
 			<Domain>DOMAIN_SEA</Domain>
 			<DefaultUnitAI>UNITAI_RESERVE_SEA</DefaultUnitAI>
@@ -1012,7 +1012,7 @@
 			<Cost>350</Cost>
 			<Moves>5</Moves>
 			<Range>3</Range>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_NAVALRANGED</CombatClass>
 			<Domain>DOMAIN_SEA</Domain>
 			<DefaultUnitAI>UNITAI_ASSAULT_SEA</DefaultUnitAI>
@@ -1084,7 +1084,7 @@
 			<Cost>500</Cost>
 			<Moves>6</Moves>
 			<Range>3</Range>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_NAVALRANGED</CombatClass>
 			<Domain>DOMAIN_SEA</Domain>
 			<DefaultUnitAI>UNITAI_ASSAULT_SEA</DefaultUnitAI>
@@ -1194,7 +1194,7 @@
 			<Cost>700</Cost>
 			<Moves>7</Moves>
 			<Range>3</Range>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_NAVALRANGED</CombatClass>
 			<Domain>DOMAIN_SEA</Domain>
 			<DefaultUnitAI>UNITAI_ASSAULT_SEA</DefaultUnitAI>
@@ -1232,7 +1232,7 @@
 			<Moves>8</Moves>
 			<Range>3</Range>
 			<AirInterceptRange>2</AirInterceptRange>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_NAVALRANGED</CombatClass>
 			<Domain>DOMAIN_SEA</Domain>
 			<DefaultUnitAI>UNITAI_ASSAULT_SEA</DefaultUnitAI>
@@ -1308,7 +1308,7 @@
 			<Moves>9</Moves>
 			<Range>3</Range>
 			<AirInterceptRange>3</AirInterceptRange>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_NAVALRANGED</CombatClass>
 			<Domain>DOMAIN_SEA</Domain>
 			<DefaultUnitAI>UNITAI_ASSAULT_SEA</DefaultUnitAI>
@@ -1463,7 +1463,7 @@
 			<Cost>1350</Cost>
 			<Moves>6</Moves>
 			<Range>4</Range>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_NAVALRANGED</CombatClass>
 			<Domain>DOMAIN_SEA</Domain>
 			<DefaultUnitAI>UNITAI_ASSAULT_SEA</DefaultUnitAI>
@@ -1536,7 +1536,7 @@
 			<Cost>3000</Cost>
 			<Moves>7</Moves>
 			<Range>4</Range>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_NAVALRANGED</CombatClass>
 			<Domain>DOMAIN_SEA</Domain>
 			<DefaultUnitAI>UNITAI_ASSAULT_SEA</DefaultUnitAI>
@@ -1607,7 +1607,7 @@
 			<Cost>8000</Cost>
 			<Moves>8</Moves>
 			<Range>4</Range>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_NAVALRANGED</CombatClass>
 			<Domain>DOMAIN_SEA</Domain>
 			<DefaultUnitAI>UNITAI_ASSAULT_SEA</DefaultUnitAI>
@@ -1646,7 +1646,7 @@
 			<Combat>250</Combat>
 			<Cost>2600</Cost>
 			<Moves>7</Moves>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_CARRIER</CombatClass>
 			<Domain>DOMAIN_SEA</Domain>
 			<DefaultUnitAI>UNITAI_CARRIER_SEA</DefaultUnitAI>
@@ -1681,7 +1681,7 @@
 			<Combat>300</Combat>
 			<Cost>4500</Cost>
 			<Moves>8</Moves>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_CARRIER</CombatClass>
 			<Domain>DOMAIN_SEA</Domain>
 			<DefaultUnitAI>UNITAI_CARRIER_SEA</DefaultUnitAI>
@@ -1753,7 +1753,7 @@
 			<Combat>400</Combat>
 			<Cost>8500</Cost>
 			<Moves>8</Moves>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_CARRIER</CombatClass>
 			<Domain>DOMAIN_SEA</Domain>
 			<DefaultUnitAI>UNITAI_CARRIER_SEA</DefaultUnitAI>
@@ -1791,7 +1791,7 @@
 			<Combat>40</Combat>
 			<Cost>120</Cost>
 			<Moves>6</Moves>
-			<HurryCostModifier>-1</HurryCostModifier>
+			<HurryCostModifier>250</HurryCostModifier>
 			<CombatClass>UNITCOMBAT_RECON</CombatClass>
 			<Domain>DOMAIN_SEA</Domain>
 			<DefaultUnitAI>UNITAI_EXPLORE_SEA</DefaultUnitAI>

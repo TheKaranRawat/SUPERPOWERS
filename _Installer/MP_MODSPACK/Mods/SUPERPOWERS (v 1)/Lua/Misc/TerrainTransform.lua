@@ -1,305 +1,145 @@
+--------------------------------------------------------------
+-- TerrainTransform (optimized, MP-safe)
+--------------------------------------------------------------
+local DEBUG = true
+local function dprint(msg) if DEBUG then print(msg) end end
 
+-- Cache all database lookups ONCE at load time.
+-- (GameInfo.X["NAME"] is a DB lookup; GameInfoTypes is a plain cached table.)
+local IMP_FOREST_FARM = GameInfoTypes.IMPROVEMENT_IROQUOIAN_FOREST_FARM
+local IMP_COFFEE      = GameInfoTypes.IMPROVEMENT_ETHIOPIA_COFFEE
+local IMP_CITADEL     = GameInfoTypes.IMPROVEMENT_CITADEL
+local IMP_MK_FOREST   = GameInfoTypes.IMPROVEMENT_CREATE_FOREST_MOD
+local IMP_MK_JUNGLE   = GameInfoTypes.IMPROVEMENT_CREATE_JUNGLE_MOD
+local IMP_MTN_ROCKS   = GameInfoTypes.IMPROVEMENT_MOUNTAIN_ROCKS
 
+local IMP_FARM        = GameInfoTypes.IMPROVEMENT_FARM
+local IMP_PLANTATION  = GameInfoTypes.IMPROVEMENT_PLANTATION
+local IMP_QUARRY      = GameInfoTypes.IMPROVEMENT_QUARRY
 
--- DISABLE TERRAIN TRANSFORM IF CAUSING DESYNCS 
+local RES_COFFEE = GameInfoTypes.RESOURCE_COFFEE
+local RES_COCOA  = GameInfoTypes.RESOURCE_COCOA
+local RES_STONE  = GameInfoTypes.RESOURCE_STONE
 
---Road/Railroad turn mountain into hill
+local TERRAIN_GRASS  = GameInfoTypes.TERRAIN_GRASS
+local TERRAIN_PLAINS = GameInfoTypes.TERRAIN_PLAINS
 
---function RoadChangeMountain(iHexX, iHexY, iPlayerID, iRouteType)
---	local pPlot = Map.GetPlot(ToGridFromHex(iHexX, iHexY))
---	
---	if pPlot == nil then
---		return
---	end
---	
---	if pPlot:IsMountain() then	
---		pPlot:SetPlotType(PlotTypes.PLOT_HILLS, false, true)
---		print("Road on Mountain! Now it is Hill!")
---	end
---
---end
---
---Events.SerialEventRoadCreated.Add(RoadChangeMountain)
---
---
+local FEATURE_FOREST = GameInfoTypes.FEATURE_FOREST
+local FEATURE_JUNGLE = GameInfoTypes.FEATURE_JUNGLE
 
+local PLOT_HILLS = PlotTypes.PLOT_HILLS
+local AI_RANGED = GameInfoTypes.UNITAI_RANGED
 
---Build Improvements Effects
+local PROMO_CITADEL = GameInfoTypes.PROMOTION_CITADEL_DEFENSE
+local UNIT_CITADEL_EARLY = GameInfoTypes.UNIT_CITADEL_EARLY
+local UNIT_CITADEL_MID   = GameInfoTypes.UNIT_CITADEL_MID
+local UNIT_CITADEL_LATE  = GameInfoTypes.UNIT_CITADEL_LATE
 
---[[
+local TECH_ADV_FLIGHT         = GameInfoTypes.TECH_ADV_FLIGHT
+local TECH_MILITARY_LOGISTICS = GameInfoTypes.TECH_MILITARY_LOGISTICS
+local TECH_GUNPOWDER          = GameInfoTypes.TECH_GUNPOWDER
 
+--------------------------------------------------------------
+-- Citadel units
+--------------------------------------------------------------
+local function SetCitadelUnits(iPlayer, plot, x, y)
+    local pPlayer = Players[iPlayer]
+    if pPlayer == nil then return end
+
+    -- BuildFinished can fire twice, so skip if a citadel unit is already here.
+    for i = 0, plot:GetNumUnits() - 1 do
+        local unit = plot:GetUnit(i)
+        if unit ~= nil and unit:IsHasPromotion(PROMO_CITADEL) then
+            dprint("Citadel unit already there!")
+            return
+        end
+    end
+
+    local pTeam = Teams[pPlayer:GetTeam()]
+    local unitType
+    if pTeam:IsHasTech(TECH_ADV_FLIGHT) then
+        unitType = UNIT_CITADEL_LATE
+    elseif pTeam:IsHasTech(TECH_MILITARY_LOGISTICS) then
+        unitType = UNIT_CITADEL_MID
+    elseif pTeam:IsHasTech(TECH_GUNPOWDER) then
+        unitType = UNIT_CITADEL_EARLY
+    end
+
+    if unitType then
+        pPlayer:InitUnit(unitType, x, y, AI_RANGED)
+    end
+end
+
+--------------------------------------------------------------
+-- Per-improvement handlers
+--------------------------------------------------------------
+local handlers = {}
+
+local function Register(improvementID, fn)
+    if improvementID ~= nil then          -- skip if DB entry is missing
+        handlers[improvementID] = fn
+    end
+end
+
+Register(IMP_FOREST_FARM, function(iPlayer, plot)
+    plot:SetImprovementType(-1)
+    plot:SetImprovementType(IMP_FARM)
+    dprint("Farm in Forest created!")
+end)
+
+Register(IMP_COFFEE, function(iPlayer, plot)
+    local terrain = plot:GetTerrainType()
+    local resource
+    if terrain == TERRAIN_GRASS then
+        resource = RES_COFFEE
+    elseif terrain == TERRAIN_PLAINS then
+        resource = RES_COCOA
+    else
+        return
+    end
+    plot:SetImprovementType(-1)
+    plot:SetFeatureType(-1)
+    plot:SetResourceType(resource, 1)
+    plot:SetImprovementType(IMP_PLANTATION)
+    dprint("Ethiopian resource created!")
+end)
+
+Register(IMP_CITADEL, function(iPlayer, plot, x, y)
+    SetCitadelUnits(iPlayer, plot, x, y)
+end)
+
+Register(IMP_MK_FOREST, function(iPlayer, plot)
+    plot:SetImprovementType(-1)
+    plot:SetFeatureType(-1)
+    plot:SetFeatureType(FEATURE_FOREST, -1)
+end)
+
+Register(IMP_MK_JUNGLE, function(iPlayer, plot)
+    plot:SetImprovementType(-1)
+    plot:SetFeatureType(-1)
+    plot:SetFeatureType(FEATURE_JUNGLE, -1)
+end)
+
+Register(IMP_MTN_ROCKS, function(iPlayer, plot)
+    plot:SetPlotType(PLOT_HILLS, false, true)
+    plot:SetResourceType(RES_STONE, 1)
+    plot:SetImprovementType(IMP_QUARRY)
+end)
+
+--------------------------------------------------------------
+-- Event
+--------------------------------------------------------------
 function ImprovementBuilt(iPlayer, x, y, eImprovement)
+    local handler = handlers[eImprovement]
+    if handler == nil then return end          -- 99% of builds exit here, cheaply
 
+    if iPlayer == nil or Players[iPlayer] == nil then return end
 
-	if iPlayer == nil then
-		return
-	end
-	
-	local player = Players[iPlayer]
---	if not player:IsHuman() then ------(only for human players for now)
---		print ("Improvement is built by AI, Not available for now because it may cause CTD!!!!")
---    	return
---	end
-	
+    local plot = Map.GetPlot(x, y)
+    if plot == nil then return end
 
---	print ("Improvement Built:" ..eImprovement)
-	local pPlot = Map.GetPlot(x, y)
-	
-	
-	if pPlot == nil then
-		return
-	end
-	
-	
-	
-	--if (eImprovement == GameInfo.Improvements["IMPROVEMENT_FISHERY_MOD"].ID) then		
-	--	pPlot:SetImprovementType(-1)
-	--	pPlot:SetResourceType(-1)
-	--	pPlot:SetResourceType(GameInfoTypes.RESOURCE_FISH, 1)
-	--	pPlot:SetImprovementType(GameInfo.Improvements["IMPROVEMENT_FISHFARM_MOD"].ID)	
-	--	print ("fish farm created!")
-
-		
---	elseif (eImprovement == GameInfo.Improvements["IMPROVEMENT_SAND_DREDGE_MOD"].ID) then
---		print ("Sand dredge ceated!")
---		pPlot:SetImprovementType(-1)
---		pPlot:SetResourceType(GameInfoTypes.RESOURCE_SAND_DREDGE, 1)
---		pPlot:SetImprovementType(GameInfo.Improvements["IMPROVEMENT_SAND_DREDGE_MOD"].ID)	
-		
-	--elseif (eImprovement == GameInfo.Improvements["IMPROVEMENT_GAS_RIG_MOD"].ID) then		
-	--	pPlot:SetImprovementType(-1)
-	--	pPlot:SetResourceType(-1)
-	--	pPlot:SetResourceType(GameInfoTypes.RESOURCE_NATRUALGAS, 1)
-	--	pPlot:SetImprovementType(GameInfo.Improvements["IMPROVEMENT_OFFSHORE_PLATFORM"].ID)	
-	--	print ("Gas Rig created!")
-		
-		
-	if (eImprovement == GameInfo.Improvements["IMPROVEMENT_IROQUOIAN_FOREST_FARM"].ID) then		
-		pPlot:SetImprovementType(-1)
-		pPlot:SetImprovementType(GameInfo.Improvements["IMPROVEMENT_FARM"].ID)	
-		print ("Farm in Forest created!")
-				
-		
-	elseif (eImprovement == GameInfo.Improvements["IMPROVEMENT_ETHIOPIA_COFFEE"].ID) then	
-	
-			if pPlot:GetTerrainType() == TerrainTypes.TERRAIN_GRASS then
-				pPlot:SetImprovementType(-1)	
-				pPlot:SetFeatureType(-1)
-				pPlot:SetResourceType(GameInfoTypes.RESOURCE_COFFEE, 1)
-				pPlot:SetImprovementType(GameInfo.Improvements["IMPROVEMENT_PLANTATION"].ID)	
-				print ("Ethiopian Coffee created!")	
-			elseif pPlot:GetTerrainType() == TerrainTypes.TERRAIN_PLAINS then 
-				pPlot:SetImprovementType(-1)	
-				pPlot:SetFeatureType(-1)
-				pPlot:SetResourceType(GameInfoTypes.RESOURCE_COCOA, 1)
-				pPlot:SetImprovementType(GameInfo.Improvements["IMPROVEMENT_PLANTATION"].ID)	
-				print ("Ethiopian Cocoa created!")	
-			end
-		
-	elseif (eImprovement == GameInfo.Improvements["IMPROVEMENT_CITADEL"].ID) then		
-		SetCitadelUnits(iPlayer, x, y)   
-		print ("Citadel created!")
-		
-		
-	elseif (eImprovement == GameInfo.Improvements["IMPROVEMENT_CREATE_FOREST_MOD"].ID) then		
-		pPlot:SetImprovementType(-1)	
-		pPlot:SetFeatureType(-1)
-		pPlot:SetFeatureType(FeatureTypes.FEATURE_FOREST, -1)
-		print ("Forest created!")
-		
-		
-	elseif (eImprovement == GameInfo.Improvements["IMPROVEMENT_CREATE_JUNGLE_MOD"].ID) then		
-		pPlot:SetImprovementType(-1)	
-		pPlot:SetFeatureType(-1)
-		pPlot:SetFeatureType(FeatureTypes.FEATURE_JUNGLE, -1)
-		print ("Jungle created!")
-				
-	
-	elseif (eImprovement == GameInfo.Improvements["IMPROVEMENT_MOUNTAIN_ROCKS"].ID) then
-		pPlot:SetPlotType(PlotTypes.PLOT_HILLS, false, true)
-		pPlot:SetResourceType(GameInfoTypes.RESOURCE_STONE, 1)
-		pPlot:SetImprovementType(GameInfo.Improvements["IMPROVEMENT_QUARRY"].ID)	
-		print("Mountain digged!")
-
-				
-
-	end
-	
-	
-	
-
-
+    handler(iPlayer, plot, x, y)
 end
-GameEvents.BuildFinished.Add(ImprovementBuilt) 
-
-
-
-
-
-
-------Remove Citadel Improvement when the unit is destroyed 
---function RemoveCitadel(playerID,unitID)
---
---	print ("Unit removed!")
---
--- 
---	if playerID == nil then
---		return
---	end
---	
---	local player = Players[playerID]	
---	if not player:IsHuman() then ------(only for human players for now)
---		print ("Unit Removed by AI! Not available for now because it may cause CTD!!!!")
---    	return
---	end
---	
---	
-----	local pFoundUnit = Players[playerID]:GetUnitByID(unitID)
---
---	local CitadelUnitID = GameInfo.UnitPromotions["PROMOTION_CITADEL_DEFENSE"].ID
---	
---	
---	for plotLoop = 0, Map.GetNumPlots() - 1, 1 do
---		local pPlot = Map.GetPlotByIndex(plotLoop)
---		local plotImprovement = pPlot:GetImprovementType()
---
---		if pPlot:GetImprovementType() == GameInfo.Improvements["IMPROVEMENT_CITADEL"].ID then
---			print ("Find Citadel!")
---			local unitCount = pPlot:GetNumUnits()
---			
---			for i = 0, unitCount-1, 1 do					
---				local pFoundUnit = pPlot:GetUnit(i)					
---				if pFoundUnit ~= nil and pFoundUnit:IsHasPromotion(CitadelUnitID) then
---					pPlot:SetImprovementType(-1)
---					print ("Citadel Removed!")
---				end
---			end	
---		end
---		
---
---	end
---	
---	
---end	
---
---Events.SerialEventUnitDestroyed.Add(RemoveCitadel)	
-
-
-
---------------------------------------------------Utilities-------------------------------------
-
-
-function SetCitadelUnits(iPlayer, x, y)
-
-	local pPlayer = Players[iPlayer]
-	local pTeam = Teams[pPlayer:GetTeam()]
-	local pPlot = Map.GetPlot(x, y)
-	
-	local CitadelUnitID = GameInfo.UnitPromotions["PROMOTION_CITADEL_DEFENSE"].ID
-	
-	local CitadelUnitEarly = GameInfoTypes.UNIT_CITADEL_EARLY
-	local CitadelUnitMid = GameInfoTypes.UNIT_CITADEL_MID
-	local CitadelUnitLate = GameInfoTypes.UNIT_CITADEL_LATE
-
-
-	
-	if pPlayer == nil then
-		return
-	end
-	
-	
---	if not pPlayer:IsHuman() then ------(only for human players for now)
---		print ("Citadel Units Not available for now because it may cause CTD!!!!")
---    	return
---	end
-	
-	
-	local unitCount = pPlot:GetNumUnits()
-	local iCounter = 1
-	
-	---------------This Event will be triggered TWICE , so must delete one of them to stop it from creating two units
-	for i = 0, unitCount-1, 1 do
-		local pFoundUnit = pPlot:GetUnit(i)			
-		if pFoundUnit ~= nil and pFoundUnit:IsHasPromotion(CitadelUnitID) then
-			iCounter = 3
-			print ("Already there!")		
-		end	
-	end	
-	
-	if iCounter < 2 then
-		if pTeam:IsHasTech(GameInfoTypes["TECH_ADV_FLIGHT"]) then
-		   pPlayer:InitUnit(CitadelUnitLate, x, y, UNITAI_RANGED)
-		elseif pTeam:IsHasTech(GameInfoTypes["TECH_MILITARY_LOGISTICS"]) then
-		   pPlayer:InitUnit(CitadelUnitMid, x, y, UNITAI_RANGED)
-		elseif pTeam:IsHasTech(GameInfoTypes["TECH_GUNPOWDER"]) then	   		   
-		   pPlayer:InitUnit(CitadelUnitEarly, x, y, UNITAI_RANGED)
-		end
-	end
-
-end
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
---------------------------Clear the naval improvement resource after being destroyed--------------------------
-
---function ImprovementDestroyed(iHexX, iHexY, iContinent1, iContinent2)
---	print ("Improvement Destroyed!")
---
---	local pPlot = Map.GetPlot(ToGridFromHex(iHexX, iHexY))
---	
---	if pPlot == nil then
---		return
---	end
---
---
---	---------------Remove Man-made Naval Resources
---	
--- 	if pPlot:GetResourceType() == GameInfoTypes.RESOURCE_OIL and pPlot:GetNumResource()== 1 then
--- 	   print ("find naval resource leftover: natrual gas!")	
---	   pPlot:SetResourceType(-1)	   
---	   LuaEvents.SerialEventRawResourceIconDestroyed(iHexX, iHexY)
--- 	end
---
---	if pPlot:GetResourceType() == GameInfoTypes.RESOURCE_FISHFARM or pPlot:GetResourceType() == GameInfoTypes.RESOURCE_SAND_DREDGE then
---	   print ("find naval resource leftover: fish or sand!")	
---	   pPlot:SetResourceType(-1)
---	   LuaEvents.SerialEventRawResourceIconDestroyed(iHexX, iHexY)
---	end
---
---
---	
---	---------------Remove Citadel Units
---	
---	local unitCount = pPlot:GetNumUnits()
---		
---	for i = 0, unitCount-1, 1 do
---		local pFoundUnit = pPlot:GetUnit(i)	
---		local CitadelUnitID = GameInfo.UnitPromotions["PROMOTION_CITADEL_DEFENSE"].ID		
---		if pFoundUnit ~= nil and pFoundUnit:IsHasPromotion(CitadelUnitID) then
---			if pPlot:GetImprovementType() ~= GameInfo.Improvements["IMPROVEMENT_CITADEL"].ID then			
---			   print ("Find Citadel Unit on normal tile!")	
---			   pFoundUnit:Kill()
---			end
---		end	
---	end	
---	
---
---end
---Events.SerialEventImprovementDestroyed.Add(ImprovementDestroyed)
---
+GameEvents.BuildFinished.Add(ImprovementBuilt)
 
 print("TerrainTransform Check Pass!")
-
-]]--

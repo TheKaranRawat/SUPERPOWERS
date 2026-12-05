@@ -173602,7 +173602,7 @@
 		</Row>
 		<Row> 
 			<Name>MIN_CITY_RANGE</Name> 
-			<Value>5</Value> 
+			<Value>4</Value> 
 		</Row>
 		<Row> 
 			<Name>OWNERSHIP_SCORE_DURATION_THRESHOLD</Name> 
@@ -354446,14 +354446,6 @@
 			<UnitAIType>UNITAI_DEFENSE_AIR</UnitAIType> 
 		</Row>
 		<Row> 
-			<UnitType>UNIT_MC_SOVIET_MIG_21</UnitType> 
-			<UnitAIType>UNITAI_ATTACK_AIR</UnitAIType> 
-		</Row>
-		<Row> 
-			<UnitType>UNIT_MC_SOVIET_MIG_21</UnitType> 
-			<UnitAIType>UNITAI_DEFENSE_AIR</UnitAIType> 
-		</Row>
-		<Row> 
 			<UnitType>UNIT_MECH</UnitType> 
 			<UnitAIType>UNITAI_ATTACK</UnitAIType> 
 		</Row>
@@ -354732,6 +354724,14 @@
 		<Row> 
 			<UnitType>UNIT_DVADERCIVUNIT</UnitType> 
 			<UnitAIType>UNITAI_EXPLORE</UnitAIType> 
+		</Row>
+		<Row> 
+			<UnitType>UNIT_MC_SOVIET_MIG_21</UnitType> 
+			<UnitAIType>UNITAI_ATTACK_AIR</UnitAIType> 
+		</Row>
+		<Row> 
+			<UnitType>UNIT_MC_SOVIET_MIG_21</UnitType> 
+			<UnitAIType>UNITAI_DEFENSE_AIR</UnitAIType> 
 		</Row>
 	</Unit_AITypes> 
 
@@ -355798,10 +355798,6 @@
 		</Row>
 		<Row> 
 			<UnitType>UNIT_BRAZILIAN_LABOR</UnitType> 
-			<BuildType>BUILD_FORT</BuildType> 
-		</Row>
-		<Row> 
-			<UnitType>UNIT_BRAZILIAN_LABOR</UnitType> 
 			<BuildType>BUILD_REMOVE_JUNGLE</BuildType> 
 		</Row>
 		<Row> 
@@ -355887,22 +355883,6 @@
 		<Row> 
 			<UnitType>UNIT_MILITIA_MODERN</UnitType> 
 			<BuildType>BUILD_REMOVE_JUNGLE</BuildType> 
-		</Row>
-		<Row> 
-			<UnitType>UNIT_AMERICAN_MINUTEMAN</UnitType> 
-			<BuildType>BUILD_FORT</BuildType> 
-		</Row>
-		<Row> 
-			<UnitType>UNIT_IROQUOIAN_MOHAWKWARRIOR</UnitType> 
-			<BuildType>BUILD_FORT</BuildType> 
-		</Row>
-		<Row> 
-			<UnitType>UNIT_CONSCRIPTMAN</UnitType> 
-			<BuildType>BUILD_FORT</BuildType> 
-		</Row>
-		<Row> 
-			<UnitType>UNIT_MILITIA_MODERN</UnitType> 
-			<BuildType>BUILD_FORT</BuildType> 
 		</Row>
 		<Row> 
 			<UnitType>UNIT_WORKBOAT</UnitType> 
@@ -365722,7 +365702,7 @@
 		<Row> 
 			<UnitType>UNIT_MC_SOVIET_MIG_21</UnitType> 
 			<ResourceType>RESOURCE_MANPOWER</ResourceType> 
-			<Cost>5</Cost> 
+			<Cost>4</Cost> 
 		</Row>
 		<Row> 
 			<UnitType>UNIT_MECH</UnitType> 
@@ -372999,7 +372979,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_CIVIL_SERVICE</PrereqTech> 
 			<ObsoleteTech>TECH_ECONOMICS</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>0</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -373193,7 +373173,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_ECONOMICS</PrereqTech> 
 			<ObsoleteTech>TECH_FLIGHT</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>0</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -373290,7 +373270,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_FLIGHT</PrereqTech> 
 			<ObsoleteTech>TECH_ATOMIC_THEORY</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>0</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -373387,7 +373367,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_ATOMIC_THEORY</PrereqTech> 
 			<ObsoleteTech>TECH_SATELLITES</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>20</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -373484,7 +373464,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_SATELLITES</PrereqTech> 
 			<ObsoleteTech>TECH_INTEGRATED_DEFENSE</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>0</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -373676,7 +373656,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_GEN_MANIP</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>0</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -373772,7 +373752,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_GEN_MANIP</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>0</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -374158,7 +374138,7 @@
 			<PrereqTech>TECH_IRON_WORKING</PrereqTech> 
 			<ObsoleteTech>TECH_STEEL</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_LONGSWORDSMAN</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>20</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -374449,7 +374429,7 @@
 			<PrereqTech>TECH_STEEL</PrereqTech> 
 			<ObsoleteTech>TECH_GUNPOWDER</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_MUSKETMAN</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>20</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -374743,7 +374723,7 @@
 			<PrereqTech>TECH_GUNPOWDER</PrereqTech> 
 			<ObsoleteTech>TECH_RIFLING</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_RIFLEMAN</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>20</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -375035,7 +375015,7 @@
 			<PrereqTech>TECH_RIFLING</PrereqTech> 
 			<ObsoleteTech>TECH_BALLISTICS</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_GREAT_WAR_INFANTRY</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>25</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -375329,7 +375309,7 @@
 			<PrereqTech>TECH_BALLISTICS</PrereqTech> 
 			<ObsoleteTech>TECH_MOBILIZATION_T</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_INFANTRY</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>25</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -375623,7 +375603,7 @@
 			<PrereqTech>TECH_MOBILIZATION_T</PrereqTech> 
 			<ObsoleteTech>TECH_INTEGRATED_CIRCUIT</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_MOTORISED_INFANTRY</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>25</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -375819,7 +375799,7 @@
 			<PrereqTech>TECH_INTEGRATED_CIRCUIT</PrereqTech> 
 			<ObsoleteTech>TECH_MOBILE_TACTICS</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_MECHANIZED_INFANTRY</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>25</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -375915,7 +375895,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_MOBILE_TACTICS</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>25</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -376011,7 +375991,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_ADAMANTIUM</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>50</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -376107,7 +376087,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_AI</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>50</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -376205,7 +376185,7 @@
 			<PrereqTech>TECH_BRONZE_WORKING</PrereqTech> 
 			<ObsoleteTech>TECH_STEEL</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_PIKEMAN</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>15</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -376691,7 +376671,7 @@
 			<PrereqTech>TECH_STEEL</PrereqTech> 
 			<ObsoleteTech>TECH_METALLURGY</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_TERCIO</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>20</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -376984,7 +376964,7 @@
 			<PrereqTech>TECH_BALLISTICS</PrereqTech> 
 			<ObsoleteTech>TECH_LARGE_CALIBRE</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_TANK_DESTROYER</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>25</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -377082,7 +377062,7 @@
 			<PrereqTech>TECH_LARGE_CALIBRE</PrereqTech> 
 			<ObsoleteTech>TECH_LASERS</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_ATGM_VEHICLE</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>35</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -377275,7 +377255,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_LASERS</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>35</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -377371,7 +377351,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<ObsoleteTech>TECH_ASTRONOMY</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>10</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -377659,7 +377639,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_COMBUSTION</PrereqTech> 
 			<ObsoleteTech>TECH_FLIGHT</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>10</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -377852,7 +377832,7 @@
 			<Suicide>true</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_ARTIFICIAL_INTELLIGENCE</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>100</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -377950,7 +377930,7 @@
 			<PrereqTech>TECH_HORSEBACK_RIDING</PrereqTech> 
 			<ObsoleteTech>TECH_CHIVALRY</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_KNIGHT</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>20</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -378438,7 +378418,7 @@
 			<PrereqTech>TECH_CHIVALRY</PrereqTech> 
 			<ObsoleteTech>TECH_METALLURGY</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_LANCER</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>25</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -378830,7 +378810,7 @@
 			<PrereqTech>TECH_METALLURGY</PrereqTech> 
 			<ObsoleteTech>TECH_COMBUSTION</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_WWI_TANK</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>30</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -379222,7 +379202,7 @@
 			<PrereqTech>TECH_COMBUSTION</PrereqTech> 
 			<ObsoleteTech>TECH_COMBINED_ARMS</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_TANK</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>40</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -379320,7 +379300,7 @@
 			<PrereqTech>TECH_COMBINED_ARMS</PrereqTech> 
 			<ObsoleteTech>TECH_COMPOSITE</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_MAIN_BATTLE_TANK</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>40</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -379516,7 +379496,7 @@
 			<PrereqTech>TECH_COMPOSITE</PrereqTech> 
 			<ObsoleteTech>TECH_BVR_COMBAT</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_MODERN_ARMOR</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>50</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -379807,7 +379787,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_BVR_COMBAT</PrereqTech> 
 			<ObsoleteTech>TECH_SUPERCONDUCTIVITY</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>60</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -380095,7 +380075,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_SUPERCONDUCTIVITY</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>70</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -380191,7 +380171,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_CYBERNETICS</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>60</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -380287,7 +380267,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_HYPERSTRUCTURES</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>80</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -380387,7 +380367,7 @@
 			<PrereqTech>TECH_THE_WHEEL</PrereqTech> 
 			<ObsoleteTech>TECH_ENGINEERING</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_MEDIEVAL_CHARIOT</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>15</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -380779,7 +380759,7 @@
 			<PrereqTech>TECH_ENGINEERING</PrereqTech> 
 			<ObsoleteTech>TECH_GUNPOWDER</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_BOMBARD</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>15</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -381171,7 +381151,7 @@
 			<PrereqTech>TECH_GUNPOWDER</PrereqTech> 
 			<ObsoleteTech>TECH_MILITARY_SCIENCE</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_CAVALRY</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>45</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -381367,7 +381347,7 @@
 			<PrereqTech>TECH_MILITARY_SCIENCE</PrereqTech> 
 			<ObsoleteTech>TECH_MILITARY_LOGISTICS</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_CRUISER_TANK</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>30</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -381759,7 +381739,7 @@
 			<PrereqTech>TECH_MILITARY_LOGISTICS</PrereqTech> 
 			<ObsoleteTech>TECH_ROCKETRY</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_HELICOPTER_GUNSHIP</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>30</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -381955,7 +381935,7 @@
 			<PrereqTech>TECH_ROCKETRY</PrereqTech> 
 			<ObsoleteTech>TECH_MOBILE_TACTICS</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_ATTACK_HELICOPTER</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>100</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -382149,7 +382129,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_MOBILE_TACTICS</PrereqTech> 
 			<ObsoleteTech>TECH_GRID_COMPUTING</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>120</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -382437,7 +382417,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_GRID_COMPUTING</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>60</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -382534,7 +382514,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<ObsoleteTech>TECH_CONSTRUCTION</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_COMPOSITE_BOWMAN</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>15</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -382726,7 +382706,7 @@
 			<PrereqTech>TECH_CONSTRUCTION</PrereqTech> 
 			<ObsoleteTech>TECH_PHYSICS</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_CROSSBOWMAN</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>20</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -382922,7 +382902,7 @@
 			<PrereqTech>TECH_PHYSICS</PrereqTech> 
 			<ObsoleteTech>TECH_GUNPOWDER</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_VOLLEY_GUN</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>20</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -383216,7 +383196,7 @@
 			<PrereqTech>TECH_GUNPOWDER</PrereqTech> 
 			<ObsoleteTech>TECH_RIFLING</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_GATLINGGUN</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>25</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -383412,7 +383392,7 @@
 			<PrereqTech>TECH_RIFLING</PrereqTech> 
 			<ObsoleteTech>TECH_BALLISTICS</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_MACHINE_GUN</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>30</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -383510,7 +383490,7 @@
 			<PrereqTech>TECH_BALLISTICS</PrereqTech> 
 			<ObsoleteTech>TECH_MOBILIZATION_T</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_ANTI_AIRCRAFT_GUN</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>30</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>1</AirInterceptRange> 
@@ -383608,7 +383588,7 @@
 			<PrereqTech>TECH_MOBILIZATION_T</PrereqTech> 
 			<ObsoleteTech>TECH_INTEGRATED_CIRCUIT</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_MOBILE_AA_GUN</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>35</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>4</AirInterceptRange> 
@@ -383706,7 +383686,7 @@
 			<PrereqTech>TECH_INTEGRATED_CIRCUIT</PrereqTech> 
 			<ObsoleteTech>TECH_LASERS</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_SAM_INFANTRY</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>50</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>4</AirInterceptRange> 
@@ -383802,7 +383782,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_LASERS</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>50</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>6</AirInterceptRange> 
@@ -383898,7 +383878,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_LASERS</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>50</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>6</AirInterceptRange> 
@@ -383996,7 +383976,7 @@
 			<PrereqTech>TECH_THE_WHEEL</PrereqTech> 
 			<ObsoleteTech>TECH_PHYSICS</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_TREBUCHET</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>20</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -384388,7 +384368,7 @@
 			<PrereqTech>TECH_PHYSICS</PrereqTech> 
 			<ObsoleteTech>TECH_CHEMISTRY</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_CULVERIN</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>25</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -384584,7 +384564,7 @@
 			<PrereqTech>TECH_CHEMISTRY</PrereqTech> 
 			<ObsoleteTech>TECH_RIFLING</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_CANNON</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>40</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -384682,7 +384662,7 @@
 			<PrereqTech>TECH_RIFLING</PrereqTech> 
 			<ObsoleteTech>TECH_DYNAMITE</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_HOWITZER</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>50</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -384878,7 +384858,7 @@
 			<PrereqTech>TECH_DYNAMITE</PrereqTech> 
 			<ObsoleteTech>TECH_LARGE_CALIBRE</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_ARTILLERY</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>50</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -385074,7 +385054,7 @@
 			<PrereqTech>TECH_LARGE_CALIBRE</PrereqTech> 
 			<ObsoleteTech>TECH_LASERS</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_SELF_PROPELLED_ARTILLERY</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>70</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -385170,7 +385150,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_LASERS</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>90</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -385362,7 +385342,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_QUANTUM_COMPUTERS</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>60</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -385461,7 +385441,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_MILITARY_LOGISTICS</PrereqTech> 
 			<ObsoleteTech>TECH_ROCKETRY</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>80</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -385558,7 +385538,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_ROCKETRY</PrereqTech> 
 			<ObsoleteTech>TECH_BVR_COMBAT</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>100</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -385654,7 +385634,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_BVR_COMBAT</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>120</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -385751,7 +385731,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_SAILING</PrereqTech> 
 			<ObsoleteTech>TECH_STEAM_POWER</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>30</AdvancedStartCost> 
 			<MinAreaSize>10</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -386234,7 +386214,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_SAILING</PrereqTech> 
 			<ObsoleteTech>TECH_COMPASS</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>30</AdvancedStartCost> 
 			<MinAreaSize>10</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -386429,7 +386409,7 @@
 			<PrereqTech>TECH_COMPASS</PrereqTech> 
 			<ObsoleteTech>TECH_NAVIGATION</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_FRIGATE</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>30</AdvancedStartCost> 
 			<MinAreaSize>10</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -386625,7 +386605,7 @@
 			<PrereqTech>TECH_NAVIGATION</PrereqTech> 
 			<ObsoleteTech>TECH_MARINE_ENGINEERING</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_IRONCLAD</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>50</AdvancedStartCost> 
 			<MinAreaSize>14</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -386922,7 +386902,7 @@
 			<PrereqTech>TECH_MARINE_ENGINEERING</PrereqTech> 
 			<ObsoleteTech>TECH_SONAR</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_DESTROYER</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>50</AdvancedStartCost> 
 			<MinAreaSize>10</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -387020,7 +387000,7 @@
 			<PrereqTech>TECH_SONAR</PrereqTech> 
 			<ObsoleteTech>TECH_ROBOTICS</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_MODERN_DESTROYER</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>60</AdvancedStartCost> 
 			<MinAreaSize>14</MinAreaSize> 
 			<AirInterceptRange>2</AirInterceptRange> 
@@ -387213,7 +387193,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_ROBOTICS</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>80</AdvancedStartCost> 
 			<MinAreaSize>16</MinAreaSize> 
 			<AirInterceptRange>2</AirInterceptRange> 
@@ -387409,7 +387389,7 @@
 			<PrereqTech>TECH_COMPASS</PrereqTech> 
 			<ObsoleteTech>TECH_NAVIGATION</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_SLOOP_OF_WAR</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>30</AdvancedStartCost> 
 			<MinAreaSize>10</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -387507,7 +387487,7 @@
 			<PrereqTech>TECH_NAVIGATION</PrereqTech> 
 			<ObsoleteTech>TECH_MARINE_ENGINEERING</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_LIGHT_IRONCLAD</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>30</AdvancedStartCost> 
 			<MinAreaSize>10</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -387705,7 +387685,7 @@
 			<PrereqTech>TECH_MARINE_ENGINEERING</PrereqTech> 
 			<ObsoleteTech>TECH_SONAR</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_SUBMARINE</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>50</AdvancedStartCost> 
 			<MinAreaSize>10</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -387803,7 +387783,7 @@
 			<PrereqTech>TECH_SONAR</PrereqTech> 
 			<ObsoleteTech>TECH_COMPUTERS</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_NUCLEAR_SUBMARINE</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>60</AdvancedStartCost> 
 			<MinAreaSize>16</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -387998,7 +387978,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_COMPUTERS</PrereqTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_NUCLEAR_SUBMARINE</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>60</AdvancedStartCost> 
 			<MinAreaSize>16</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -388094,7 +388074,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_ROBOTICS</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>100</AdvancedStartCost> 
 			<MinAreaSize>20</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -388190,7 +388170,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_ADVANCED_BALLISTICS</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>80</AdvancedStartCost> 
 			<MinAreaSize>20</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -388290,7 +388270,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_GUILDS</PrereqTech> 
 			<ObsoleteTech>TECH_ADMINISTRATION</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>30</AdvancedStartCost> 
 			<MinAreaSize>10</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -388484,7 +388464,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_ADMINISTRATION</PrereqTech> 
 			<ObsoleteTech>TECH_MARINE_ENGINEERING</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>50</AdvancedStartCost> 
 			<MinAreaSize>10</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -388778,7 +388758,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_MARINE_ENGINEERING</PrereqTech> 
 			<ObsoleteTech>TECH_SONAR</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>50</AdvancedStartCost> 
 			<MinAreaSize>10</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -388875,7 +388855,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_SONAR</PrereqTech> 
 			<ObsoleteTech>TECH_ADVANCED_BALLISTICS</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>50</AdvancedStartCost> 
 			<MinAreaSize>10</MinAreaSize> 
 			<AirInterceptRange>2</AirInterceptRange> 
@@ -389068,7 +389048,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_ADVANCED_BALLISTICS</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>100</AdvancedStartCost> 
 			<MinAreaSize>16</MinAreaSize> 
 			<AirInterceptRange>3</AirInterceptRange> 
@@ -389457,7 +389437,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_INDUSTRIALIZATION</PrereqTech> 
 			<ObsoleteTech>TECH_LARGE_CALIBRE</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>50</AdvancedStartCost> 
 			<MinAreaSize>10</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -389650,7 +389630,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_LARGE_CALIBRE</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>60</AdvancedStartCost> 
 			<MinAreaSize>16</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -389842,7 +389822,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_SUPERCONDUCTOR</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>60</AdvancedStartCost> 
 			<MinAreaSize>16</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -389939,7 +389919,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_COMBINED_ARMS</PrereqTech> 
 			<ObsoleteTech>TECH_COMPUTERS</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>60</AdvancedStartCost> 
 			<MinAreaSize>28</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -390037,7 +390017,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_COMPUTERS</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>120</AdvancedStartCost> 
 			<MinAreaSize>10</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -390233,7 +390213,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_NUCLEAR_FUSION</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>120</AdvancedStartCost> 
 			<MinAreaSize>10</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -390332,7 +390312,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_ASTRONOMY</PrereqTech> 
 			<ObsoleteTech>TECH_TELEGRAPH</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>50</AdvancedStartCost> 
 			<MinAreaSize>15</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -390529,7 +390509,7 @@
 			<PrereqTech>TECH_FLIGHT</PrereqTech> 
 			<ObsoleteTech>TECH_RADAR</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_FIGHTER</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>30</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>6</AirInterceptRange> 
@@ -390628,7 +390608,7 @@
 			<PrereqTech>TECH_RADAR</PrereqTech> 
 			<ObsoleteTech>TECH_ADV_FLIGHT</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_INTERCEPTER</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>50</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>8</AirInterceptRange> 
@@ -390726,7 +390706,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_ADV_FLIGHT</PrereqTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_JET_FIGHTER</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>70</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>10</AirInterceptRange> 
@@ -390922,7 +390902,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_STEALTH</PrereqTech> 
 			<ObsoleteTech>TECH_COGNITIVE_TECH</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>100</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>12</AirInterceptRange> 
@@ -391116,7 +391096,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_COGNITIVE_TECH</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>70</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>14</AirInterceptRange> 
@@ -391214,7 +391194,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_FLIGHT</PrereqTech> 
 			<ObsoleteTech>TECH_RADAR</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>30</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -391312,7 +391292,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_RADAR</PrereqTech> 
 			<ObsoleteTech>TECH_ADV_FLIGHT</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>70</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -391508,7 +391488,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_ADV_FLIGHT</PrereqTech> 
 			<ObsoleteTech>TECH_STEALTH</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>90</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -391702,7 +391682,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_STEALTH</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>120</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -391800,7 +391780,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_RADAR</PrereqTech> 
 			<ObsoleteTech>TECH_ADV_FLIGHT</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>50</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -391996,7 +391976,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_ADV_FLIGHT</PrereqTech> 
 			<ObsoleteTech>TECH_STEALTH</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>100</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -392094,7 +392074,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_STEALTH</PrereqTech> 
 			<ObsoleteTech>TECH_IMPLANTS</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>120</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -392191,7 +392171,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_IMPLANTS</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>70</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -392773,7 +392753,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_ADVANCED_BALLISTICS</PrereqTech> 
 			<ObsoleteTech>TECH_QUANTUM_COMPUTERS</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>40</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -392869,7 +392849,7 @@
 			<Suicide>true</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_QUANTUM_COMPUTERS</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>40</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -392965,7 +392945,7 @@
 			<Suicide>true</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_COMPUTERS</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>100</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -393062,7 +393042,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_NUCLEAR_FISSION</PrereqTech> 
 			<ObsoleteTech>TECH_ADVANCED_BALLISTICS</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>60</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -393159,7 +393139,7 @@
 			<Suicide>true</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_ADVANCED_BALLISTICS</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>100</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -393256,7 +393236,7 @@
 			<Suicide>true</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_INTEGRATED_DEFENSE</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>100</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -393450,7 +393430,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_IRON_WORKING</PrereqTech> 
 			<ObsoleteTech>TECH_GUNPOWDER</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>15</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -393548,7 +393528,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_HORSEBACK_RIDING</PrereqTech> 
 			<ObsoleteTech>TECH_GUNPOWDER</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>15</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -393744,7 +393724,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_CHIVALRY</PrereqTech> 
 			<ObsoleteTech>TECH_COMBUSTION</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>0</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -393843,7 +393823,7 @@
 			<PrereqTech>TECH_PHYSICS</PrereqTech> 
 			<ObsoleteTech>TECH_RIFLING</ObsoleteTech> 
 			<GoodyHutUpgradeUnitClass>UNITCLASS_GATLINGGUN</GoodyHutUpgradeUnitClass> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>20</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -393941,7 +393921,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_CHEMISTRY</PrereqTech> 
 			<ObsoleteTech>TECH_MILITARY_LOGISTICS</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>25</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -394039,7 +394019,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_ADMINISTRATION</PrereqTech> 
 			<ObsoleteTech>TECH_SONAR</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>50</AdvancedStartCost> 
 			<MinAreaSize>14</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -394137,7 +394117,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_METALLURGY</PrereqTech> 
 			<ObsoleteTech>TECH_MOBILIZATION_T</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>0</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -394235,7 +394215,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_BIOLOGY</PrereqTech> 
 			<ObsoleteTech>TECH_SONAR</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>0</AdvancedStartCost> 
 			<MinAreaSize>16</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -394431,7 +394411,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_DYNAMITE</PrereqTech> 
 			<ObsoleteTech>TECH_LASERS</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>0</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -394528,7 +394508,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_PLASTIC</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>0</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -394627,7 +394607,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_MOBILIZATION_T</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>30</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -394822,7 +394802,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_COMBINED_ARMS</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>0</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -394919,7 +394899,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_SONAR</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>0</AdvancedStartCost> 
 			<MinAreaSize>16</MinAreaSize> 
 			<AirInterceptRange>4</AirInterceptRange> 
@@ -395016,7 +394996,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_LARGE_CALIBRE</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>0</AdvancedStartCost> 
 			<MinAreaSize>16</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -395115,7 +395095,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_ATOMIC_THEORY</PrereqTech> 
 			<ObsoleteTech>TECH_STEALTH</ObsoleteTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>0</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -395212,7 +395192,7 @@
 			<Suicide>true</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_NUCLEAR_FISSION</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>60</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -395310,7 +395290,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_INTEGRATED_CIRCUIT</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>100</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -395407,7 +395387,7 @@
 			<Suicide>true</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_ROCKETRY</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>30</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -395504,7 +395484,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_ARMOR</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>35</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -395601,7 +395581,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_LASERS</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>90</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -395698,7 +395678,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_ROBOTICS</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>0</AdvancedStartCost> 
 			<MinAreaSize>10</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -395797,7 +395777,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_GLOBALIZATION</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>0</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -395894,7 +395874,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_GLOBALIZATION</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>0</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -395991,7 +395971,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_BVR_COMBAT</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>120</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -396091,7 +396071,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_MOBILE_TACTICS</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>100</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>16</AirInterceptRange> 
@@ -396188,7 +396168,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_NEURAL_INTERFACE</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>120</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -396285,7 +396265,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_NEURAL_INTERFACE</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>120</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -396381,7 +396361,7 @@
 			<Mechanized>false</Mechanized> 
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>10</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -396478,7 +396458,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_STEALTH</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>120</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -396576,7 +396556,7 @@
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_PARTICLE_PHYSICS</PrereqTech> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>0</AdvancedStartCost> 
 			<MinAreaSize>16</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -396672,7 +396652,7 @@
 			<Mechanized>true</Mechanized> 
 			<Suicide>false</Suicide> 
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
-			<HurryCostModifier>-1</HurryCostModifier> 
+			<HurryCostModifier>250</HurryCostModifier> 
 			<AdvancedStartCost>40</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>0</AirInterceptRange> 
@@ -399776,6 +399756,7 @@
 			<Range>10</Range> 
 			<BaseSightRange>2</BaseSightRange> 
 			<Class>UNITCLASS_MIG_21</Class> 
+			<Special>SPECIALUNIT_STEALTH</Special> 
 			<CombatClass>UNITCOMBAT_FIGHTER</CombatClass> 
 			<Domain>DOMAIN_AIR</Domain> 
 			<DefaultUnitAI>UNITAI_DEFENSE_AIR</DefaultUnitAI> 
@@ -399799,7 +399780,7 @@
 			<CaptureWhileEmbarked>false</CaptureWhileEmbarked> 
 			<PrereqTech>TECH_ROCKETRY</PrereqTech> 
 			<HurryCostModifier>-1</HurryCostModifier> 
-			<AdvancedStartCost>100</AdvancedStartCost> 
+			<AdvancedStartCost>70</AdvancedStartCost> 
 			<MinAreaSize>-1</MinAreaSize> 
 			<AirInterceptRange>10</AirInterceptRange> 
 			<AirUnitCap>1</AirUnitCap> 
@@ -399822,15 +399803,15 @@
 			<ProhibitsSpread>false</ProhibitsSpread> 
 			<CanBuyCityState>false</CanBuyCityState> 
 			<CombatLimit>0</CombatLimit> 
-			<RangeAttackOnlyInDomain>false</RangeAttackOnlyInDomain> 
+			<RangeAttackOnlyInDomain>true</RangeAttackOnlyInDomain> 
 			<RangeAttackIgnoreLOS>false</RangeAttackIgnoreLOS> 
 			<Trade>false</Trade> 
 			<NumExoticGoods>0</NumExoticGoods> 
 			<RangedCombatLimit>100</RangedCombatLimit> 
-			<XPValueAttack>2</XPValueAttack> 
-			<XPValueDefense>3</XPValueDefense> 
+			<XPValueAttack>3</XPValueAttack> 
+			<XPValueDefense>2</XPValueDefense> 
 			<Conscription>0</Conscription> 
-			<ExtraMaintenanceCost>140</ExtraMaintenanceCost> 
+			<ExtraMaintenanceCost>90</ExtraMaintenanceCost> 
 			<NoMaintenance>false</NoMaintenance> 
 			<Unhappiness>0</Unhappiness> 
 			<UnitArtInfo>ART_DEF_UNIT_MC_SOVIET_MIG_21</UnitArtInfo> 
