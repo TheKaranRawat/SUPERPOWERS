@@ -41,6 +41,20 @@ local tValidBGs = {
 	"29.dds",
 }
 
+-------------------------------------------------
+-- Wallpaper shuffle settings
+-------------------------------------------------
+-- Seconds between automatic wallpaper changes. Set to 0 to disable shuffling.
+-- Can also be overridden without editing this file via the system property
+-- "WallpaperShuffleSeconds" (Modding.SetSystemProperty).
+local WALLPAPER_SHUFFLE_SECONDS = 8
+-- Length of the crossfade in seconds (bigger = slower). Set to 0 for an instant change.
+-- Can be overridden with the system property "WallpaperFadeSeconds".
+local WALLPAPER_FADE_SECONDS = 1.5
+-- When true, shuffling pauses while the "Keep this background" checkbox
+-- on the main menu is ticked.
+local SHUFFLE_PAUSES_WHEN_KEPT = true
+
 math.randomseed(os.time())
 local iCurrentBG = math.random(#tValidBGs)
 local bRandomWallpaperOnLoad = Modding.GetSystemProperty("bRandomWallpaperOnLoad") == "1"
@@ -59,19 +73,103 @@ else
 end
 
 -------------------------------------------------
--- Suk_ChangeBackground
+-- Background switching
 -------------------------------------------------
-LuaEvents.Suk_ChangeBackground.Add(function(iDelta)
-    iCurrentBG = iCurrentBG + iDelta
-    if iCurrentBG > #tValidBGs then iCurrentBG = 1 end
-    if iCurrentBG < 1 then iCurrentBG = #tValidBGs end
+local fNextShuffleTime = nil
 
+local function GetShuffleInterval()
+    -- tonumber(nil) raises an error in this Lua build, so check for nil/empty first.
+    local sProp = Modding.GetSystemProperty("WallpaperShuffleSeconds")
+    if sProp ~= nil and sProp ~= "" then
+        local prop = tonumber(sProp)
+        if prop ~= nil then return prop end
+    end
+    return WALLPAPER_SHUFFLE_SECONDS
+end
+
+local function ResetShuffleTimer()
+    local interval = GetShuffleInterval()
+    if interval > 0 then
+        fNextShuffleTime = os.time() + interval
+    else
+        fNextShuffleTime = nil
+    end
+end
+
+local fFadeElapsed = nil  -- nil means no fade in progress
+local fFadeDuration = 0
+
+local function GetFadeDuration()
+    local sProp = Modding.GetSystemProperty("WallpaperFadeSeconds")
+    if sProp ~= nil and sProp ~= "" then
+        local prop = tonumber(sProp)
+        if prop ~= nil then return prop end
+    end
+    return WALLPAPER_FADE_SECONDS
+end
+
+local function UpdateFade(fDTime)
+    if fFadeElapsed == nil then return end
+
+    -- Cap the step so a loading hitch doesn't skip most of the fade
+    fFadeElapsed = fFadeElapsed + math.min(fDTime, 0.1)
+
+    local fAlpha = 1
+    if fFadeElapsed < fFadeDuration then
+        fAlpha = fFadeElapsed / fFadeDuration
+    else
+        fFadeElapsed = nil
+    end
+    Controls.AtlasLogo2:SetAlpha(fAlpha)
+end
+
+-- Crossfade: the old wallpaper stays underneath, the new one fades in on top.
+local function SetBackground(iNew)
+    local sOld = tValidBGs[iCurrentBG]
+    iCurrentBG = iNew
     Modding.SetSystemProperty("CurrentBG", tostring(iCurrentBG))
 
-    Controls.AtlasLogo:SetTexture(tValidBGs[iCurrentBG])
-    Controls.AtlasAnim:SetToBeginning()
+    Controls.AtlasLogo:SetTexture(sOld)
     Controls.AtlasLogo2:SetTexture(tValidBGs[iCurrentBG])
-    Controls.AtlasAnim:Play()
+    Controls.AtlasAnim:SetToEnd()  -- hold the XML animation fully visible
+
+    fFadeDuration = GetFadeDuration()
+    if fFadeDuration > 0 then
+        fFadeElapsed = 0
+        Controls.AtlasLogo2:SetAlpha(0)
+    else
+        fFadeElapsed = nil
+        Controls.AtlasLogo2:SetAlpha(1)  -- instant change
+    end
+end
+
+LuaEvents.Suk_ChangeBackground.Add(function(iDelta)
+    local iNew = iCurrentBG + iDelta
+    if iNew > #tValidBGs then iNew = 1 end
+    if iNew < 1 then iNew = #tValidBGs end
+    SetBackground(iNew)
+    ResetShuffleTimer()  -- manual change restarts the countdown
+end)
+
+local function ShuffleBackground()
+    if #tValidBGs < 2 then return end
+    local iNew = math.random(#tValidBGs - 1)
+    if iNew >= iCurrentBG then iNew = iNew + 1 end  -- never repeat the current one
+    SetBackground(iNew)
+end
+
+ContextPtr:SetUpdate(function(fDTime)
+    UpdateFade(fDTime)  -- must run even when shuffling is disabled
+
+    if fNextShuffleTime == nil then return end
+    if os.time() < fNextShuffleTime then return end
+
+    ResetShuffleTimer()
+
+    if SHUFFLE_PAUSES_WHEN_KEPT and Modding.GetSystemProperty("bRandomWallpaperOnLoad") == "1" then
+        return
+    end
+    ShuffleBackground()
 end)
 
 function ShowHideHandler( bIsHide, bIsInit )
@@ -89,7 +187,11 @@ function ShowHideHandler( bIsHide, bIsInit )
     if not bIsHide then
         Controls.AtlasLogo:SetTexture(tValidBGs[iCurrentBG])
         Controls.AtlasLogo2:SetTexture(tValidBGs[iCurrentBG])
+        fFadeElapsed = nil
+        Controls.AtlasAnim:SetToEnd()
+        Controls.AtlasLogo2:SetAlpha(1)
 
+        ResetShuffleTimer()
         UIManager:QueuePopup( Controls.MainMenu, PopupPriority.MainMenu );
         UIManager:SetUICursor( 0 );
     else
