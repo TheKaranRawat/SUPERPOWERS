@@ -163,6 +163,12 @@ if not exist "%SCRIPT_DIR%\UI_MainMenu\" (
     exit /b 1
 )
 echo   [OK] Found UI_MainMenu
+
+if not exist "%SCRIPT_DIR%\_plugin\" (
+    call :fail "STEP 1 - Checking installation files" "The folder _plugin was not found next to this BAT file."
+    exit /b 1
+)
+echo   [OK] Found _plugin
 echo.
 echo   STEP 1 COMPLETE.
 timeout /t 2 >nul
@@ -268,6 +274,14 @@ for %%F in (MP_MODSPACK UI_MainMenu) do (
     )
     echo   [OK] %%F copied successfully
 )
+
+echo   Copying _plugin contents to the Civ 5 root ... please wait
+robocopy "%SCRIPT_DIR%\_plugin" "!CIV5!" /E /IS /IT /R:1 /W:1 /NFL /NDL /NJH /NJS /NP >nul
+if !errorlevel! GEQ 8 (
+    call :fail "STEP 4 - Copying plugin files" "Copying the _plugin contents to !CIV5! failed. Make sure Civ 5 is closed and you have permission."
+    exit /b 1
+)
+echo   [OK] _plugin contents copied to !CIV5! ^(existing files overwritten^)
 echo.
 echo   STEP 4 COMPLETE.
 timeout /t 2 >nul
@@ -326,7 +340,7 @@ echo.
 echo     [OK] Step 1 - Installation files found
 echo     [OK] Step 2 - Civilization V located
 echo     [OK] Step 3 - Old folders removed
-echo     [OK] Step 4 - New folders installed
+echo     [OK] Step 4 - New folders and plugin files installed
 echo     [OK] Step 5 - Cache cleared
 echo.
 echo     You can now launch Civilization V.
@@ -392,6 +406,10 @@ if not exist "%SCRIPT_DIR%\MP_MODSPACK\" (
 if not exist "%SCRIPT_DIR%\UI_MainMenu\" (
     set "SRC_OK=0"
     set "SRC_MISSING=!SRC_MISSING! UI_MainMenu"
+)
+if not exist "%SCRIPT_DIR%\_plugin\" (
+    set "SRC_OK=0"
+    set "SRC_MISSING=!SRC_MISSING! _plugin"
 )
 exit /b 0
 
