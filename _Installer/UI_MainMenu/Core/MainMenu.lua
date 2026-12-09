@@ -29,10 +29,22 @@ function ShowHideHandler( bIsHide, bIsInit )
 			UIManager:SetUICursor( 1 );
 			Modding.ActivateDLC();
 			PreGame.LoadPreGameSettings();
-			UIManager:SetUICursor( 0 );
 			
-			-- Send out an event to continue on, as the ActivateDLC may have swapped out the UI	
-			Events.SystemUpdateUI( SystemUpdateUIType.RestoreUI, "MainMenu" );
+			-- Set by GameMenu.lua when leaving a modded game: go back to the Mods menu
+			-- with the enabled mods re-activated instead of staying on the main menu.
+			local bReturnToMods = (Modding.GetSystemProperty("ReturnToModsMenu") == "1");
+			if (bReturnToMods) then
+				-- Clear first: activating mods may swap the UI and re-run this handler
+				Modding.SetSystemProperty("ReturnToModsMenu", "0");
+				Modding.ActivateEnabledMods();
+				UIManager:SetUICursor( 0 );
+				Events.SystemUpdateUI( SystemUpdateUIType.RestoreUI, "ModsMenu" );
+			else
+				UIManager:SetUICursor( 0 );
+				
+				-- Send out an event to continue on, as the ActivateDLC may have swapped out the UI	
+				Events.SystemUpdateUI( SystemUpdateUIType.RestoreUI, "MainMenu" );
+			end
 		end
     else
         Controls.Civ5Logo:UnloadTexture();
@@ -84,7 +96,14 @@ Controls.MultiplayerButton:RegisterCallback( Mouse.eLClick, MultiplayerClick );
 -- Mods button handler
 -------------------------------------------------
 function ModsButtonClick()
-    UIManager:QueuePopup( Controls.ModsEULAScreen, PopupPriority.ModsEULAScreen );
+    local pModsBrowser = ContextPtr:LookUpControl("ModsEULAScreen/ModsBrowser");
+    if (pModsBrowser ~= nil) then
+        -- Skip the EULA and open the Mods Browser directly
+        UIManager:QueuePopup( pModsBrowser, PopupPriority.ModsBrowserScreen );
+    else
+        -- Fallback to the normal EULA screen
+        UIManager:QueuePopup( Controls.ModsEULAScreen, PopupPriority.ModsEULAScreen );
+    end
 end
 Controls.ModsButton:RegisterCallback( Mouse.eLClick, ModsButtonClick );
 
