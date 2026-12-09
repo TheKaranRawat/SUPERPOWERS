@@ -13,21 +13,27 @@
 include("UtilityFunctions.lua")
 
 local CONFIG = {
-	-- Cache "final upgrade" unit type resolution per player (keyed on tech count).
-	-- DEFAULT OFF for multiplayer safety: it is only correct if GetUpgradeUnit() depends
-	-- on techs and nothing else (resources, policies, buildings...). If it does depend on
-	-- something else, a rejoining client (empty cache) can disagree with a running client
-	-- (stale cache) = desync. Turn on only after checking GetUpgradeUnit() in UtilityFunctions.
-	CacheEscortUnitTypes = false,
+	-- Lowest handicap ID at which trained AI units get free promotions and escorts.
+	MinHandicapForPromotions = 5,
 
 	-- Optional hard cap on military units for free escorts. nil = rely on supply check only.
 	MaxMilitaryForFreeEscorts = nil,
 
 	-- Also apply the supply check to free carrier air wings / Mistral helicopters.
 	RespectSupplyForCarrierAir = false,
+
+	-- Caps on how many of certain unit types an AI player may own.
+	-- Each entry is a group: the units share ONE pool (their unit classes are summed).
+	-- cap = floor(base + perCity * number of cities the AI owns)
+	-- Set perCity = 0 for a flat cap. Humans are never limited.
+	AIUnitCaps = {
+		{ units = { "UNIT_ANTI_TANK_GUN", "UNIT_TANK_DESTROYER" }, base = 2, perCity = 0.5 },
+		-- { units = { "UNIT_SOME_OTHER_UNIT" }, base = 3, perCity = 0 },
+	},
+
 }
 
-local handicap = Game:GetHandicapType()
+local handicap = Game.GetHandicapType()
 local MAX_MAJOR = (GameDefines and GameDefines.MAX_MAJOR_CIVS) or 22
 
 ---------------------------------------------------------------------
@@ -101,14 +107,17 @@ local CIV_ENGLAND      = GameInfoTypes["CIVILIZATION_ENGLAND"]
 local TECH_FUSION      = GameInfoTypes["TECH_NUCLEAR_FUSION"]
 
 -- Unit AI types (works whether the DLL exposes them as globals or via UnitAITypes)
-local AI_SETTLE      = UnitAITypes and UnitAITypes.UNITAI_SETTLE      or UNITAI_SETTLE
-local AI_MISSILE_AIR = UnitAITypes and UnitAITypes.UNITAI_MISSILE_AIR or UNITAI_MISSILE_AIR
-local AI_ATTACK_AIR  = UnitAITypes and UnitAITypes.UNITAI_ATTACK_AIR  or UNITAI_ATTACK_AIR
-local AI_DEFENSE_AIR = UnitAITypes and UnitAITypes.UNITAI_DEFENSE_AIR or UNITAI_DEFENSE_AIR
-local AI_ATTACK_SEA  = UnitAITypes and UnitAITypes.UNITAI_ATTACK_SEA  or UNITAI_ATTACK_SEA
-local AI_ASSAULT_SEA = UnitAITypes and UnitAITypes.UNITAI_ASSAULT_SEA or UNITAI_ASSAULT_SEA
-local AI_ATTACK      = UnitAITypes and UnitAITypes.UNITAI_ATTACK      or UNITAI_ATTACK
-local AI_FAST_ATTACK = UnitAITypes and UnitAITypes.UNITAI_FAST_ATTACK or UNITAI_FAST_ATTACK
+local function AIType(name, globalValue)
+	return (UnitAITypes and UnitAITypes[name]) or globalValue or GameInfoTypes[name] or -1   -- -1 = NO_UNITAI
+end
+local AI_SETTLE      = AIType("UNITAI_SETTLE", UNITAI_SETTLE)
+local AI_MISSILE_AIR = AIType("UNITAI_MISSILE_AIR", UNITAI_MISSILE_AIR)
+local AI_ATTACK_AIR  = AIType("UNITAI_ATTACK_AIR", UNITAI_ATTACK_AIR)
+local AI_DEFENSE_AIR = AIType("UNITAI_DEFENSE_AIR", UNITAI_DEFENSE_AIR)
+local AI_ATTACK_SEA  = AIType("UNITAI_ATTACK_SEA", UNITAI_ATTACK_SEA)
+local AI_ASSAULT_SEA = AIType("UNITAI_ASSAULT_SEA", UNITAI_ASSAULT_SEA)
+local AI_ATTACK      = AIType("UNITAI_ATTACK", UNITAI_ATTACK)
+local AI_FAST_ATTACK = AIType("UNITAI_FAST_ATTACK", UNITAI_FAST_ATTACK)
 
 -- Carrier data
 local UNIT_MISTRAL = GameInfoTypes["UNIT_FRANCE_MISTRAL"]
@@ -174,7 +183,7 @@ local function GivePromos(unit, list)
 end
 
 local function GivePromo(unit, id)
-	if id ~= nil and not unit:IsHasPromotion(id) then
+	if unit ~= nil and id ~= nil and not unit:IsHasPromotion(id) then
 		unit:SetHasPromotion(id, true)
 	end
 end
@@ -192,11 +201,75 @@ local function KillUnit(unit)
 end
 
 -- Supply check. True only if the player still has room for at least ONE more unit
--- (i.e. at or over the limit = no room). Uses the Vox Populi / CP supply API; falls back
--- gracefully if only part of it exists. If none exists, returns true (CONFIG cap still applies).
--- To only block when strictly OVER the limit, change "<" to "<=" in the first branch.
+-- (i.e. at or over the limit = no room). Uses the Vox Populi / CP supply API; if the DLL
+-- doesn't expose it, returns true (the CONFIG cap still applies).
+-- To only block when strictly OVER the limit, change "<" to "<=".
 local function HasSupplyRoom(player)
+	if player.GetNumUnitsSupplied == nil then return true end
 	return player:GetNumUnits() < player:GetNumUnitsSupplied()
+end
+
+-- Guarded calls into UtilityFunctions.lua: a missing function means "no bonus", not an error.
+if type(AICanBeBoss) ~= "function" then print("NewHandicap: WARNING - AICanBeBoss is missing (check UtilityFunctions.lua)") end
+if type(PlayerAtWarWithHuman) ~= "function" then print("NewHandicap: WARNING - PlayerAtWarWithHuman is missing (check UtilityFunctions.lua)") end
+if type(GetCivSpecificUnit) ~= "function" then print("NewHandicap: WARNING - GetCivSpecificUnit is missing (check UtilityFunctions.lua)") end
+if type(GetUpgradeUnit) ~= "function" then print("NewHandicap: WARNING - GetUpgradeUnit is missing (check UtilityFunctions.lua)") end
+
+local function IsBoss(player)
+	return type(AICanBeBoss) == "function" and AICanBeBoss(player) and true or false
+end
+
+local function AtWarWithHuman(player)
+	return type(PlayerAtWarWithHuman) == "function" and PlayerAtWarWithHuman(player) and true or false
+end
+
+---------------------------------------------------------------------
+-- AI UNIT CAP RULES (shared by CityCanTrain and free escorts)
+---------------------------------------------------------------------
+
+-- Keyed on unit CLASS, so civ-unique replacements are capped too.
+local CAP_RULE_BY_CLASS = {}
+local CAP_RULE_BY_UNIT = {}
+
+do
+	local rules = CONFIG.AIUnitCaps or {}
+	for r = 1, #rules do
+		local entry = rules[r]
+		local rule = { classIDs = {}, base = entry.base or 0, perCity = entry.perCity or 0 }
+		local units = entry.units or {}
+
+		for i = 1, #units do
+			local unitID = GameInfoTypes[units[i]]
+			local info = unitID ~= nil and GameInfo.Units[unitID]
+			local classID = info and info.Class and GameInfoTypes[info.Class]
+			if classID == nil then
+				print("NewHandicap: AIUnitCaps - unknown unit " .. tostring(units[i]) .. " (skipped)")
+			elseif CAP_RULE_BY_CLASS[classID] ~= rule then
+				CAP_RULE_BY_CLASS[classID] = rule
+				rule.classIDs[#rule.classIDs + 1] = classID
+			end
+		end
+	end
+
+	for info in GameInfo.Units() do
+		local classID = info.Class and GameInfoTypes[info.Class]
+		if classID ~= nil then
+			CAP_RULE_BY_UNIT[info.ID] = CAP_RULE_BY_CLASS[classID]
+		end
+	end
+end
+
+local function IsUnderAICap(player, unitID)
+	local rule = CAP_RULE_BY_UNIT[unitID]
+	if rule == nil then return true end            -- not a capped unit: exit immediately
+
+	local owned = 0
+	local classIDs = rule.classIDs
+	for i = 1, #classIDs do
+		owned = owned + player:GetUnitClassCount(classIDs[i])
+	end
+
+	return owned < math.floor(rule.base + rule.perCity * player:GetNumCities())
 end
 
 ---------------------------------------------------------------------
@@ -215,7 +288,7 @@ function AIEraBonus(iCounter)
 	for id = 0, MAX_MAJOR - 1 do
 		local player = Players[id]
 		if player ~= nil and player:IsAlive() and not player:IsHuman() and player:GetNumCities() > 1 then
-			player:SetHasPolicy(policyID, true)
+			if not player:HasPolicy(policyID) then player:SetHasPolicy(policyID, true) end
 		end
 	end
 end
@@ -268,7 +341,7 @@ function AIBonusByPlayer(humanCities, worldCities)
 			--disable free settler
 			--GiveSettlerIfNeeded(player)
 
-			if not player:HasPolicy(tierPolicy) and AICanBeBoss(player) then
+			if not player:HasPolicy(tierPolicy) and IsBoss(player) then
 				player:SetHasPolicy(tierPolicy, true)
 			end
 		end
@@ -296,7 +369,8 @@ local function GetCarrierAirUnit(player, uType)
 	if uType == U_CARRIER then
 		return AIR.Zero
 	elseif uType == U_NIMITZ then
-		if TECH_FUSION ~= nil and Teams[player:GetTeam()]:IsHasTech(TECH_FUSION) then
+		local team = Teams[player:GetTeam()]
+		if TECH_FUSION ~= nil and team ~= nil and team:IsHasTech(TECH_FUSION) then
 			return AIR.Adv
 		end
 		return AIR.Jet
@@ -332,7 +406,7 @@ function AIUnitsAssist(playerID)
 		and player:GetNumResourceAvailable(ManPowerResID, true) <= 0
 
 	if needElectricity or needManpower then
-		if AICanBeBoss(player) then
+		if IsBoss(player) then
 			if needElectricity then player:ChangeNumResourceTotal(ElectricityResID, 1) end
 			if needManpower then player:ChangeNumResourceTotal(ManPowerResID, 1) end
 		end
@@ -348,7 +422,7 @@ function AIUnitsAssist(playerID)
 	if not PlayerHasAnyCarrier(player) then return end
 
 	-- Pass 1: collect (never spawn while iterating the live unit list)
-	local types, xs, ys, count = {}, {}, {}, 0
+	local types, xs, ys, slots, count = {}, {}, {}, {}, 0
 	for unit in player:Units() do
 		local uType = unit:GetUnitType()
 		if uType == UNIT_MISTRAL or (UNIT_CARRIER_TYPES[uType] and HasPromo(unit, P.Carrier)) then
@@ -359,6 +433,10 @@ function AIUnitsAssist(playerID)
 					types[count] = uType
 					xs[count] = plot:GetX()
 					ys[count] = plot:GetY()
+					-- free cargo slots (nil if the DLL can't tell us)
+					if unit.CargoSpace ~= nil and unit.GetCargo ~= nil then
+						slots[count] = unit:CargoSpace() - unit:GetCargo()
+					end
 				end
 			end
 		end
@@ -370,15 +448,17 @@ function AIUnitsAssist(playerID)
 		local uType = types[i]
 		if uType == UNIT_MISTRAL then
 			if UNIT_TIGER ~= nil then
-				for _ = 1, 4 do
+				for _ = 1, math.min(4, slots[i] or 4) do
 					if respectSupply and not HasSupplyRoom(player) then break end
-					player:InitUnit(UNIT_TIGER, xs[i], ys[i], AI_MISSILE_AIR)
+					local newUnit = player:InitUnit(UNIT_TIGER, xs[i], ys[i], AI_MISSILE_AIR)
+					GivePromo(newUnit, P.WarFury)
 				end
 			end
 		else
 			local airType = GetCarrierAirUnit(player, uType)
 			if airType ~= nil and not (respectSupply and not HasSupplyRoom(player)) then
-				player:InitUnit(airType, xs[i], ys[i], AI_ATTACK_AIR)
+				local newUnit = player:InitUnit(airType, xs[i], ys[i], AI_ATTACK_AIR)
+				GivePromo(newUnit, P.WarFury)
 			end
 		end
 	end
@@ -392,14 +472,16 @@ GameEvents.PlayerDoTurn.Add(AIUnitsAssist)
 
 function AINewUnitSetUp(NewUnit, NewUnitEXP)
 	if NewUnit == nil then return end
-	NewUnit:SetExperience(NewUnitEXP)
+	NewUnit:SetExperience(NewUnitEXP or 0)
+	-- give war fury promotion (ID resolved at load; original crashed if the name was missing)
+	GivePromo(NewUnit, P.WarFury)
+
+	-- MUST BE LAST: if no valid plot exists, the DLL removes the unit inside this call,
+	-- so the object must not be touched afterwards.
 	local domain = NewUnit:GetDomainType()
 	if domain == DomainTypes.DOMAIN_LAND or domain == DomainTypes.DOMAIN_SEA then
 		NewUnit:JumpToNearestValidPlot()
 	end
-
-	-- give war fury promotion (ID resolved at load; original crashed if the name was missing)
-	GivePromo(NewUnit, P.WarFury)
 end
 
 local ESCORT = {
@@ -411,21 +493,8 @@ local ESCORT = {
 	LandHR   = { class = "UNITCLASS_MEDIEVAL_CHARIOT", exp = 25, ai = AI_FAST_ATTACK },
 }
 
--- Optional cache (see CONFIG.CacheEscortUnitTypes). Keyed on tech count, i.e. on game state.
-local escortCache = {}
-
 local function ResolveEscortType(player, className)
-	local techCount
-	if CONFIG.CacheEscortUnitTypes then
-		techCount = Teams[player:GetTeam()]:GetTeamTechs():GetNumTechsKnown()
-		local perPlayer = escortCache[player:GetID()]
-		if perPlayer then
-			local entry = perPlayer[className]
-			if entry and entry.techCount == techCount then
-				return entry.typeID
-			end
-		end
-	end
+	if type(GetCivSpecificUnit) ~= "function" or type(GetUpgradeUnit) ~= "function" then return nil end
 
 	local sUnitType = GetCivSpecificUnit(player, className)
 	if sUnitType == nil then return nil end
@@ -437,18 +506,12 @@ local function ResolveEscortType(player, className)
 		sUpgrade = GetUpgradeUnit(player, sUnitType)
 		guard = guard + 1
 	end
-	local typeID = GameInfoTypes[sUnitType]
-
-	if CONFIG.CacheEscortUnitTypes then
-		local pid = player:GetID()
-		escortCache[pid] = escortCache[pid] or {}
-		escortCache[pid][className] = { techCount = techCount, typeID = typeID }
-	end
-	return typeID
+	return GameInfoTypes[sUnitType]
 end
 
 local function SpawnEscort(unitX, unitY, player, key)
 	if unitX == nil or unitY == nil or player == nil then return end
+	if Map.GetPlot(unitX, unitY) == nil then return end
 
 	-- Supply gate: no free units for an AI that is at/over its supply limit.
 	-- Re-checked on EVERY spawn because each spawned escort consumes supply.
@@ -458,8 +521,10 @@ local function SpawnEscort(unitX, unitY, player, key)
 	if cap ~= nil and player:GetNumMilitaryUnits() >= cap then return end
 
 	local spec = ESCORT[key]
+	if spec == nil then return end
 	local typeID = ResolveEscortType(player, spec.class)
 	if typeID == nil then return end
+	if not player:IsHuman() and not IsUnderAICap(player, typeID) then return end
 
 	local newUnit = player:InitUnit(typeID, unitX, unitY, spec.ai)
 	AINewUnitSetUp(newUnit, player:GetCurrentEra() * spec.exp)
@@ -479,6 +544,7 @@ function AIForceBuildLandHRUnits(x, y, player)      SpawnEscort(x, y, player, "L
 -- Original passed a class *name* string to GetUnitClassCount (which needs an ID) and
 -- crashed on nil unit info. Fixed.
 function UnitIsOutofDate(player, unit)
+	if player == nil or unit == nil then return false end
 	local info = GameInfo.Units[unit:GetUnitType()]
 	if info == nil then return false end
 	local sNewUnitClass = info.GoodyHutUpgradeUnitClass
@@ -488,10 +554,11 @@ function UnitIsOutofDate(player, unit)
 end
 
 function AIHasTooManySameUnits(player, ThisUnitClass)
+	if player == nil or ThisUnitClass == nil then return false end
 	local ratio = math.max(player:GetNumMilitaryUnits() * 0.2, 3)
 	-- cheapest test first; result is identical to the original OR chain
 	if player:GetUnitClassCount(ThisUnitClass) >= ratio then return true end
-	return (AICanBeBoss(player) or PlayerAtWarWithHuman(player)) and true or false
+	return IsBoss(player) or AtWarWithHuman(player)
 end
 
 -- Supply check FIRST (cheap, and lets us skip the AICanBeBoss / war checks entirely
@@ -527,7 +594,7 @@ function AIPromotion(iPlayer, iCity, iUnit, bGold, bFaith)
 	if iUnit == nil or iPlayer == nil or iPlayer >= MAX_MAJOR then return end
 	-- Everything below is the difficulty bonus; bail out before any object lookups.
 	-- (If you re-enable the worker/siege cleanup block, move this check below it.)
-	if handicap < 4 then return end
+	if handicap < CONFIG.MinHandicapForPromotions then return end
 
 	local player = Players[iPlayer]
 	if player == nil or player:IsHuman() then return end
@@ -556,7 +623,7 @@ function AIPromotion(iPlayer, iCity, iUnit, bGold, bFaith)
 		end
 	end
 
-	if HasPromo(unit, P.CitySiege) and not PlayerAtWarWithHuman(player) then
+	if HasPromo(unit, P.CitySiege) and not AtWarWithHuman(player) then
 		if player:GetUnitClassCount(unitClass) > aiCityCount then
 			KillUnit(unit)
 			return
@@ -665,7 +732,7 @@ function MinorNoCombatUnits(iPlayer, iCity, iUnit, bGold, bFaith)
 	local unit = player:GetUnitByID(iUnit)
 	if unit == nil then return end
 
-	if unit:GetUnitType() == UNIT_WORKER and UNITCLASS_WORKER ~= nil
+	if UNITCLASS_WORKER ~= nil and unit:GetUnitClassType() == UNITCLASS_WORKER
 		and player:GetUnitClassCount(UNITCLASS_WORKER) > 1 then
 		KillUnit(unit)
 		return
@@ -675,11 +742,26 @@ function MinorNoCombatUnits(iPlayer, iCity, iUnit, bGold, bFaith)
 	end
 end
 
+---------------------------------------------------------------------
+-- AI UNIT CAPS (CityCanTrain) - rules are built near the top of the file
+---------------------------------------------------------------------
+
+local function AICanTrainCappedUnit(playerID, cityID, unitID)
+	if CAP_RULE_BY_UNIT[unitID] == nil then return true end
+
+	local player = Players[playerID]
+	if player == nil or player:IsHuman() then return true end
+
+	return IsUnderAICap(player, unitID)
+end
+GameEvents.CityCanTrain.Add(AICanTrainCappedUnit)
+
 -- ONE CityTrained listener instead of two. The handicap gate is applied here so that on
 -- low difficulties AI-trained units cost nothing beyond this comparison.
 local function OnCityTrained(iPlayer, iCity, iUnit, bGold, bFaith)
+	if iPlayer == nil then return end
 	if iPlayer < MAX_MAJOR then
-		if handicap >= 5 then
+		if handicap >= CONFIG.MinHandicapForPromotions then
 			AIPromotion(iPlayer, iCity, iUnit, bGold, bFaith)
 		end
 	else

@@ -3,6 +3,8 @@
 <Context Name="InGame">
 	<LuaContext FileName="Assets/UI/Civilopedia/CivilopediaScreen" ID="CivilopediaScreen" Hidden="True"/>
 	<Container Size="F,F" ID="BulkUI">
+		<!-- Bottom vignette: first child of BulkUI so it draws under every other UI element -->
+		<Image ID="BottomVignette" Anchor="C,B" Size="F,320" Texture="BG_vignette.dds" ConsumeMouse="0"/>
 		<Container ID="WorldViewControls">
 			<LuaContext FileName="Assets/UI/InGame/YieldIconManager"    ID="YieldIconManager" Hidden="0" />
 			<LuaContext FileName="Assets/UI/InGame/PlotHelpManager"     ID="PlotHelpManager" />

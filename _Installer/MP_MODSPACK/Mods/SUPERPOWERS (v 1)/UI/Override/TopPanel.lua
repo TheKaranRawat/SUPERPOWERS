@@ -20,6 +20,10 @@ local IconHookup = IconHookup
 include "ScanGP"
 local ScanGP = ScanGP
 
+-- Corruption mod: if the lib is missing the corruption item simply stays hidden instead of breaking the panel
+local g_hasCorruptionLib = pcall( function() include "CorruptionLib" end )
+local CorruptionLib = g_hasCorruptionLib and CorruptionLib or nil
+
 local IsCiv5 = InStrategicView ~= nil
 local IsCiv5GKBNW = Game.GetReligionName ~= nil
 local IsCiv5BNW = IsCiv5 and Game.GetActiveLeague ~= nil
@@ -159,6 +163,35 @@ local function FormatK( n )
 		s = format( "%i", floor( n ) )
 	end
 	return sign .. s
+end
+
+-------------------------------------------------
+-- Corruption (Corruption mod)
+-------------------------------------------------
+local function UpdateCorruption( activePlayer )
+	if not CorruptionLib or not CorruptionLib.IsAffected( activePlayer ) then
+		Controls.CorruptionString:SetHide( true )
+		return
+	end
+	local corruption = CorruptionLib.GetCorruptionForPlayer( activePlayer )
+	local color
+	if corruption <= 0 then
+		color = "[COLOR:60:255:60:255]"		-- green
+	elseif corruption < 50 then
+		color = "[COLOR:255:220:60:255]"	-- yellow
+	else
+		color = "[COLOR:255:60:60:255]"		-- red
+	end
+	Controls.CorruptionString:SetText( format( "%s%i%%[ENDCOLOR][ICON_WONDER]", color, corruption ) )
+
+	-- Tooltip: plain string tooltip (same mechanism WarningString uses), refreshed with the panel
+	local ok, tip = pcall( CorruptionLib.BuildTooltip, activePlayer )
+	if not ok then
+		print( "Corruption tooltip error: " .. tostring( tip ) )
+		tip = "Corruption tooltip error:[NEWLINE]" .. tostring( tip )
+	end
+	Controls.CorruptionString:SetToolTipString( tip )
+	Controls.CorruptionString:SetHide( false )
 end
 
 -------------------------------------------------
@@ -427,6 +460,11 @@ local function UpdateTopPanelNow()
 		end
 
 		-----------------------------
+		-- Update Corruption
+		-----------------------------
+		UpdateCorruption( activePlayer )
+
+		-----------------------------
 		-- Update Alerts
 		-----------------------------
 
@@ -537,8 +575,10 @@ local function UpdateTopPanelNow()
 			Controls.InternationalTradeRoutes:SetText( format( "%i/%i[ICON_INTERNATIONAL_TRADE]", activePlayer:GetNumInternationalTradeRoutesUsed(), activePlayer:GetNumInternationalTradeRoutesAvailable() ) )
 			local showTourism = activePlayer:GetCurrentEra() >= ERA_MODERN
 			Controls.TourismString:SetHide( not showTourism )
+			local tourismraw = activePlayer:GetTourism()
+			local tourismformat = FormatK(tourismraw)
 			if showTourism then
-				Controls.TourismString:SetText( format( "%+i[ICON_TOURISM]", activePlayer:GetTourism() ) )
+				Controls.TourismString:SetText( format( "%+i[ICON_TOURISM]", tourismformat ) )
 			end
 		end
 	else
@@ -1071,5 +1111,3 @@ Controls.AlarmMinutes:RegisterCallback( SetAlarmOptions )
 Controls.AlarmCheckBox:RegisterCheckHandler( SetAlarmOptions )
 
 end)
-
-

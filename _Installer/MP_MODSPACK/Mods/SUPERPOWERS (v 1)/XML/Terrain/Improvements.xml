@@ -280,6 +280,7 @@
 			<DefenseModifier>50</DefenseModifier>
 			<OutsideBorders>true</OutsideBorders>
 			<IgnoreOwnership>true</IgnoreOwnership>
+			<Coastal>true</Coastal>
 			<LuxuryCopiesSiphonedFromMinor>1</LuxuryCopiesSiphonedFromMinor>
 			<PortraitIndex>4</PortraitIndex>
 			<IconAtlas>SP_IMPROVEMENTS_ATLAS</IconAtlas>
@@ -590,20 +591,13 @@
 		</Row>
 		<Row>
 			<ImprovementType>IMPROVEMENT_BYZANTIUM_ANGELOKASTRO</ImprovementType>
-			<TerrainType>TERRAIN_TUNDRA</TerrainType>
-		</Row>
-		<Row>
-			<ImprovementType>IMPROVEMENT_BYZANTIUM_ANGELOKASTRO</ImprovementType>
 			<TerrainType>TERRAIN_GRASS</TerrainType>
 		</Row>
 		<Row>
 			<ImprovementType>IMPROVEMENT_BYZANTIUM_ANGELOKASTRO</ImprovementType>
-			<TerrainType>TERRAIN_DESERT</TerrainType>
+			<TerrainType>TERRAIN_HILL</TerrainType>
 		</Row>
-		<Row>
-			<ImprovementType>IMPROVEMENT_BYZANTIUM_ANGELOKASTRO</ImprovementType>
-			<TerrainType>TERRAIN_SNOW</TerrainType>
-		</Row>
+		
 
 		<!--
 		<Row>

@@ -13,11 +13,11 @@
 	<!--   line up:  Tenets = 204   Cities = 114   Score = 24              -->
 	<!-- ================================================================= -->
 
-	<Instance Name="HexFreedom"><Box ID="Root" Anchor="L,T" Size="6,6" Color="60,140,235,255"/></Instance>
-	<Instance Name="HexOrder"><Box ID="Root" Anchor="L,T" Size="6,6" Color="215,60,60,255"/></Instance>
-	<Instance Name="HexAutocracy"><Box ID="Root" Anchor="L,T" Size="6,6" Color="165,105,55,255"/></Instance>
-	<Instance Name="HexNone"><Box ID="Root" Anchor="L,T" Size="6,6" Color="125,130,140,255"/></Instance>
-	<Instance Name="HexUnowned"><Box ID="Root" Anchor="L,T" Size="6,6" Color="58,64,76,255"/></Instance>
+	<Instance Name="HexFreedom"><Box ID="Root" Anchor="L,T" Size="6,6" Color="0,0,0,0"><Box ID="Top" Anchor="C,T" Size="3,2" Color="60,140,235,255"/><Box ID="Mid" Anchor="C,C" Size="6,3" Color="60,140,235,255"/><Box ID="Bot" Anchor="C,B" Size="3,2" Color="60,140,235,255"/></Box></Instance>
+	<Instance Name="HexOrder"><Box ID="Root" Anchor="L,T" Size="6,6" Color="0,0,0,0"><Box ID="Top" Anchor="C,T" Size="3,2" Color="215,60,60,255"/><Box ID="Mid" Anchor="C,C" Size="6,3" Color="215,60,60,255"/><Box ID="Bot" Anchor="C,B" Size="3,2" Color="215,60,60,255"/></Box></Instance>
+	<Instance Name="HexAutocracy"><Box ID="Root" Anchor="L,T" Size="6,6" Color="0,0,0,0"><Box ID="Top" Anchor="C,T" Size="3,2" Color="165,105,55,255"/><Box ID="Mid" Anchor="C,C" Size="6,3" Color="165,105,55,255"/><Box ID="Bot" Anchor="C,B" Size="3,2" Color="165,105,55,255"/></Box></Instance>
+	<Instance Name="HexNone"><Box ID="Root" Anchor="L,T" Size="6,6" Color="0,0,0,0"><Box ID="Top" Anchor="C,T" Size="3,2" Color="125,130,140,255"/><Box ID="Mid" Anchor="C,C" Size="6,3" Color="125,130,140,255"/><Box ID="Bot" Anchor="C,B" Size="3,2" Color="125,130,140,255"/></Box></Instance>
+	<Instance Name="HexUnowned"><Box ID="Root" Anchor="L,T" Size="6,6" Color="0,0,0,0"><Box ID="Top" Anchor="C,T" Size="3,2" Color="58,64,76,255"/><Box ID="Mid" Anchor="C,C" Size="6,3" Color="58,64,76,255"/><Box ID="Bot" Anchor="C,B" Size="3,2" Color="58,64,76,255"/></Box></Instance>
 
 	<!-- Region name drawn on the map over a large group of one ideology -->
 	<Instance Name="MapLabelFreedom">

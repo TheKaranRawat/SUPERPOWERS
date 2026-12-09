@@ -85,6 +85,10 @@
 		<Button ID="GpIcon" Hidden="1" NoStateChange="1" Anchor="L,T" Offset="-5,-13" Size="45.45" ToolTipType="EUI_ItemTooltip" />
 		<Container Size="10,1" />
 
+		<!-- Corruption (added by Corruption mod) -->
+		<TextButton ID="CorruptionString" Anchor="L,T" String="0% [ICON_HAPPINESS_4]" ColorLayer0="255,255,200,255" />
+		<Container Size="10,1" />
+
 		<!-- Happy & Golden Age -->
 		<TextButton ID="HappinessString" Anchor="L,T" String="TXT_KEY_TOP_PANEL_HAPPINESS_OFF" ColorLayer0="255,255,200,255" ToolTipType="EUI_ItemTooltip"/>
 		<Label ID="HappyTurns" Anchor="L,T" Offset="0,9" Color0="White,255" Color1="0,0,0,200" Font="TwCenMT14" FontStyle="Stroke" ForceNonIME="1" />
@@ -101,7 +105,7 @@
 
 		<!-- Gold  -->
 		<TextButton ID="GoldPerTurn" Anchor="L,T" String="000 (+000)" ColorLayer0="255,235,0,255" ToolTipType="EUI_ItemTooltip"/>
-
+		
 		<!-- Warnings  -->
 		<Label String = " "/>
 		<Image ID="UnitSupplyString" Anchor="L,T" Offset="2,-4" Texture="OverSupplyLimit.dds" Size="20.20" />

@@ -417,6 +417,7 @@ function RefreshHumanPlayer()
 		IconHookup( 22, 64, "LEADER_ATLAS", Controls.Portrait );
 		SimpleCivIconHookup(-1, 64, Controls.Icon);
     end
+	Controls.CivPopupButton:SetHide( Controls.CivPulldown:IsHidden() );
 end
 ------------------------------------------------------------------------------------------------------
 
@@ -1535,6 +1536,11 @@ function CreateSlotInstances()
 		g_SlotInstances[i].Root:SetHide( true );	
 	end
 end
+
+function OnHumanCivPopup()
+	UIManager:QueuePopup(Controls.SelectCivilization, PopupPriority.HallOfFame);
+end
+Controls.CivPopupButton:RegisterCallback( Mouse.eLClick, OnHumanCivPopup );
 
 AdjustScreenSize();
 CreateSlotInstances();

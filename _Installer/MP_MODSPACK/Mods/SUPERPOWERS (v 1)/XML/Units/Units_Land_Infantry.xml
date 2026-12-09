@@ -2121,10 +2121,6 @@
 			<UnitType>UNIT_FW_MECH_ARTILLERY</UnitType>
 			<PromotionType>PROMOTION_ONLY_DEFENSIVE</PromotionType>
 		</Row>
-		<Row>
-			<UnitType>UNIT_FW_MECH_ARTILLERY</UnitType>
-			<PromotionType>PROMOTION_CITY_SIEGE</PromotionType>
-		</Row>
 		
 		<Row>
 			<UnitType>UNIT_FW_MECH_ARTILLERY</UnitType>
@@ -3529,11 +3525,6 @@
 				<Cost>12</Cost>
 			</Row>
 
-			<Row>
-				<UnitType>UNIT_FW_SUBORBITAL_BOMBER</UnitType>
-				<ResourceType>RESOURCE_MANPOWER</ResourceType>
-				<Cost>10</Cost>
-			</Row>
 
 			<Row>
 				<UnitType>UNIT_FW_DRONE_FIGHTER_2</UnitType>
@@ -3580,12 +3571,6 @@
 
 			<Row>
 				<UnitType>UNIT_FW_RAILGUN_TANK</UnitType>
-				<ResourceType>RESOURCE_ALUMINUM</ResourceType>
-				<Cost>2</Cost>
-			</Row>
-
-			<Row>
-				<UnitType>UNIT_FW_SUBORBITAL_BOMBER</UnitType>
 				<ResourceType>RESOURCE_ALUMINUM</ResourceType>
 				<Cost>2</Cost>
 			</Row>
@@ -4808,28 +4793,6 @@
 			<Flavor>20</Flavor>
 		</Row>
 		-->
-
-		
-		<Row>
-			<UnitType>UNIT_PARATROOPER</UnitType>
-			<FlavorType>FLAVOR_OFFENSE</FlavorType>
-			<Flavor>18</Flavor>
-		</Row>
-		<Row>
-			<UnitType>UNIT_PARATROOPER</UnitType>
-			<FlavorType>FLAVOR_DEFENSE</FlavorType>
-			<Flavor>12</Flavor>
-		</Row>
-		<Row>
-			<UnitType>UNIT_PARATROOPER</UnitType>
-			<FlavorType>FLAVOR_AIR</FlavorType>
-			<Flavor>8</Flavor>
-		</Row>
-		<Row>
-			<UnitType>UNIT_PARATROOPER</UnitType>
-			<FlavorType>FLAVOR_RECON</FlavorType>
-			<Flavor>4</Flavor>
-		</Row>
 		
 		<Row>
 			<UnitType>UNIT_FW_ROBOT_INFANTRY</UnitType>

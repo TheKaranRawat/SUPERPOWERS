@@ -10,7 +10,7 @@ local g_SmallIcons = true;
 
 local g_ResourceManager = InstanceManager:new( "ResourceIcon", "Anchor", Controls.ResourceIconContainer );
 
-local g_ResourceIconOffsetX = -30; -- this is in world space and corresponds to the top-left vertex of the hex
+local g_ResourceIconOffsetX = -25; -- this is in world space and corresponds to the top-left vertex of the hex
 local g_ResourceIconOffsetY = 15;  -- this is in world space and corresponds to the top-left vertex of the hex
 local g_ResourceIconOffsetZ = 0;   -- this is in world space and corresponds to the top-left vertex of the hex
 
@@ -21,6 +21,9 @@ local g_ActiveSet = {};
 local g_PerPlayerResourceTables = {};
 
 local g_gridWidth, _ = Map.GetGridSize();
+
+-- ADDED: master toggle for natural wonder icons
+local g_HideNaturalWonders = true;
 
 --- HIDE RESOURCES
 
@@ -38,15 +41,30 @@ local g_HiddenResources = {
     -- [GameInfoTypes.RESOURCE_CRAB]  = true,
 };
 
+-- ADDED: hide antiquity sites (artifact / hidden artifact "resources")
+-- Looked up safely so a missing type doesn't create a nil table key (which errors).
+for _, typeName in ipairs({ "RESOURCE_ARTIFACTS", "RESOURCE_HIDDEN_ARTIFACTS" }) do
+	local id = GameInfoTypes[typeName];
+	if id ~= nil then
+		g_HiddenResources[id] = true;
+	end
+end
+
 --- HIDE IMPROVED STRATEGIC / LUXURY RESOURCES
 
 -- ResourceUsage: 0 = bonus, 1 = strategic, 2 = luxury
 local g_HideWhenImproved = {};
+local g_ResourceUsage    = {};
 for resource in GameInfo.Resources() do
+	g_ResourceUsage[resource.ID] = resource.ResourceUsage;
 	if resource.ResourceUsage == 1 or resource.ResourceUsage == 2 then
 		g_HideWhenImproved[resource.ID] = true;
 	end
 end
+
+-- ADDED: In foreign territory (other civs and city-states) only strategic icons are shown.
+-- Luxury icons are always hidden there; set this to false to still show foreign bonus icons.
+local g_HideForeignBonus = true;
 
 -- [resourceID][improvementID] = true for improvements that actually connect that resource
 local g_ResourceImprovements = {};
@@ -78,6 +96,32 @@ function ShouldHideImproved( plot, resourceType )
 	return valid ~= nil and valid[improvementType] == true;
 end
 
+-- ADDED: true if the plot is owned by another player (major civ or city-state)
+-- and the resource is not strategic
+function ShouldHideForeign( plot, resourceType )
+	if resourceType >= g_MaxResource then
+		return false;
+	end
+
+	local owner = plot:GetOwner();
+	if owner < 0 or owner == Game.GetActivePlayer() then
+		return false;
+	end
+
+	local usage = g_ResourceUsage[resourceType];
+	if usage == 1 then
+		return false;               -- strategic: always shown
+	elseif usage == 2 then
+		return true;                -- luxury: hidden in foreign land
+	end
+	return g_HideForeignBonus;      -- bonus
+end
+
+-- ADDED: combined check used by BuildResource and the refresh
+function ShouldHideResource( plot, resourceType )
+	return ShouldHideImproved( plot, resourceType ) or ShouldHideForeign( plot, resourceType );
+end
+
 ------------------------------------------------------------------
 ------------------------------------------------------------------
 function IndexFromGrid( x, y )
@@ -102,20 +146,36 @@ function DestroyResource( index )
 end
 
 -------------------------------------------------
+-- Show the right control (texture/text, big/small) for an instance
+-------------------------------------------------
+function ApplyIconSize( instance )
+	local isText = instance.IsText == true;
+	instance.ResourceFrame:SetHide( isText or g_SmallIcons == true );
+	instance.ResourceFrameSmall:SetHide( isText or g_SmallIcons == false );
+	instance.ResourceText:SetHide( not isText or g_SmallIcons == true );
+	instance.ResourceTextSmall:SetHide( not isText or g_SmallIcons == false );
+end
+
+-------------------------------------------------
 -------------------------------------------------
 function BuildResource( index, gridX, gridY, resourceType )
 
 	DestroyResource(index);
 
+	-- ADDED: skip natural wonders (offset by g_MaxResource)
+	if g_HideNaturalWonders and resourceType >= g_MaxResource then
+		return;
+	end
+
 	-- Skip hidden resources (only real resources, not natural wonders,
-	-- which are offset by g_MaxResource)
+	-- which are offset by g_MaxResource). Includes antiquity sites.
 	if resourceType < g_MaxResource and g_HiddenResources[resourceType] then
 		return;
 	end
 
-	-- Skip strategic/luxury resources that are currently improved (and not pillaged)
+	-- Skip improved strategic/luxury icons, and non-strategic icons in foreign territory
 	if resourceType < g_MaxResource then
-		if ShouldHideImproved( Map.GetPlot( gridX, gridY ), resourceType ) then
+		if ShouldHideResource( Map.GetPlot( gridX, gridY ), resourceType ) then
 			return;
 		end
 	end
@@ -136,22 +196,37 @@ function BuildResource( index, gridX, gridY, resourceType )
 		resourceInfo = GameInfo.Features[resourceType - g_MaxResource];
 	end
 
-	IconHookup(resourceInfo.PortraitIndex, 64, resourceInfo.IconAtlas, instance.ResourceIcon);
-	IconHookup(resourceInfo.PortraitIndex, 45, resourceInfo.IconAtlas, instance.ResourceIconSmall);
-	instance.ResourceFrame:SetHide(g_SmallIcons == true);
-	instance.ResourceFrameSmall:SetHide(g_SmallIcons == false);
-	
+	-- Resources use their text icon ([ICON_RES_xxx]); natural wonders (features) have
+	-- no IconString, so they keep the texture icon.
+	local iconString = nil;
+	if (resourceType < g_MaxResource) then
+		iconString = resourceInfo.IconString;
+	end
+	instance.IsText = (iconString ~= nil and iconString ~= "");
+
+	if instance.IsText then
+		instance.ResourceText:SetText( iconString );
+		instance.ResourceTextSmall:SetText( iconString );
+	else
+		IconHookup(resourceInfo.PortraitIndex, 64, resourceInfo.IconAtlas, instance.ResourceIcon);
+		IconHookup(resourceInfo.PortraitIndex, 45, resourceInfo.IconAtlas, instance.ResourceIconSmall);
+	end
+	ApplyIconSize( instance );
+
 	-- Tool Tip
 	local plot = Map.GetPlot( gridX, gridY );
 	local strToolTip = GenerateResourceToolTip(plot);
 	if( strToolTip ~= nil ) then
 		instance.ResourceIcon:SetToolTipString(strToolTip);
 		instance.ResourceIconSmall:SetToolTipString(strToolTip);
+		instance.ResourceText:SetToolTipString(strToolTip);
+		instance.ResourceTextSmall:SetToolTipString(strToolTip);
 	end
 end
 
 -------------------------------------------------
--- Re-evaluate visibility of strategic/luxury icons whose improvement state may have changed
+-- Re-evaluate icon visibility whose state may have changed
+-- (improvement built/pillaged, or tile ownership changed)
 -------------------------------------------------
 function RefreshImprovedResources()
 	local playerResourceTable = g_PerPlayerResourceTables[ Game.GetActivePlayer() ];
@@ -160,10 +235,10 @@ function RefreshImprovedResources()
 	end
 
 	for index, resourceType in pairs( playerResourceTable ) do
-		if resourceType < g_MaxResource and g_HideWhenImproved[resourceType] then
+		if resourceType < g_MaxResource and not g_HiddenResources[resourceType] then
 			local gridX, gridY = GridFromIndex( index );
 			local plot = Map.GetPlot( gridX, gridY );
-			local shouldHide = ShouldHideImproved( plot, resourceType );
+			local shouldHide = ShouldHideResource( plot, resourceType );
 			local isShown = (g_ActiveSet[ index ] ~= nil);
 
 			if shouldHide == isShown then
@@ -182,6 +257,9 @@ Events.SerialEventImprovementDestroyed.Add( OnImprovementChanged );
 -- Catches pillaging/repairing (including by AI) that doesn't fire the events above
 Events.SerialEventUnitInfoDirty.Add( RefreshImprovedResources );
 Events.ActivePlayerTurnStart.Add( RefreshImprovedResources );
+
+-- ADDED: border changes (culture growth, conquest, flips) change who owns a tile
+Events.SerialEventHexCultureChanged.Add( RefreshImprovedResources );
 
 -------------------------------------------------
 -------------------------------------------------
@@ -277,6 +355,11 @@ LuaEvents.SerialEventRawResourceIconDestroyed.Add(OnResourceRemoved)
 -------------------------------------------------
 function OnWonderAdded( gridX, gridY, WonderType, bAllPlayers )
 	print(string.format("Natural Wonder %d added at (%d, %d)", WonderType, gridX, gridY))
+
+	-- ADDED: don't register or build natural wonder icons when hidden
+	if g_HideNaturalWonders then
+		return;
+	end
 
 	if WonderType > -1 then
         local plot = Map.GetPlot( gridX, gridY );
@@ -394,6 +477,11 @@ LuaEvents.RIM_ResetPlayerResources.Add(ResetPlayerResources)
 -------------------------------------------------
 -------------------------------------------------
 function AddWonderIcons()
+  -- ADDED: nothing to add when wonder icons are hidden
+  if g_HideNaturalWonders then
+    return;
+  end
+
   local mapWidth, mapHeight = Map.GetGridSize()
   for x = 0, mapWidth-1 do
     for y = 0, mapHeight-1 do
@@ -415,8 +503,7 @@ function OnSetSize(small)
   if (g_ActiveSet) then
     for index, instance in pairs( g_ActiveSet ) do
       if (instance) then
-        instance.ResourceFrame:SetHide(g_SmallIcons == true);
-        instance.ResourceFrameSmall:SetHide(g_SmallIcons == false);
+        ApplyIconSize( instance );
       end
 	end
   end

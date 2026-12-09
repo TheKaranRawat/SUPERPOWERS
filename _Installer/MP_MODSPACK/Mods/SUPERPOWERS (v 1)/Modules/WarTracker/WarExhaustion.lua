@@ -1,34 +1,48 @@
 -------------------------------------------------
--- War Exhaustion (gameplay script)
+-- War Exhaustion (gameplay script) - VMC / synced-events version
 --
 -- A civ that DECLARES a war on another major civ starts at START_VALUE exhaustion. The value
 -- drops once per turn (on the attacker's own turn). At 0 the war is ended with a peace treaty.
 -- Policies / techs can make it drop faster or slower (see MODIFIERS).
 --
+-- REQUIRES (for the synced path): a DLL with GameEvents.DeclareWar / MakePeace
+-- (VMC / Community Patch) and CustomModOptions EVENTS_WAR_AND_PEACE = 1, e.g. in an SQL file:
+--     UPDATE CustomModOptions SET Value=1 WHERE Name='EVENTS_WAR_AND_PEACE';
+--
 -- Multiplayer / save safety:
 --   * Runs identically on every machine: no randomness, no UI state, no Game.GetActivePlayer().
+--   * War/peace tracking is driven by the DLL's synchronous GameEvents, which also say who the
+--     aggressor is (bAggressor), so no "team1 = declarer" guess is needed.
 --   * All state lives in one in-memory table that is mirrored into the save file
---     (Modding.OpenSaveData) whenever it changes, and re-loaded when the script starts.
+--     (Modding.OpenSaveData) whenever it changes, and re-loaded when the script starts
+--     (lazily, on the first event, if the save database is not ready at load time).
 --   * Everything that changes the game (ticking, MakePeace) loops over ARRAYS in insertion
 --     order, never over pairs(), so every client processes wars in the same order.
 --   * Values are whole numbers (tenths of a point), so there is no floating-point drift.
 --   * The UI (WarTracker) only READS the saved values; it never writes anything.
+--   * Every handler and every engine call is wrapped in pcall, so a Lua error is logged
+--     instead of propagating.
 -------------------------------------------------
 
 local CFG = {
-	START_VALUE            = 100,  -- exhaustion when an offensive war is declared
-	BASE_DECAY             = 1.5,    -- points lost per attacker turn (before MODIFIERS)
+	START_VALUE            = 100,  -- exhaustion (in points) when an offensive war is declared
+	                               --   (stored internally in tenths: 100 points = 1000)
+	BASE_DECAY             = 2.0,  -- points lost per attacker turn (before MODIFIERS)
 	MIN_DECAY              = 0.5,  -- decay never drops below this, however many slow-down bonuses stack
 	REDECLARE_COOLDOWN     = 10,   -- "war weariness memory": after an exhaustion peace, re-declaring on the
 	                               --   same civ within this many turns starts with LESS than START_VALUE
 	                               --   (proportional to the turns elapsed, so an instant re-declare starts at
 	                               --   ~0 and ends again on the attacker's next turn). 0 = always start at full.
-	                               --   Works on any DLL. If the build also has GameEvents.PlayerCanDeclareWar,
-	                               --   the declaration is additionally blocked outright.
+	                               --   Also blocks the declaration outright via GameEvents.PlayerCanDeclareWar
+	                               --   (VMC/CP, needs EVENTS_WAR_AND_PEACE).
 	IGNORE_PACT_JOINERS    = true, -- civs dragged in by a defensive pact are not "attackers"
-	FIRST_TEAM_IS_DECLARER = true, -- WarStateChanged(team1, team2): team1 = declaring team (as WarTracker assumes)
+	USE_SYNCED_EVENTS      = true, -- true  = track wars with GameEvents.DeclareWar / MakePeace (VMC / CP)
+	                               -- false = fall back to Events.WarStateChanged (vanilla DLL)
+	FIRST_TEAM_IS_DECLARER = true, -- fallback mode only: WarStateChanged(team1, team2): team1 = declarer
 	DEBUG                  = false,-- print a state line after every change; diff the logs of two
-	                               --   multiplayer clients to prove they are in sync
+	                               --   multiplayer clients to prove they are in sync.
+	                               --   TIP: with DEBUG on, check that a human declaration logs
+	                               --   "war declared <human>><target>" and test a defensive pact.
 }
 
 -- decay > 0  = exhaustion drains FASTER (war weariness: peace-loving institutions)
@@ -36,13 +50,15 @@ local CFG = {
 -- Units are points per turn. Use { policy = "POLICY_..." } or { tech = "TECH_..." }.
 -- Policies count when ADOPTED; techs count when researched by the attacker's team.
 -- Entries whose ID does not exist in your game are skipped (a line is printed to the log).
+-- NOTE: values are stored in TENTHS of a point, so use at most ONE decimal place
+--       (0.25 cannot be represented and would be rounded to 0.3).
 local MODIFIERS = {
-	{ policy = "POLICY_PROFESSIONAL_ARMY", decay = -0.25 },
-	{ policy = "POLICY_MILITARY_CASTE",    decay = -0.25 },
-	{ policy = "POLICY_MOBILIZATION",      decay = -0.25 },
-	{ policy = "POLICY_FREE_SPEECH",       decay =  0.25 },
-	{ tech   = "TECH_MILITARY_SCIENCE",    decay = -0.25 },
-	{ tech   = "TECH_RADIO",               decay =  0.25 },
+	{ policy = "POLICY_PROFESSIONAL_ARMY", decay = -0.3 },
+	{ policy = "POLICY_MILITARY_CASTE",    decay = -0.3 },
+	{ policy = "POLICY_MOBILIZATION",      decay = -0.3 },
+	{ policy = "POLICY_FREE_SPEECH",       decay =  0.3 },
+	{ tech   = "TECH_MILITARY_SCIENCE",    decay = -0.3 },
+	{ tech   = "TECH_RADIO",               decay =  0.3 },
 }
 
 -------------------------------------------------
@@ -59,13 +75,21 @@ local g_Written = {}          -- last string written per key (skips redundant wr
 local g_Mods = nil            -- resolved MODIFIERS (built on first use)
 local g_CleanTurn = -1        -- last turn the once-per-turn cleanup ran
 local g_Db = nil
-local ResolveModifiers      -- defined below
+local g_Loaded = false        -- true once the save data has been read (or the DB is known to be empty)
+local ResolveModifiers        -- defined below
 
 local function Dbg(msg)
 	if CFG.DEBUG then print("[WarExhaustion] " .. msg) end
 end
 
-local function ToTenths(v) return math.floor(v * 10 + 0.5) end
+-- Round half away from zero, so +x and -x convert symmetrically.
+local function ToTenths(v)
+	if v >= 0 then return math.floor(v * 10 + 0.5) end
+	return -math.floor(-v * 10 + 0.5)
+end
+
+-- Lua treats 0 as true, and the DLL may pass booleans as numbers
+local function IsFalse(v) return v == nil or v == false or v == 0 end
 
 -- Runs fn, logs (instead of propagating) any Lua error, returns fn's result
 local function Safe(name, fn)
@@ -121,21 +145,27 @@ local function SerializeMods()
 	return table.concat(t, ";")
 end
 
+-- Never throws: any failure is logged and the game simply keeps its in-memory state.
 local function Save()
-	local db = GetDB()
-	if not db then return end
-	local values = {
-		[KEY_WARS]      = SerializeWars(),
-		[KEY_COOLDOWNS] = SerializeTriples(g_Cooldowns, "untilTurn"),
-		[KEY_ENDED]     = SerializeTriples(g_Ended, "turn"),
-		[KEY_MODS]      = SerializeMods(),
-	}
-	for _, key in ipairs({ KEY_WARS, KEY_COOLDOWNS, KEY_ENDED, KEY_MODS }) do   -- fixed order
-		local v = values[key]
-		if v ~= g_Written[key] then
-			local ok = pcall(function() db.SetValue(key, v) end)
-			if ok then g_Written[key] = v end
+	local ok, err = pcall(function()
+		local db = GetDB()
+		if not db then return end
+		local values = {
+			[KEY_WARS]      = SerializeWars(),
+			[KEY_COOLDOWNS] = SerializeTriples(g_Cooldowns, "untilTurn"),
+			[KEY_ENDED]     = SerializeTriples(g_Ended, "turn"),
+			[KEY_MODS]      = SerializeMods(),
+		}
+		for _, key in ipairs({ KEY_WARS, KEY_COOLDOWNS, KEY_ENDED, KEY_MODS }) do   -- fixed order
+			local v = values[key]
+			if v ~= g_Written[key] then
+				local ok2 = pcall(function() db.SetValue(key, v) end)
+				if ok2 then g_Written[key] = v end
+			end
 		end
+	end)
+	if not ok then
+		print("[WarExhaustion] ERROR in Save: " .. tostring(err))
 	end
 end
 
@@ -145,13 +175,14 @@ local function ReadKey(db, key)
 	return nil
 end
 
+-- Returns true if the save database was reachable (data read, or nothing stored yet).
+-- If it is not reachable, in-memory state is left untouched so that a later retry cannot
+-- wipe changes made in the meantime.
 local function Load()
-	g_Wars, g_Cooldowns, g_Ended = {}, {}, {}
 	local db = GetDB()
-	if not db then
-		print("[WarExhaustion] WARNING: Modding.OpenSaveData unavailable - exhaustion will not survive save/load")
-		return
-	end
+	if not db then return false end
+
+	g_Wars, g_Cooldowns, g_Ended = {}, {}, {}
 	local sw = ReadKey(db, KEY_WARS)
 	if sw then
 		for a, d, x, lt in string.gmatch(sw, "(%d+):(%d+):(%-?%d+):(%d+)") do
@@ -172,6 +203,17 @@ local function Load()
 	end
 	g_Written[KEY_WARS], g_Written[KEY_COOLDOWNS], g_Written[KEY_ENDED] = sw, sc, se
 	Dbg("loaded " .. #g_Wars .. " war(s)")
+	return true
+end
+
+-- Lazy load: called at the start of every handler, so a save DB that was not ready
+-- at script start is picked up as soon as it becomes available.
+local function EnsureLoaded()
+	if g_Loaded then return end
+	if Load() then
+		g_Loaded = true
+		Save()   -- publish the modifier list even before the first war exists
+	end
 end
 
 -------------------------------------------------
@@ -251,45 +293,70 @@ local function DecayTenths(pid, team)
 	if g_Mods == nil then ResolveModifiers() end
 	local decay = ToTenths(CFG.BASE_DECAY)
 	local p = Players[pid]
+	local t = Teams[team]
 	for i = 1, #g_Mods do
 		local m = g_Mods[i]
 		if m.kind == "policy" then
-			if p:HasPolicy(m.id) then decay = decay + m.d end
+			if p and p:HasPolicy(m.id) then decay = decay + m.d end
 		else
-			if Teams[team]:IsHasTech(m.id) then decay = decay + m.d end
+			if t and t:IsHasTech(m.id) then decay = decay + m.d end
 		end
 	end
-	local floor = ToTenths(CFG.MIN_DECAY)
-	if decay < floor then decay = floor end
+	local minDecay = ToTenths(CFG.MIN_DECAY)
+	if decay < minDecay then decay = minDecay end
 	return decay
 end
 
 -------------------------------------------------
 -- Ending a war
 -------------------------------------------------
+-- Every precondition checked before the one engine call that changes diplomacy.
+local function CanSafelyMakePeace(a, d)
+	local ok, r = pcall(function()
+		return a ~= d
+			and Teams[a] ~= nil and Teams[d] ~= nil
+			and Teams[a]:IsAlive() and Teams[d]:IsAlive()
+			and Teams[a]:IsAtWar(d)
+	end)
+	return ok and r == true
+end
+
 local function TryMakePeace(a, d)
+	if not CanSafelyMakePeace(a, d) then return false end
 	-- the binding's optional arguments differ between builds, so try the short form first
 	pcall(function() Teams[a]:MakePeace(d) end)
-	if Teams[a]:IsAtWar(d) then
+	local still = true
+	local ok, r = pcall(function() return Teams[a]:IsAtWar(d) end)
+	if ok then still = r end
+	if still then
 		pcall(function() Teams[a]:MakePeace(d, true, false) end)
+		ok, r = pcall(function() return Teams[a]:IsAtWar(d) end)
+		if ok then still = r end
 	end
-	return not Teams[a]:IsAtWar(d)
+	return not still
 end
 
 local function EndWarByExhaustion(a, d, turn)
 	local idx = FindWar(a, d)
 	if idx then table.remove(g_Wars, idx) end
 
-	-- Write the notice + cooldown BEFORE making peace: MakePeace raises WarStateChanged and the
-	-- UI looks for the notice when it handles that event.
-	g_Ended[#g_Ended + 1] = { a = a, d = d, turn = turn }
+	-- Write the notice + cooldown BEFORE making peace: MakePeace raises the war/peace events and the
+	-- UI looks for the notice when it handles them.
+	local notice = { a = a, d = d, turn = turn }
+	g_Ended[#g_Ended + 1] = notice
 	if CFG.REDECLARE_COOLDOWN > 0 then SetCooldown(a, d, turn + CFG.REDECLARE_COOLDOWN) end
 	Save()
 
-	if Teams[a]:IsAtWar(d) and not TryMakePeace(a, d) then
+	local stillAtWar = false
+	local okWar, atWar = pcall(function() return Teams[a]:IsAtWar(d) end)
+	if okWar then stillAtWar = atWar end
+
+	if stillAtWar and not TryMakePeace(a, d) then
 		-- peace refused: undo the notice and retry on the attacker's next turn
 		print("[WarExhaustion] MakePeace failed for teams " .. a .. " / " .. d .. " - will retry next turn")
-		table.remove(g_Ended)
+		for i = #g_Ended, 1, -1 do
+			if g_Ended[i] == notice then table.remove(g_Ended, i) break end
+		end
 		for i = #g_Cooldowns, 1, -1 do
 			local c = g_Cooldowns[i]
 			if c.a == a and c.d == d then table.remove(g_Cooldowns, i) end
@@ -309,7 +376,12 @@ local function Cleanup(turn)
 		local alive = MajorTeamSet()
 		for i = #g_Wars, 1, -1 do
 			local w = g_Wars[i]
-			if not (alive[w.a] and alive[w.d] and Teams[w.a]:IsAtWar(w.d)) then
+			local atWar = false
+			if Teams[w.a] and Teams[w.d] then
+				local ok, r = pcall(function() return Teams[w.a]:IsAtWar(w.d) end)
+				atWar = ok and r
+			end
+			if not (alive[w.a] and alive[w.d] and atWar) then
 				table.remove(g_Wars, i)
 				dirty = true
 			end
@@ -325,9 +397,72 @@ local function Cleanup(turn)
 end
 
 -------------------------------------------------
+-- War / peace tracking (shared by the synced and the fallback event paths)
+-------------------------------------------------
+-- Is `decl` just being dragged into a war that `tgt` started (defensive pact)?
+-- NOTE: relies on the original attacker's war already being tracked when the joiner's
+-- event arrives. Test this with a pact (DEBUG = true).
+local function IsPactJoiner(decl, tgt)
+	for i = 1, #g_Wars do
+		local w = g_Wars[i]
+		if w.a == tgt and w.d ~= decl then
+			local ok, pact = pcall(function() return Teams[decl]:IsDefensivePact(w.d) end)
+			if ok and pact then return true end
+		end
+	end
+	return false
+end
+
+-- any peace (treaty, our own MakePeace, conquest...) ends tracking of that pair
+local function UntrackPair(team1, team2)
+	local changed = false
+	for i = #g_Wars, 1, -1 do
+		local w = g_Wars[i]
+		if (w.a == team1 and w.d == team2) or (w.a == team2 and w.d == team1) then
+			table.remove(g_Wars, i)
+			changed = true
+		end
+	end
+	if changed then Save() end
+end
+
+-- `decl` team has declared war on `tgt` team
+local function RegisterDeclaration(decl, tgt)
+	if type(decl) ~= "number" or type(tgt) ~= "number" then return end
+	if decl == tgt then return end
+
+	local majors = MajorTeamSet()
+	if not (majors[decl] and majors[tgt]) then return end        -- city-states / barbarians / dead teams
+	if FindWar(decl, tgt) or FindWar(tgt, decl) then return end    -- already tracked, or a counter-declaration
+	if CFG.IGNORE_PACT_JOINERS and IsPactJoiner(decl, tgt) then return end
+
+	local turn = Game.GetGameTurn()
+	local x = ToTenths(CFG.START_VALUE)
+
+	-- re-declaring too soon after an exhaustion peace: start proportionally lower
+	if CFG.REDECLARE_COOLDOWN > 0 then
+		for i = 1, #g_Cooldowns do
+			local c = g_Cooldowns[i]
+			if c.a == decl and c.d == tgt and c.untilTurn > turn then
+				local elapsed = turn - (c.untilTurn - CFG.REDECLARE_COOLDOWN)
+				if elapsed < 0 then elapsed = 0 end
+				x = math.floor(x * elapsed / CFG.REDECLARE_COOLDOWN)
+				Dbg("re-declare " .. decl .. ">" .. tgt .. " only " .. elapsed .. " turn(s) after exhaustion peace: starts at " .. x)
+				break
+			end
+		end
+	end
+
+	g_Wars[#g_Wars + 1] = { a = decl, d = tgt, x = x, lt = turn }
+	Save()
+	Dbg("T" .. turn .. " war declared " .. decl .. ">" .. tgt .. " | " .. Summary())
+end
+
+-------------------------------------------------
 -- Events
 -------------------------------------------------
 local function OnPlayerDoTurn(iPlayer)
+	EnsureLoaded()
 	local turn = Game.GetGameTurn()
 	if g_CleanTurn ~= turn then
 		g_CleanTurn = turn
@@ -375,67 +510,48 @@ local function OnPlayerDoTurn(iPlayer)
 	end
 end
 
--- Is `decl` just being dragged into a war that `tgt` started (defensive pact)?
-local function IsPactJoiner(decl, tgt)
-	for i = 1, #g_Wars do
-		local w = g_Wars[i]
-		if w.a == tgt and w.d ~= decl then
-			local ok, pact = pcall(function() return Teams[decl]:IsDefensivePact(w.d) end)
-			if ok and pact then return true end
-		end
-	end
-	return false
+-- Synced path: GameEvents.DeclareWar(iPlayer, iAgainstTeam, bAggressor)
+-- May fire once per team or once per player of the team; RegisterDeclaration ignores duplicates.
+local function OnDeclareWarSynced(iPlayer, iAgainstTeam, bAggressor)
+	EnsureLoaded()
+	if IsFalse(bAggressor) then return end
+	local p = Players[iPlayer]
+	if p == nil or type(iAgainstTeam) ~= "number" then return end
+	RegisterDeclaration(p:GetTeam(), iAgainstTeam)
 end
 
+-- Synced path: GameEvents.MakePeace(iPlayer, iAgainstTeam, bPacifier)
+local function OnMakePeaceSynced(iPlayer, iAgainstTeam, bPacifier)
+	EnsureLoaded()
+	local p = Players[iPlayer]
+	if p == nil or type(iAgainstTeam) ~= "number" then return end
+	UntrackPair(p:GetTeam(), iAgainstTeam)
+end
+
+-- Fallback path (CFG.USE_SYNCED_EVENTS = false): vanilla Events.WarStateChanged(team1, team2, isAtWar)
 local function OnWarStateChanged(team1, team2, isAtWar)
+	if CFG.USE_SYNCED_EVENTS then return end   -- the synced events own the tracking
+	EnsureLoaded()
+	if type(team1) ~= "number" or type(team2) ~= "number" then return end
 	if team1 == team2 then return end
 
-	if not isAtWar then
-		-- any peace (treaty, our own MakePeace, conquest...) ends tracking of that pair
-		local changed = false
-		for i = #g_Wars, 1, -1 do
-			local w = g_Wars[i]
-			if (w.a == team1 and w.d == team2) or (w.a == team2 and w.d == team1) then
-				table.remove(g_Wars, i)
-				changed = true
-			end
-		end
-		if changed then Save() end
+	if IsFalse(isAtWar) then
+		UntrackPair(team1, team2)
 		return
 	end
 
-	local decl, tgt = team1, team2
-	if not CFG.FIRST_TEAM_IS_DECLARER then decl, tgt = team2, team1 end
-
-	local majors = MajorTeamSet()
-	if not (majors[decl] and majors[tgt]) then return end        -- city-states / barbarians / dead teams
-	if FindWar(decl, tgt) or FindWar(tgt, decl) then return end    -- already tracked, or a counter-declaration
-	if CFG.IGNORE_PACT_JOINERS and IsPactJoiner(decl, tgt) then return end
-
-	local turn = Game.GetGameTurn()
-	local x = ToTenths(CFG.START_VALUE)
-
-	-- re-declaring too soon after an exhaustion peace: start proportionally lower
-	if CFG.REDECLARE_COOLDOWN > 0 then
-		for i = 1, #g_Cooldowns do
-			local c = g_Cooldowns[i]
-			if c.a == decl and c.d == tgt and c.untilTurn > turn then
-				local elapsed = turn - (c.untilTurn - CFG.REDECLARE_COOLDOWN)
-				if elapsed < 0 then elapsed = 0 end
-				x = math.floor(x * elapsed / CFG.REDECLARE_COOLDOWN)
-				Dbg("re-declare " .. decl .. ">" .. tgt .. " only " .. elapsed .. " turn(s) after exhaustion peace: starts at " .. x)
-				break
-			end
-		end
+	if CFG.FIRST_TEAM_IS_DECLARER then
+		RegisterDeclaration(team1, team2)
+	else
+		RegisterDeclaration(team2, team1)
 	end
-
-	g_Wars[#g_Wars + 1] = { a = decl, d = tgt, x = x, lt = turn }
-	Save()
-	Dbg("T" .. turn .. " war declared " .. decl .. ">" .. tgt .. " | " .. Summary())
 end
 
--- Optional hard lock (only used if the DLL has the PlayerCanDeclareWar event)
+-- Hard lock on re-declaring too soon (VMC / CP: needs EVENTS_WAR_AND_PEACE).
+-- The second argument is a TEAM id; anything unexpected is allowed through.
 local function OnPlayerCanDeclareWar(iPlayer, iTargetTeam)
+	EnsureLoaded()
+	if type(iPlayer) ~= "number" or type(iTargetTeam) ~= "number" then return true end
 	if #g_Cooldowns == 0 then return true end
 	local p = Players[iPlayer]
 	if p == nil then return true end
@@ -448,18 +564,47 @@ local function OnPlayerCanDeclareWar(iPlayer, iTargetTeam)
 end
 
 -------------------------------------------------
--- Start-up
+-- Start-up (every registration is protected, so a missing event cannot abort the script)
 -------------------------------------------------
-Load()
-GameEvents.PlayerDoTurn.Add(Safe("PlayerDoTurn", OnPlayerDoTurn))
-Events.WarStateChanged.Add(Safe("WarStateChanged", OnWarStateChanged))
+EnsureLoaded()   -- if the DB is not ready yet, the first event retries
+
+local function Register(name, adder)
+	local ok, err = pcall(adder)
+	if not ok then
+		print("[WarExhaustion] could not register " .. name .. ": " .. tostring(err))
+	end
+	return ok
+end
+
+Register("GameEvents.PlayerDoTurn", function()
+	GameEvents.PlayerDoTurn.Add(Safe("PlayerDoTurn", OnPlayerDoTurn))
+end)
+
+if CFG.USE_SYNCED_EVENTS then
+	local okD = Register("GameEvents.DeclareWar", function()
+		GameEvents.DeclareWar.Add(Safe("DeclareWar", OnDeclareWarSynced))
+	end)
+	local okP = Register("GameEvents.MakePeace", function()
+		GameEvents.MakePeace.Add(Safe("MakePeace", OnMakePeaceSynced))
+	end)
+	if not (okD and okP) then
+		print("[WarExhaustion] WARNING: synced war/peace events unavailable - wars will NOT be tracked. "
+			.. "Check the DLL and EVENTS_WAR_AND_PEACE, or set USE_SYNCED_EVENTS = false.")
+	end
+end
+
+-- Always registered; it does nothing while USE_SYNCED_EVENTS is true (so flipping the flag is enough)
+Register("Events.WarStateChanged", function()
+	Events.WarStateChanged.Add(Safe("WarStateChanged", OnWarStateChanged))
+end)
 
 if CFG.REDECLARE_COOLDOWN > 0 then
-	local ok = pcall(function()
+	local safeCanDeclare = Safe("PlayerCanDeclareWar", OnPlayerCanDeclareWar)
+	local ok = Register("GameEvents.PlayerCanDeclareWar", function()
 		GameEvents.PlayerCanDeclareWar.Add(function(iPlayer, iTargetTeam)
-			local ok2, r = pcall(OnPlayerCanDeclareWar, iPlayer, iTargetTeam)
-			if ok2 then return r end
-			return true
+			local r = safeCanDeclare(iPlayer, iTargetTeam)
+			if r == nil then return true end   -- on error, never block a declaration
+			return r
 		end)
 	end)
 	if not ok then

@@ -3,24 +3,27 @@
 --
 -- MP RULES THIS FILE FOLLOWS (keep following them in callers):
 --   * No Game.GetActivePlayer(), math.random, os.clock/os.time, or UI-only state in gameplay logic.
---   * Iterate players with an explicit numeric loop (fixed order on every client).
+--   * Iterate players with an explicit numeric loop, and game-state changes with ipairs over
+--     arrays (never pairs(), whose order is not guaranteed).
 --   * Cache only DB-derived data (identical on all clients). Never cache game state
 --     (humans, wars, happiness...) across calls: players can drop / be replaced by AI mid-game.
+--   * Functions that CHANGE game state (SetCityLevelbyDistance, RemoveConflictFeatures) must be
+--     called from code that runs on every client (e.g. GameEvents.*), never from a UI callback
+--     that runs on one machine only.
 
-local DEBUG = false -- set true only for local testing; print() is slow (file I/O) and the
-                    -- string concatenation in its arguments is evaluated even if you ignore it.
+local DEBUG = false -- set true only for local testing
 
 local MAX_MAJOR = GameDefines.MAX_MAJOR_CIVS
 
 ------------------------------------------------------------------------------
 -- Cached DB ids (looked up once at load instead of on every call)
 ------------------------------------------------------------------------------
-local RES_CONSUMER        = GameInfoTypes["RESOURCE_CONSUMER"]
-local RES_ELECTRICITY     = GameInfoTypes["RESOURCE_ELECTRICITY"]
-local ERA_MODERN          = GameInfoTypes["ERA_MODERN"]
+local RES_CONSUMER        = GameInfoTypes["RESOURCE_CONSUMER"]    -- immigration only (disabled)
+local RES_ELECTRICITY     = GameInfoTypes["RESOURCE_ELECTRICITY"] -- immigration only (disabled)
+local ERA_MODERN          = GameInfoTypes["ERA_MODERN"]           -- immigration only (disabled)
 
-local POLICY_IRON_CURTAIN = GameInfoTypes["POLICY_IRON_CURTAIN"]
-local POLICY_TREATY_ORG   = GameInfoTypes["POLICY_TREATY_ORGANIZATION"]
+local POLICY_IRON_CURTAIN = GameInfoTypes["POLICY_IRON_CURTAIN"]       -- immigration only (disabled)
+local POLICY_TREATY_ORG   = GameInfoTypes["POLICY_TREATY_ORGANIZATION"] -- immigration only (disabled)
 local POLICY_DICTATORSHIP = GameInfoTypes["POLICY_DICTATORSHIP_PROLETARIAT"]
 local POLICY_REPRESENTATION = GameInfoTypes["POLICY_REPRESENTATION"]
 local POLICY_POLICE_STATE = GameInfoTypes["POLICY_POLICE_STATE"]
@@ -30,19 +33,30 @@ local CIV_ENGLAND   = GameInfoTypes["CIVILIZATION_ENGLAND"]
 local CIV_VENICE    = GameInfoTypes["CIVILIZATION_VENICE"]
 local CIV_PERSIA    = GameInfoTypes["CIVILIZATION_PERSIA"]
 
+local PROCESS_WEALTH = GameInfoTypes["PROCESS_WEALTH"]
+
 local FEATURE_FOREST = FeatureTypes.FEATURE_FOREST
 local FEATURE_MARSH  = FeatureTypes.FEATURE_MARSH
 local FEATURE_JUNGLE = FeatureTypes.FEATURE_JUNGLE
 
-local RES_NUTMEG, RES_CLOVES, RES_PEPPER =
-	GameInfoTypes.RESOURCE_NUTMEG, GameInfoTypes.RESOURCE_CLOVES, GameInfoTypes.RESOURCE_PEPPER
+local SPICE_RESOURCES = {}
+for _, name in ipairs({ "RESOURCE_NUTMEG", "RESOURCE_CLOVES", "RESOURCE_PEPPER" }) do
+	local id = GameInfoTypes[name]
+	if id ~= nil then SPICE_RESOURCES[id] = true end
+end
+
+local function DebugPrint(a, b)
+	if DEBUG then print(a, b) end -- no concatenation, so nearly free when off
+end
 
 ------------------------------------------------------------------------------
 -- Players
 ------------------------------------------------------------------------------
 
 -- DEPRECATE [COMBAT]
+-- Despite the names, both arguments are player OBJECTS, not ids.
 function PlayersAtWar(iPlayer, ePlayer)
+	if iPlayer == nil or ePlayer == nil then return false end
 	return Teams[iPlayer:GetTeam()]:IsAtWar(ePlayer:GetTeam())
 end
 
@@ -50,6 +64,7 @@ end
 -- BEHAVIOUR CHANGE: the old version only looked at the FIRST human found and returned
 -- immediately. In MP that made the result depend on slot order. Now true if at war with ANY human.
 function PlayerAtWarWithHuman(player)
+	if player == nil then return false end
 	local team = Teams[player:GetTeam()]
 	for i = 0, MAX_MAJOR - 1 do
 		local human = Players[i]
@@ -62,7 +77,7 @@ end
 
 function AICanBeBoss(player)
 	-- cheapest checks first, and world totals only if we actually need them
-	if player:IsHuman() or player:IsBarbarian() or player:IsMinorCiv() then
+	if player == nil or player:IsHuman() or player:IsBarbarian() or player:IsMinorCiv() then
 		return false -- (old code returned nil for minors)
 	end
 
@@ -74,10 +89,7 @@ function AICanBeBoss(player)
 	if tourism <= 1 then return false end
 
 	if cities >= 16 or tourism > 600 then return true end
-	if cities >= Game.GetNumCities() / 10 or pop >= Game.GetTotalPopulation() / 10 then
-		return true
-	end
-	return false
+	return cities >= Game.GetNumCities() / 10 or pop >= Game.GetTotalPopulation() / 10
 end
 
 ------------------------------------------------------------------------------
@@ -87,6 +99,7 @@ end
 -- DEPRECATE [COMBAT]
 -- BEHAVIOUR CHANGE: true if ANY human's team can see the plot (old code: first human only).
 function PlotIsVisibleToHuman(plot)
+	if plot == nil then return false end
 	for i = 0, MAX_MAJOR - 1 do
 		local human = Players[i]
 		if human ~= nil and human:IsHuman() and human:IsAlive() and plot:IsVisible(human:GetTeam()) then
@@ -98,6 +111,7 @@ end
 
 -- DEPRECATE [NO USE DETECTED]
 function isFriendlyCity(pUnit, pCity)
+	if pUnit == nil or pCity == nil then return false end
 	return pCity:GetTeam() == pUnit:GetTeam()
 		and not pCity:IsResistance()
 		and not pCity:IsRazing()
@@ -109,8 +123,13 @@ end
 ------------------------------------------------------------------------------
 local civUnitCache = {} -- [civType][unitClass] = unitType or false
 
+-- Returns nil if the civ cannot have this unit class (override row with no UnitType).
 function GetCivSpecificUnit(player, sUnitClass)
+	if player == nil or sUnitClass == nil then return nil end
 	local civID = player:GetCivilizationType()
+	local civ = GameInfo.Civilizations[civID]
+	if civ == nil then return nil end
+
 	local byClass = civUnitCache[civID]
 	if byClass == nil then
 		byClass = {}
@@ -122,13 +141,14 @@ function GetCivSpecificUnit(player, sUnitClass)
 		return cached or nil
 	end
 
-	local sCivType = GameInfo.Civilizations[civID].Type
-	local sUnitType = nil
-	for row in GameInfo.Civilization_UnitClassOverrides{ CivilizationType = sCivType, UnitClassType = sUnitClass } do
-		sUnitType = row.UnitType
-		break
+	local found, sUnitType = false, nil
+	-- let the query run to completion instead of breaking out of the DB iterator
+	for row in GameInfo.Civilization_UnitClassOverrides{ CivilizationType = civ.Type, UnitClassType = sUnitClass } do
+		if not found then
+			found, sUnitType = true, row.UnitType
+		end
 	end
-	if sUnitType == nil then
+	if not found then
 		local class = GameInfo.UnitClasses[sUnitClass]
 		sUnitType = class and class.DefaultUnit or nil
 	end
@@ -138,14 +158,19 @@ function GetCivSpecificUnit(player, sUnitClass)
 end
 
 function GetUpgradeUnit(player, sUnitType)
+	if player == nil or sUnitType == nil then return nil end
 	local info = GameInfo.Units[sUnitType]
 	if info == nil or info.GoodyHutUpgradeUnitClass == nil then return nil end
 
 	local sUpgrade = GetCivSpecificUnit(player, info.GoodyHutUpgradeUnitClass)
 	if sUpgrade == nil then return nil end
+	local upgrade = GameInfo.Units[sUpgrade]
+	if upgrade == nil then return nil end
 
-	local prereq = GameInfo.Units[sUpgrade].PrereqTech
-	if prereq == nil or Teams[player:GetTeam()]:IsHasTech(GameInfoTypes[prereq]) then
+	local prereq = upgrade.PrereqTech
+	if prereq == nil then return sUpgrade end
+	local techID = GameInfoTypes[prereq]
+	if techID ~= nil and Teams[player:GetTeam()]:IsHasTech(techID) then
 		return sUpgrade
 	end
 	return nil
@@ -212,330 +237,139 @@ function CheckMoveOutCounter(MoveOutPlayerID, MoveInPlayerID)
 	return result
 end
 ]]--
+
 ------------------------------------------------------------------------------
 -- City level by distance from capital
 ------------------------------------------------------------------------------
-------------Set City Level by Distance (used in city founding or else)
 
-function SetCityLevelbyDistance (player,city)
+-- Every building this function clears. An ARRAY, so the apply order is fixed on all clients.
+local GOVERNMENT_BUILDINGS = {
+	"BUILDING_PUPPET_GOVERNEMENT", "BUILDING_PUPPET_GOVERNEMENT_FULL",
+	"BUILDING_CITY_HALL_LV1", "BUILDING_CITY_HALL_LV2", "BUILDING_CITY_HALL_LV3",
+	"BUILDING_CITY_HALL_LV4", "BUILDING_CITY_HALL_LV5",
+	"BUILDING_CONSTABLE", "BUILDING_ROMAN_SENATE", "BUILDING_SHERIFF_OFFICE",
+	"BUILDING_POLICE_STATION", "BUILDING_PROCURATORATE",
+	"BUILDING_POLICE_STATE_LV2", "BUILDING_POLICE_STATE_LV3",
+	"BUILDING_POLICE_STATE_LV4", "BUILDING_POLICE_STATE_LV5",
+}
 
-	
-	local WorldSizeLength = Map.GetGridSize()
-	local policyID = GameInfo.Policies["POLICY_DICTATORSHIP_PROLETARIAT"].ID
-		
-	local DistanceLV1 = 7
-	print ("DistanceLV1:"..DistanceLV1)
-	
-	local DistanceLV2 = WorldSizeLength / 8	
-	if DistanceLV2 > 18 then
-		DistanceLV2 = 18
-	elseif DistanceLV2 < 14 then
-	   DistanceLV2 = 14
+-- Buildings left untouched (kept if already built) in an annexed city of each level
+local KEEP_BY_LEVEL = {
+	[1] = {},
+	[2] = { BUILDING_CONSTABLE = true, BUILDING_ROMAN_SENATE = true },
+	[3] = { BUILDING_SHERIFF_OFFICE = true },
+	[4] = { BUILDING_POLICE_STATION = true },
+	[5] = { BUILDING_PROCURATORATE = true },
+}
+
+local NONE = {}
+
+local function SetBuilding(city, sBuilding, count)
+	local id = GameInfoTypes[sBuilding] -- already a cached table lookup
+	if id ~= nil then
+		city:SetNumRealBuilding(id, count)
 	end
-	print ("DistanceLV2:"..DistanceLV2)
-	
-	
-	local DistanceLV3 = WorldSizeLength / 5 	
-	if DistanceLV3 > 30 then
-	   DistanceLV3 = 30
-	elseif DistanceLV3 < 26 then
-	   DistanceLV3 = 26
+end
+
+-- Sets every government building to 1 (if in `grant`) or 0, skipping those in `keep`.
+-- Each building is written once, so nothing is removed and then re-added.
+local function ApplyGovernment(city, grant, keep)
+	for _, sBuilding in ipairs(GOVERNMENT_BUILDINGS) do
+		if grant[sBuilding] then
+			SetBuilding(city, sBuilding, 1)
+		elseif not keep[sBuilding] then
+			SetBuilding(city, sBuilding, 0)
+		end
 	end
-	print ("DistanceLV3:"..DistanceLV3)	 
-	       
-	local DistanceLV4 = WorldSizeLength / 3 	
-	if DistanceLV4 > 44 then
-	   DistanceLV4 = 44
-	elseif DistanceLV4 < 36 then
-	   DistanceLV4 = 36
+end
+
+local function HasPolicySafe(player, policyID)
+	return policyID ~= nil and player:HasPolicy(policyID)
+end
+
+local function Clamp(value, low, high)
+	if value < low then return low end
+	if value > high then return high end
+	return value
+end
+
+local function GetCityLevel(player, distance)
+	local width = Map.GetGridSize() -- first return value is the map width
+	local lv1 = 7
+	local lv2 = Clamp(width / 8, 14, 18)
+	local lv3 = Clamp(width / 5, 26, 30)
+	local lv4 = Clamp(width / 3, 36, 44)
+
+	local civ = player:GetCivilizationType()
+	if civ == CIV_POLYNESIA then
+		lv3, lv4 = 999, 999 -- no level 4-5 cities
+	elseif civ == CIV_ENGLAND or HasPolicySafe(player, POLICY_DICTATORSHIP) then
+		lv1, lv2, lv3, lv4 = lv2, lv3, lv4, 999 -- thresholds shifted up one step
 	end
-	print ("DistanceLV4:"..DistanceLV4)
 
-
-	if player:GetCivilizationType() == GameInfoTypes["CIVILIZATION_POLYNESIA"] then	
-		print ("No Lv 4-5 cities!")
-		DistanceLV3 = 999
-		DistanceLV4 = 999
-	elseif player:GetCivilizationType() == GameInfoTypes["CIVILIZATION_ENGLAND"] then
-		print ("Lv1 up for all cities!")
-		DistanceLV1 = DistanceLV2
-		DistanceLV2 = DistanceLV3
-		DistanceLV3 = DistanceLV4
-		DistanceLV4 = 999
-	elseif player:HasPolicy(policyID) then
-		print ("Lv1 up for all cities! - Policy Effect!")
-		DistanceLV1 = DistanceLV2
-		DistanceLV2 = DistanceLV3
-		DistanceLV3 = DistanceLV4
-		DistanceLV4 = 999
+	if distance <= lv1 then return 1
+	elseif distance <= lv2 then return 2
+	elseif distance <= lv3 then return 3
+	elseif distance <= lv4 then return 4
 	end
-	
+	return 5
+end
 
-	
-	
-	if player:GetNumCities() > 0 then
-		local pCity = player:GetCapitalCity()    
-		local CapitalPlot = pCity:Plot() 
-		local CapX = CapitalPlot:GetX()
-		local CapY = CapitalPlot:GetY()
-		
-		local policyID = GameInfo.Policies["POLICY_REPRESENTATION"].ID
-		local policyBonusID = GameInfo.Policies["POLICY_POLICE_STATE"].ID
-		
-		
-		if city:IsCapital() then
-			print ("Capital City!")
-			city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV1"],0)
-			city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV2"],0)
-			city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV3"],0)
-			city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV4"],0)
-			city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV5"],0)
-			city:SetNumRealBuilding(GameInfoTypes["BUILDING_PUPPET_GOVERNEMENT"],0)	
-			city:SetNumRealBuilding(GameInfoTypes["BUILDING_PUPPET_GOVERNEMENT_FULL"],0)
-			city:SetNumRealBuilding(GameInfoTypes["BUILDING_CONSTABLE"],0)
-			city:SetNumRealBuilding(GameInfoTypes["BUILDING_ROMAN_SENATE"],0)
-			city:SetNumRealBuilding(GameInfoTypes["BUILDING_SHERIFF_OFFICE"],0)
-			city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATION"],0) 
-			city:SetNumRealBuilding(GameInfoTypes["BUILDING_PROCURATORATE"],0) 	
-			
-			city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV2"],0) 
-			city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV3"],0) 
-			city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV4"],0) 
-			city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV5"],0) 
+function SetCityLevelbyDistance(player, city)
+	if player == nil or city == nil then return end
+	if city:GetOwner() ~= player:GetID() then return end
+	local capital = player:GetCapitalCity()
+	if capital == nil then return end
 
-	
-		
-		elseif city:IsPuppet() then
-		
-			if player:GetCivilizationType() == GameInfoTypes["CIVILIZATION_VENICE"] then
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_PUPPET_GOVERNEMENT_FULL"],1)	--puppet city has a local government with no Penalties (Venice)
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_PUPPET_GOVERNEMENT"],0)
---					city:SetFocusType(3)
-				print("Special Puppet City with no Penalties!")
-			else
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_PUPPET_GOVERNEMENT"],1)	--puppet city has a local government
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_PUPPET_GOVERNEMENT_FULL"],0)
-			end
-			
-			city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV1"],0)
-			city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV2"],0)
-			city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV3"],0)
-			city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV4"],0)
-			city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV5"],0)
-			city:SetNumRealBuilding(GameInfoTypes["BUILDING_CONSTABLE"],0)
-			city:SetNumRealBuilding(GameInfoTypes["BUILDING_ROMAN_SENATE"],0)
-			city:SetNumRealBuilding(GameInfoTypes["BUILDING_SHERIFF_OFFICE"],0)
-			city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATION"],0) 
-			city:SetNumRealBuilding(GameInfoTypes["BUILDING_PROCURATORATE"],0) 	
-			
-			city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV2"],0) 
-			city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV3"],0) 
-			city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV4"],0) 
-			city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV5"],0) 
-		
-			if not city:IsResistance() then
-				if city:GetOrderQueueLength() <= 0 or city:GetProduction()== 0 then
-					city:PushOrder (OrderTypes.ORDER_MAINTAIN, 0, -1, 0, false, false)
-					print("Puppet City doing nothing! Let it produce Gold!")
-				end
-			end
-			
-			print("Puppet City!")
-			
-		else
-			print("Annexed City, City Hall is built!")			
-			local plot = city:Plot() 
-			local Distance = Map.PlotDistance (plot:GetX(),plot:GetY(),CapX,CapY)
-			
-			print ("City's Distance from Capital:"..Distance)
-			
-			if player:HasPolicy(policyID) then
-			    city:SetNumRealBuilding(GameInfoTypes["BUILDING_REPRESENTATION_CULTURE"],1)	
-			    	print ("Player has the Representation policy!")
-			else
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_REPRESENTATION_CULTURE"],0)	  
-			end
-	
-			
-			
-			if Distance <= DistanceLV1 and Distance > 1 then
-		
-				    city:SetNumRealBuilding(GameInfoTypes["BUILDING_PUPPET_GOVERNEMENT"],0)
-				    city:SetNumRealBuilding(GameInfoTypes["BUILDING_PUPPET_GOVERNEMENT_FULL"],0)
-				    city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV1"],1)
-				    city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV2"],0)
-				    city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV3"],0)
-					city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV4"],0)
-					city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV5"],0)
-					city:SetNumRealBuilding(GameInfoTypes["BUILDING_CONSTABLE"],0)
-					city:SetNumRealBuilding(GameInfoTypes["BUILDING_ROMAN_SENATE"],0)
-					city:SetNumRealBuilding(GameInfoTypes["BUILDING_SHERIFF_OFFICE"],0)
-					city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATION"],0) 
-					city:SetNumRealBuilding(GameInfoTypes["BUILDING_PROCURATORATE"],0) 
-					
-					city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV2"],0) 
-					city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV3"],0) 
-					city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV4"],0) 
-					city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV5"],0) 
-					
-					if player:GetCivilizationType() == GameInfoTypes["CIVILIZATION_PERSIA"] then
-				   		city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV1"],0)
-				   		city:SetNumRealBuilding(GameInfoTypes["BUILDING_SATRAPS_COURT"],1)					
-						print ("Persia! Achaemenid Legacy!")
-					end	
-					print("City lv1")
-					
-					
-			
-			elseif Distance > DistanceLV1 and Distance <= DistanceLV2  then	
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_PUPPET_GOVERNEMENT"],0)
-			    city:SetNumRealBuilding(GameInfoTypes["BUILDING_PUPPET_GOVERNEMENT_FULL"],0)
-			    city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV1"],0)
-			    city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV2"],1)
-			    city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV3"],0)
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV4"],0)
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV5"],0)					
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_SHERIFF_OFFICE"],0)
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATION"],0) 
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_PROCURATORATE"],0) 
-				
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV2"],0) 
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV3"],0) 
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV4"],0) 
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV5"],0) 
-				
-				if player:HasPolicy(policyBonusID) then
-					city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV2"],1) 
-					print ("Police State!")
-				end
-				
-				print("City lv2")
-				
-				
-				
-			elseif Distance > DistanceLV2 and Distance <= DistanceLV3 then	
+	if city:IsCapital() then
+		ApplyGovernment(city, NONE, NONE)
+		SetBuilding(city, "BUILDING_REPRESENTATION_CULTURE", 0)
 
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_PUPPET_GOVERNEMENT"],0)
-			    city:SetNumRealBuilding(GameInfoTypes["BUILDING_PUPPET_GOVERNEMENT_FULL"],0)
-			    city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV1"],0)
-			    city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV2"],0)
-			    city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV3"],1)
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV4"],0)
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV5"],0)					
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_CONSTABLE"],0)
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_ROMAN_SENATE"],0)
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATION"],0) 
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_PROCURATORATE"],0) 
-				
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV2"],0) 
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV3"],0) 
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV4"],0) 
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV5"],0) 
-				
-				if player:HasPolicy(policyBonusID) then
-					city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV3"],1) 
-					print ("Police State!")
-				end
-				
-				print("City lv3")
-				
-				
-				
-			elseif Distance > DistanceLV3 and Distance <= DistanceLV4 then	
-				
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_PUPPET_GOVERNEMENT"],0)
-			    city:SetNumRealBuilding(GameInfoTypes["BUILDING_PUPPET_GOVERNEMENT_FULL"],0)
-			    city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV1"],0)
-			    city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV2"],0)
-			    city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV3"],0)
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV4"],1)
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV5"],0)					
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_CONSTABLE"],0)
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_ROMAN_SENATE"],0)
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_SHERIFF_OFFICE"],0) 
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_PROCURATORATE"],0) 
-				
-				
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV2"],0) 
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV3"],0) 
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV4"],0) 
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV5"],0) 
-				
-				if player:HasPolicy(policyBonusID) then
-					city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV4"],1) 
-					print ("Police State!")
-				end
-				print("City lv4")	
-				
-				
-				
-			elseif Distance > DistanceLV4 then	
-			
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_PUPPET_GOVERNEMENT"],0)
-			    city:SetNumRealBuilding(GameInfoTypes["BUILDING_PUPPET_GOVERNEMENT_FULL"],0)
-			    city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV1"],0)
-			    city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV2"],0)
-			    city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV3"],0)
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV4"],0)
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV5"],1)					
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_CONSTABLE"],0)
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_ROMAN_SENATE"],0)
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_SHERIFF_OFFICE"],0) 
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATION"],0) 
-				
-				
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV2"],0) 
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV3"],0) 
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV4"],0) 
-				city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV5"],0) 
-				
-				if player:HasPolicy(policyBonusID) then
-					city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV5"],1) 
-					print ("Police State!")
-				end
-				print("City lv5")	
-					
-			end
-			
-			
-			if plot:GetResourceType() == GameInfoTypes.RESOURCE_NUTMEG or plot:GetResourceType() == GameInfoTypes.RESOURCE_CLOVES or plot:GetResourceType() == GameInfoTypes.RESOURCE_PEPPER then
-   				 	if player == Players[city:GetOriginalOwner()]  then
+	elseif city:IsPuppet() then
+		-- Venice puppets get a government with no penalties
+		local government = "BUILDING_PUPPET_GOVERNEMENT"
+		if player:GetCivilizationType() == CIV_VENICE then
+			government = "BUILDING_PUPPET_GOVERNEMENT_FULL"
+		end
+		ApplyGovernment(city, { [government] = true }, NONE)
+		SetBuilding(city, "BUILDING_REPRESENTATION_CULTURE", 0)
 
-			    	print ("Indonesian first 3 cities free from corruption!")
-			    	
-			    	city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV1"],0)
-					city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV2"],0)
-					city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV3"],0)
-					city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV4"],0)
-					city:SetNumRealBuilding(GameInfoTypes["BUILDING_CITY_HALL_LV5"],0)
-					city:SetNumRealBuilding(GameInfoTypes["BUILDING_PUPPET_GOVERNEMENT"],0)	
-					city:SetNumRealBuilding(GameInfoTypes["BUILDING_PUPPET_GOVERNEMENT_FULL"],0)
-					city:SetNumRealBuilding(GameInfoTypes["BUILDING_CONSTABLE"],0)
-					city:SetNumRealBuilding(GameInfoTypes["BUILDING_ROMAN_SENATE"],0)
-					city:SetNumRealBuilding(GameInfoTypes["BUILDING_SHERIFF_OFFICE"],0)
-					city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATION"],0) 
-					city:SetNumRealBuilding(GameInfoTypes["BUILDING_PROCURATORATE"],0) 	
-					
-					city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV2"],0) 
-					city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV3"],0) 
-					city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV4"],0) 
-					city:SetNumRealBuilding(GameInfoTypes["BUILDING_POLICE_STATE_LV5"],0)
-				end
-			end
-				
-				
-				
-		
-			
+		-- Idle puppets produce gold. Only push onto an EMPTY queue.
+		if PROCESS_WEALTH ~= nil and not city:IsResistance() and city:GetOrderQueueLength() <= 0 then
+			city:PushOrder(OrderTypes.ORDER_MAINTAIN, PROCESS_WEALTH, -1, 0, false, false)
 		end
 
+	else -- annexed / founded city
+		local distance = Map.PlotDistance(city:GetX(), city:GetY(), capital:GetX(), capital:GetY())
+		local level = GetCityLevel(player, distance)
+		DebugPrint("City distance / level:", distance .. " / " .. level)
+
+		SetBuilding(city, "BUILDING_REPRESENTATION_CULTURE",
+			HasPolicySafe(player, POLICY_REPRESENTATION) and 1 or 0)
+
+		local plot = city:Plot()
+		if SPICE_RESOURCES[plot:GetResourceType()] and city:GetOriginalOwner() == player:GetID() then
+			-- Indonesian spice cities are free from corruption
+			ApplyGovernment(city, NONE, NONE)
+			-- as before, a level 1 Persian city still gets its court
+			if level == 1 and player:GetCivilizationType() == CIV_PERSIA then
+				SetBuilding(city, "BUILDING_SATRAPS_COURT", 1)
+			end
+			return
+		end
+
+		local grant = {}
+		if level == 1 and player:GetCivilizationType() == CIV_PERSIA then
+			SetBuilding(city, "BUILDING_SATRAPS_COURT", 1) -- replaces City Hall Lv1
+		else
+			grant["BUILDING_CITY_HALL_LV" .. level] = true
+		end
+		if level >= 2 and HasPolicySafe(player, POLICY_POLICE_STATE) then
+			grant["BUILDING_POLICE_STATE_LV" .. level] = true
+		end
+		ApplyGovernment(city, grant, KEEP_BY_LEVEL[level])
 	end
-
-
-	
-	
-	
-end-------------Function End
+end
 
 ------------------------------------------------------------------------------
 -- Misc

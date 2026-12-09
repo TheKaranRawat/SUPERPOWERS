@@ -3,8 +3,11 @@
 
   <Box Style="BGBlock_ClearTopBar" ID="BGBlock" />
 
+  <!-- Invisible full-screen click catcher behind the popup: receives right-clicks (size set in Lua) -->
+  <Button ID="RClickCatcher" Anchor="C,C" Size="2560,1440" ConsumeMouse="1" />
+
   <!-- Height of Popup is recalculated in Lua from MainStack -->
-  <Grid ID="Popup" Size="500,560" Anchor="C,C" Offset="0,60" Padding="0,0" Style="Grid9DetailFive140" ConsumeMouse="1">
+  <Grid ID="Popup" Size="500,560" Anchor="C,C" Offset="0,60" Padding="0,0" Style="Grid9DetailFive140" ConsumeMouse="0">
 
     <Image ID="TitleIcon" Anchor="C,T" AnchorSide="I.O" Offset="0,-36" Texture="Assets/UI/Art/Controls/CityStatePopupTop100.dds" Size="300.200" Hidden="0"/>
 
@@ -93,7 +96,7 @@
 
       <!-- Resources (hidden by Lua when there is nothing to show) -->
       <Stack ID="ResourcesGroup" Anchor="C,T" StackGrowth="Bottom" Padding="2">
-        <Label ID="ResourcesLabel" Anchor="C,T" Font="TwCenMT16" FontStyle="Shadow" ColorSet="Beige_Black_Alpha" String="TXT_KEY_POP_CSTATE_RESOURCES"/>
+        <Label ID="ResourcesLabel" Anchor="C,T" Font="TwCenMT16" FontStyle="Shadow" ColorSet="Beige_Black_Alpha" String="TXT_KEY_POP_CSTATE_RESOURCES" Hidden="1" />
         <Label ID="ResourcesInfo" String="" WrapWidth="440" Anchor="C,T" Font="TwCenMT16" FontStyle="Shadow" ColorSet="Beige_Black_Alpha" />
       </Stack>
 
@@ -179,18 +182,35 @@
         </Button>
       </Stack>
 
+      <!-- ANNEX (Austria: Diplomatic Marriage). Hidden/shown by Lua. -->
+      <Stack ID="AnnexStack" Anchor="C,T" StackGrowth="Right" Padding="4" Hidden="1">
+        <Button ID="AnnexButton" Size="300,40">
+          <Box Anchor="C,C" Size="300,40" Color="0,0,0,110" />
+          <Label ID="AnnexLabel" Anchor="C,C" Font="TwCenMT16" FontStyle="Shadow" ColorSet="Beige_Black_Alpha" WrapWidth="288" LeadingOffset="-6" String="TXT_KEY_POPUP_MINOR_BUYOUT" />
+          <ShowOnMouseOver>
+            <AlphaAnim Anchor="C,C" Size="300,40" Pause="0" Cycle="Bounce" Speed="1" AlphaStart="2" AlphaEnd="1">
+              <Grid Size="300,40" Padding="0,0" Style="Grid9FrameTurnsHL" />
+            </AlphaAnim>
+          </ShowOnMouseOver>
+        </Button>
+      </Stack>
+
       <!-- CLOSE -->
-      <GridButton Anchor="C,T" Style="SmallButton" Size="150,32" StateOffsetIncrement="0,0" ID="CloseButton" >
+      <GridButton Anchor="C,T" Style="SmallButton" Size="150,32" StateOffsetIncrement="0,0" ID="CloseButton" Hidden="1" >
         <Label Anchor="C,C" String="TXT_KEY_CLOSE" Font="TwCenMT18" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" />
       </GridButton>
 
     </Stack>
+
+    <!-- Help button (top right corner of the popup) -->
+    <Button ID="HelpButton" Anchor="R,T" Offset="20,9" Size="32,32" Texture="HelpButton_32.dds" StateOffsetIncrement="0,0" ToolTip="TXT_KEY_CS_HELP" />
 
   </Grid>
 
   <!-- War Confirmation Popup -->
 
   <Box Style="BGBlock" ID="WarConfirm" Hidden="1" ConsumeMouseOver="1">
+    <Button ID="WarConfirmCatcher" Anchor="C,C" Size="2560,1440" ConsumeMouse="1" />
     <Grid Size="500,410" Anchor="C,C" Offset="0,0" Padding="0,20" Style="Grid9DetailFive140" Hidden="0" >
 
       <Box Style="MenuLeftSideTreatment"/>

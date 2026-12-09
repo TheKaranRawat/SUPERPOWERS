@@ -108,7 +108,7 @@
 			<Help>TXT_KEY_LEAGUE_PROJECT_FW_GENOME_PROJECT_SPLASH</Help>
 			<ProjectSplashImage>GenomeProject_Splash.dds</ProjectSplashImage>
 			<Process>PROCESS_FW_GENOME_PROJECT</Process>
-			<CostPerPlayer>3850</CostPerPlayer>
+			<CostPerPlayer>5000</CostPerPlayer>
 			<RewardTier1>LEAGUE_PROJECT_REWARD_FW_GENOME_PROJECT_1</RewardTier1>
 			<RewardTier2>LEAGUE_PROJECT_REWARD_FW_GENOME_PROJECT_2</RewardTier2>
 			<RewardTier3>LEAGUE_PROJECT_REWARD_FW_GENOME_PROJECT_3</RewardTier3>
@@ -130,15 +130,15 @@
 		</Row>
 
 		<Update>
-			<Set CostPerPlayer="3000"/>
+			<Set CostPerPlayer="6000"/>
 			<Where Type="LEAGUE_PROJECT_INTERNATIONAL_SPACE_STATION"/>
 		</Update>
 		<Update>
-			<Set CostPerPlayer="1200" />
+			<Set CostPerPlayer="4000" />
 			<Where Type="LEAGUE_PROJECT_WORLD_FAIR"/>
 		</Update>
 		<Update>
-			<Set CostPerPlayer="1800"/>
+			<Set CostPerPlayer="5000"/>
 			<Where Type="LEAGUE_PROJECT_WORLD_GAMES"/>
 		</Update>
 
@@ -148,7 +148,7 @@
 			<Help>TXT_KEY_LEAGUE_PROJECT_CURE_FOR_CANCER_SPLASH</Help>
 			<ProjectSplashImage>CureForCancerProject_939x614.dds</ProjectSplashImage>			
 			<Process>PROCESS_CURE_FOR_CANCER</Process>
-			<CostPerPlayer>3250</CostPerPlayer>
+			<CostPerPlayer>4000</CostPerPlayer>
 			<RewardTier1>LEAGUE_PROJECT_REWARD_CFC_1</RewardTier1>
 			<RewardTier2>LEAGUE_PROJECT_REWARD_CFC_2</RewardTier2>
 			<RewardTier3>LEAGUE_PROJECT_REWARD_CFC_3</RewardTier3>
@@ -364,7 +364,7 @@
 			<Help>TXT_KEY_LEAGUE_PROJECT_WORLD_TRADE_ORGANIZATION_SPLASH</Help>
 			<ProjectSplashImage>International_WorldsFair_939x614.dds</ProjectSplashImage>
 			<Process>PROCESS_WORLD_TRADE_ORGANIZATION</Process>
-			<CostPerPlayer>700</CostPerPlayer>
+			<CostPerPlayer>2000</CostPerPlayer>
 			<RewardTier1>LEAGUE_PROJECT_REWARD_WORLD_TRADE_ORGANIZATION_1</RewardTier1>
 			<RewardTier2>LEAGUE_PROJECT_REWARD_WORLD_TRADE_ORGANIZATION_2</RewardTier2>
 			<RewardTier3>LEAGUE_PROJECT_REWARD_WORLD_TRADE_ORGANIZATION_3</RewardTier3>

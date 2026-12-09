@@ -5,19 +5,40 @@
 -- the city keeps its queue stocked with BUILDINGS (food -> production -> other)
 -- and falls back to the Science process when nothing is left to build.
 --
--- MULTIPLAYER SAFETY
+-- MULTIPLAYER SAFETY / DETERMINISM
 --   * This script never changes game state directly. Every change goes through
---     Game.CityPushOrder / Game.CityPopOrder, the same networked commands the
---     normal production UI uses, so all clients receive identical orders.
---   * It only acts for the local player's own cities, on that player's turn.
+--     the same networked commands the stock city screen uses (Game.CityPushOrder
+--     and the pop-order command), so all clients receive identical orders in the
+--     same sequence.
+--   * It only acts for the local human player's own cities, on that player's turn.
+--   * No randomness, no clocks, no iteration over unordered tables. The building
+--     catalog is sorted with a total order (tier, cost, id); cities and queues
+--     are walked in their natural order. The same game state therefore always
+--     produces the same commands.
 --   * The on/off flag is UI-side data only (never read by gameplay code), so it
 --     cannot cause desyncs. It is stored in the save file so it survives reloads.
+--
+-- ROBUSTNESS
+--   * Every event handler is wrapped in pcall; an error is printed once to the
+--     log and never propagates into the game or stops other cities.
+--   * Networked commands apply a moment after they are sent. Each batch of
+--     commands is recorded together with the queue it should produce, and the
+--     city is left alone until that result shows up (or the turn ends), so the
+--     same command is never sent twice and no wrong index is ever popped.
+--   * Only the Science process is ever removed from a queue; processes and
+--     items the player queued themselves are never touched.
+--   * A Science process sitting in front of a real item is removed by rebuilding
+--     the queue (first push replaces the queue, the rest are appended). This
+--     works for any city, selected or not. Pop commands are only used from the
+--     city screen, where the stock pop message is reliable.
 --
 -- PERFORMANCE
 --   * Building catalog is built once and cached in sorted priority order.
 --   * Each turn automated cities get an O(queue length) check only.
 --   * The full building scan runs every CHECK_INTERVAL_TURNS turns per city
 --     (staggered by city ID), or immediately if the queue is completely empty.
+--   * The city screen refresh handler does a no-allocation scan and exits early
+--     unless Science is actually blocking something.
 --------------------------------------------------------------------------------
 
 -------------------------------- CONFIG ----------------------------------------
@@ -45,7 +66,27 @@ local TOOLTIP   = "Automate this city's production.[NEWLINE][NEWLINE]Builds only
                .. "and you can reorder the queue freely. Automated items are always added at the end."
 --------------------------------------------------------------------------------
 
+-- Sanitize config so a bad edit can never cause a modulo-by-zero or a stuck queue
+CHECK_INTERVAL_TURNS = math.max(1, math.floor(tonumber(CHECK_INTERVAL_TURNS) or 8))
+MIN_QUEUE_DEPTH      = math.max(1, math.floor(tonumber(MIN_QUEUE_DEPTH) or 4))
+
 local function Log(msg) if DEBUG then print("[AutoCity] " .. tostring(msg)) end end
+
+-- Errors are always printed, but only the first time per location (no log spam)
+local errorsSeen = {}
+local function ReportError(where, err)
+	if not errorsSeen[where] then
+		errorsSeen[where] = true
+		print("[AutoCity] error in " .. tostring(where) .. ": " .. tostring(err))
+	end
+end
+
+local function Guard(where, fn)
+	return function(...)
+		local ok, err = pcall(fn, ...)
+		if not ok then ReportError(where, err) end
+	end
+end
 
 -- ===== Persistence (UI-side flag only) ======================================
 local saveDB = nil
@@ -54,36 +95,47 @@ do
 	if ok then saveDB = db end
 end
 
-local flagCache = {}
+local flagCache = {}   -- flagCache[owner][cityID] = true/false
 
-local function FlagKey(city)
-	return "AutoCity_" .. tostring(city:GetOwner()) .. "_" .. tostring(city:GetID())
+local function SaveKey(owner, id)
+	return "AutoCity_" .. tostring(owner) .. "_" .. tostring(id)
 end
 
 local function IsAutomated(city)
-	local key = FlagKey(city)
-	local cached = flagCache[key]
+	local owner, id = city:GetOwner(), city:GetID()
+	local byOwner = flagCache[owner]
+	if not byOwner then
+		byOwner = {}
+		flagCache[owner] = byOwner
+	end
+	local cached = byOwner[id]
 	if cached == nil then
 		cached = false
 		if saveDB then
-			local ok, v = pcall(function() return saveDB.GetValue(key) end)
+			local ok, v = pcall(function() return saveDB.GetValue(SaveKey(owner, id)) end)
 			if ok and v == 1 then cached = true end
 		end
-		flagCache[key] = cached
+		byOwner[id] = cached
 	end
 	return cached
 end
 
 local function SetAutomated(city, enabled)
-	local key = FlagKey(city)
-	flagCache[key] = enabled
+	local owner, id = city:GetOwner(), city:GetID()
+	local byOwner = flagCache[owner]
+	if not byOwner then
+		byOwner = {}
+		flagCache[owner] = byOwner
+	end
+	byOwner[id] = enabled
 	if saveDB then
-		pcall(function() saveDB.SetValue(key, enabled and 1 or 0) end)
+		pcall(function() saveDB.SetValue(SaveKey(owner, id), enabled and 1 or 0) end)
 	end
 end
 
 -- ===== Building catalog (built once) ========================================
 local catalog = nil          -- sorted array of { id, tier, cost }
+local catalogFailed = false
 local scienceProcessID = nil
 local scienceResolved = false
 
@@ -104,7 +156,8 @@ local YIELD_TABLES = {
 
 local function IsPlainBuilding(b)
 	if not b.Cost or b.Cost <= 0 then return false end
-	local class = GameInfo.BuildingClasses[b.BuildingClass]
+	local classes = GameInfo.BuildingClasses
+	local class = classes and b.BuildingClass and classes[b.BuildingClass]
 	if class then
 		-- World / team / national wonders have instance limits; normal buildings do not.
 		if (class.MaxGlobalInstances or -1) > 0 then return false end
@@ -139,6 +192,7 @@ local function BuildCatalog()
 		end
 	end
 
+	-- Strict total order (id is unique), so the result is identical on every client
 	table.sort(list, function(a, b)
 		if a.tier ~= b.tier then return a.tier < b.tier end
 		if a.cost ~= b.cost then return a.cost < b.cost end
@@ -148,76 +202,185 @@ local function BuildCatalog()
 	return list
 end
 
+local function GetCatalog()
+	if catalog then return catalog end
+	if catalogFailed then return nil end
+	local ok, result = pcall(BuildCatalog)
+	if ok and result then
+		catalog = result
+	else
+		catalogFailed = true
+		ReportError("BuildCatalog", result)
+	end
+	return catalog
+end
+
 local function GetScienceProcessID()
 	if scienceResolved then return scienceProcessID end
 	scienceResolved = true
-	local p = GameInfo.Processes["PROCESS_RESEARCH"]
-	if p then
-		scienceProcessID = p.ID
-	else
-		ForEachRow("Process_ProductionYields", function(row)
-			if not scienceProcessID and row.YieldType == "YIELD_SCIENCE" then
-				local proc = GameInfo.Processes[row.ProcessType]
-				if proc then scienceProcessID = proc.ID end
-			end
-		end)
-	end
+	local ok, err = pcall(function()
+		local procs = GameInfo.Processes
+		local p = procs and procs["PROCESS_RESEARCH"]
+		if p then
+			scienceProcessID = p.ID
+		else
+			ForEachRow("Process_ProductionYields", function(row)
+				if not scienceProcessID and row.YieldType == "YIELD_SCIENCE" then
+					local proc = procs and procs[row.ProcessType]
+					if proc then scienceProcessID = proc.ID end
+				end
+			end)
+		end
+	end)
+	if not ok then ReportError("GetScienceProcessID", err) end
 	return scienceProcessID
 end
 
 -- ===== Queue helpers =========================================================
+-- Snapshot of a city's order queue. `entries` / `sig` describe the exact queue
+-- contents and are used to recognise when our own commands have been applied.
 local function ReadQueue(city)
+	local sciID = GetScienceProcessID()
+	local entries = {}
 	local info = {
-		length = city:GetOrderQueueLength(),
-		real = 0,             -- non-process entries (buildings, units, wonders, projects)
+		length = 0,
+		real = 0,              -- non-process entries (buildings, units, wonders, projects)
 		lastRealIndex = -1,
-		processIndices = {},  -- ascending
-		buildingSet = {},     -- building IDs already queued
+		processCount = 0,      -- all processes in the queue
+		scienceIndices = {},   -- ascending; Science processes only
+		buildingSet = {},      -- building IDs already queued
+		entries = entries,
+		orders = {},           -- { orderType, data1 } per slot (used to rebuild the queue)
+		sig = "",
 	}
-	for i = 0, info.length - 1 do
+
+	local length = city:GetOrderQueueLength() or 0
+	info.length = length
+	for i = 0, length - 1 do
 		local orderType, data1 = city:GetOrderFromQueue(i)
+		entries[i + 1] = tostring(orderType) .. ":" .. tostring(data1)
+		info.orders[i + 1] = { orderType, data1 }
 		if orderType == OrderTypes.ORDER_MAINTAIN then
-			info.processIndices[#info.processIndices + 1] = i
+			info.processCount = info.processCount + 1
+			if sciID and data1 == sciID then
+				info.scienceIndices[#info.scienceIndices + 1] = i
+			end
 		else
 			info.real = info.real + 1
 			info.lastRealIndex = i
-			if orderType == OrderTypes.ORDER_CONSTRUCT then
+			if orderType == OrderTypes.ORDER_CONSTRUCT and data1 then
 				info.buildingSet[data1] = true
 			end
 		end
 	end
+	info.sig = table.concat(entries, "|")
 	return info
 end
 
--- Networked command wrappers (same calls the stock production UI makes).
--- Args: city, order, data, bAlt=false, bReplace=false, bAppend=true
--- The 5th arg is "replace the whole queue" (true on a normal click, false on a
--- shift-click). It MUST stay false here or the player's queue gets wiped.
-local function PushBuilding(city, id)
-	Game.CityPushOrder(city, OrderTypes.ORDER_CONSTRUCT, id, false, false, true)
+-- Cheap, allocation-free test used by the (frequent) city screen refresh event:
+-- is there a Science process sitting in front of a real item?
+local function HasBlockingScience(city)
+	local sciID = GetScienceProcessID()
+	if not sciID then return false end
+	local length = city:GetOrderQueueLength() or 0
+	if length < 2 then return false end
+	local sciFound = false
+	for i = 0, length - 1 do
+		local orderType, data1 = city:GetOrderFromQueue(i)
+		if orderType == OrderTypes.ORDER_MAINTAIN then
+			if data1 == sciID then sciFound = true end
+		elseif sciFound then
+			return true
+		end
+	end
+	return false
 end
-local function PushProcess(city, id)
-	Game.CityPushOrder(city, OrderTypes.ORDER_MAINTAIN, id, false, false, true)
+
+local function CityKey(city)
+	return tostring(city:GetOwner()) .. ":" .. tostring(city:GetID())
 end
--- Pop only works on the currently selected city (same call the stock UI uses).
--- Returns true if the order was sent.
-local function PopOrder(city, index)
+
+-- Remove the order at `index` (0-based, same as GetOrderFromQueue).
+-- The stock-UI message is used when the city is the selected one (proven path);
+-- otherwise Game.CityPopOrder is used, which works for any city. Returns true
+-- if a command was actually sent.
+local function SendPop(city, index)
 	local sel = UI.GetHeadSelectedCity()
 	if sel and sel:GetOwner() == city:GetOwner() and sel:GetID() == city:GetID() then
 		Game.SelectedCitiesGameNetMessage(GameMessageTypes.GAMEMESSAGE_POP_ORDER, index)
 		return true
 	end
+	if Game.CityPopOrder then
+		local ok = pcall(Game.CityPopOrder, city, index)
+		if ok then return true end
+	end
 	return false
 end
 
+-- Networked commands apply a moment after they are sent, so a queue read right
+-- afterwards is stale. pending[key] = { turn, final } remembers the queue we
+-- expect once everything has landed. Until it does (or the turn changes) the
+-- city is left alone, which prevents duplicate pushes and wrong-index pops.
+local pending = {}
+
+local function CommandsInFlight(city, q)
+	local key = CityKey(city)
+	local p = pending[key]
+	if not p then return false end
+	if p.turn ~= Game.GetGameTurn() or p.final == q.sig then
+		pending[key] = nil
+		return false
+	end
+	return true
+end
+
+-- ops: array of { kind = "push", order = <OrderTypes>, data = <id>, replace = <bool> }
+--                 { kind = "pop",  index = <0-based queue index> }
+-- Pushes are sent first (append only, except a `replace` push which wipes the
+-- queue and must be the first op), then pops from the highest index down, so
+-- every index stays valid while the batch is applied.
+-- Networked command args: city, order, data, bAlt=false, bReplace, bAppend
+local function CommitBatch(city, q, ops)
+	if #ops == 0 then return end
+
+	local sim = {}
+	for i = 1, #q.entries do sim[i] = q.entries[i] end
+
+	local ok, err = pcall(function()
+		for _, op in ipairs(ops) do
+			if op.kind == "push" then
+				if op.replace then
+					-- Replace the whole queue (used when rebuilding it without Science)
+					Game.CityPushOrder(city, op.order, op.data, false, true, false)
+					sim = {}
+				else
+					Game.CityPushOrder(city, op.order, op.data, false, false, true)
+				end
+				sim[#sim + 1] = tostring(op.order) .. ":" .. tostring(op.data)
+			else
+				if SendPop(city, op.index) then
+					table.remove(sim, op.index + 1)
+				end
+			end
+		end
+	end)
+	if not ok then ReportError("CommitBatch", err) end
+
+	pending[CityKey(city)] = { turn = Game.GetGameTurn(), final = table.concat(sim, "|") }
+end
+
 local function FindBuildings(city, queuedSet, needed)
-	if not catalog then catalog = BuildCatalog() end
 	local found = {}
-	for i = 1, #catalog do
-		local id = catalog[i].id
-		if not queuedSet[id] and city:CanConstruct(id) then
-			found[#found + 1] = id
-			if #found >= needed then break end
+	local list = GetCatalog()
+	if not list then return found end
+	for i = 1, #list do
+		local id = list[i].id
+		if not queuedSet[id] then
+			local ok, can = pcall(city.CanConstruct, city, id)
+			if ok and can then
+				found[#found + 1] = id
+				if #found >= needed then break end
+			end
 		end
 	end
 	return found
@@ -230,75 +393,169 @@ local function CityIsManageable(city)
 	return true
 end
 
+-- True if `city` belongs to the local active player, it is that player's turn,
+-- the city can be managed, and automation is switched on for it.
+local function CanAutomate(city)
+	if not city or not CityIsManageable(city) then return false end
+	local activeID = Game.GetActivePlayer()
+	if not activeID or activeID < 0 or city:GetOwner() ~= activeID then return false end
+	local player = Players[activeID]
+	if not player or not player:IsTurnActive() then return false end
+	return IsAutomated(city)
+end
+
 -- ===== Core logic ============================================================
 local function ProcessCity(city, fullScan)
 	local q = ReadQueue(city)
+	if CommandsInFlight(city, q) then return end
 
-	-- A process sitting in front of real items would block them forever.
+	-- Queue contains only Science process(es): nothing of the player's to protect
+	local scienceOnly = q.length > 0 and q.real == 0 and q.processCount == #q.scienceIndices
+
+	-- A Science process sitting in front of real items would block them forever.
 	local blocked = false
-	for _, idx in ipairs(q.processIndices) do
+	for _, idx in ipairs(q.scienceIndices) do
 		if idx < q.lastRealIndex then blocked = true break end
 	end
 
+	-- Science-only queues are handled immediately, not just on scan turns
+	if not (q.length == 0 or scienceOnly or fullScan or blocked) then return end
+
 	local needed = MIN_QUEUE_DEPTH - q.real
-	local isEmpty = (q.length == 0)
 
-	if not (isEmpty or fullScan or blocked) then return end
-
-	local pushed = {}
+	-- 1) Buildings to add
+	local added = {}
 	if needed > 0 then
-		pushed = FindBuildings(city, q.buildingSet, needed)
-		for _, id in ipairs(pushed) do PushBuilding(city, id) end
-	end
-
-	local lastReal = q.lastRealIndex
-	if #pushed > 0 then lastReal = q.length + #pushed - 1 end
-
-	-- Nothing (more) to build: park the city on Science (appended at the end)
-	if needed > 0 and #pushed < needed and #q.processIndices == 0 then
-		local pid = GetScienceProcessID()
-		if pid and city:CanMaintain(pid) then
-			PushProcess(city, pid)
-			Log("City " .. city:GetName() .. " -> science process")
+		for _, id in ipairs(FindBuildings(city, q.buildingSet, needed)) do
+			added[#added + 1] = { order = OrderTypes.ORDER_CONSTRUCT, data = id }
 		end
 	end
 
-	-- Remove processes that sit ahead of real items (highest index first so
-	-- earlier indices stay valid). Player-added real items are never touched.
-	for n = #q.processIndices, 1, -1 do
-		local idx = q.processIndices[n]
-		if idx < lastReal then PopOrder(city, idx) end
+	-- Anything appended lands behind every existing entry
+	local lastReal = q.lastRealIndex
+	if #added > 0 then lastReal = q.length + #added - 1 end
+
+	-- 2) Not enough to build: Science should trail the queue
+	local sciPush = nil
+	if needed > 0 and #added < needed then
+		local trailingScience = false
+		for _, idx in ipairs(q.scienceIndices) do
+			if idx > lastReal then trailingScience = true end
+		end
+		local otherProcess = (q.processCount > #q.scienceIndices)
+		if not trailingScience and not otherProcess then
+			local pid = GetScienceProcessID()
+			if pid then
+				local ok, can = pcall(city.CanMaintain, city, pid)
+				if ok and can then
+					sciPush = { order = OrderTypes.ORDER_MAINTAIN, data = pid }
+					if DEBUG then Log("City " .. tostring(city:GetName()) .. " -> science process") end
+				end
+			end
+		end
+	end
+
+	-- 3) Which Science entries must go (the ones in front of real items)
+	local dropped, anyDrop = {}, false
+	for _, idx in ipairs(q.scienceIndices) do
+		if idx < lastReal then dropped[idx] = true anyDrop = true end
+	end
+
+	local ops = {}
+	if anyDrop then
+		-- Rebuild: first push replaces the queue, the rest append.
+		-- No pop commands, so this works for non-selected cities too.
+		local first = true
+		for i, o in ipairs(q.orders) do
+			if not dropped[i - 1] then
+				ops[#ops + 1] = { kind = "push", order = o[1], data = o[2], replace = first }
+				first = false
+			end
+		end
+		for _, a in ipairs(added) do
+			ops[#ops + 1] = { kind = "push", order = a.order, data = a.data, replace = first }
+			first = false
+		end
+		if sciPush then
+			ops[#ops + 1] = { kind = "push", order = sciPush.order, data = sciPush.data, replace = first }
+		end
+	else
+		for _, a in ipairs(added) do
+			ops[#ops + 1] = { kind = "push", order = a.order, data = a.data }
+		end
+		if sciPush then
+			ops[#ops + 1] = { kind = "push", order = sciPush.order, data = sciPush.data }
+		end
+	end
+
+	CommitBatch(city, q, ops)
+end
+
+local function TurnStartCity(city, turn)
+	if IsAutomated(city) and CityIsManageable(city) then
+		local fullScan = ((turn + city:GetID()) % CHECK_INTERVAL_TURNS) == 0
+		ProcessCity(city, fullScan)
 	end
 end
 
 local function OnActivePlayerTurnStart()
 	local playerID = Game.GetActivePlayer()
+	if not playerID or playerID < 0 then return end
 	local player = Players[playerID]
 	if not player or not player:IsAlive() or not player:IsHuman() then return end
 
 	local turn = Game.GetGameTurn()
 	for city in player:Cities() do
-		if IsAutomated(city) and CityIsManageable(city) then
-			local fullScan = ((turn + city:GetID()) % CHECK_INTERVAL_TURNS) == 0
-			ProcessCity(city, fullScan)
-		end
+		-- One bad city must never stop the others from being processed
+		local ok, err = pcall(TurnStartCity, city, turn)
+		if not ok then ReportError("TurnStartCity", err) end
 	end
 end
 
 -- ===== Checkbox / UI =========================================================
+local checkbox = Controls and Controls.AutoCityCheckbox
 local cityScreenOpen = false
 local isRefreshing = false  -- guards against SetCheck re-triggering the handler
 
 local function RefreshButton()
+	if not checkbox then return end
 	local city = UI.GetHeadSelectedCity()
 	if cityScreenOpen and city and city:GetOwner() == Game.GetActivePlayer() and CityIsManageable(city) then
 		isRefreshing = true
-		Controls.AutoCityCheckbox:SetCheck(IsAutomated(city))
+		-- The flag is always cleared, even if SetCheck errors, or the checkbox would go dead
+		local ok, err = pcall(function() checkbox:SetCheck(IsAutomated(city)) end)
 		isRefreshing = false
+		if not ok then ReportError("SetCheck", err) end
 		ContextPtr:SetHide(false)
 	else
 		ContextPtr:SetHide(true)
 	end
+end
+
+local SafeRefreshButton = Guard("RefreshButton", RefreshButton)
+
+-- Fires whenever the city screen refreshes (including right after the player
+-- adds or reorders queue items). Only strips Science processes that are
+-- blocking real items; it never adds anything.
+local function OnCityScreenDirty()
+	SafeRefreshButton()
+
+	if not cityScreenOpen then return end
+	local city = UI.GetHeadSelectedCity()
+	if not CanAutomate(city) then return end
+	if not HasBlockingScience(city) then return end
+
+	local q = ReadQueue(city)
+	if CommandsInFlight(city, q) then return end
+
+	local ops = {}
+	for n = #q.scienceIndices, 1, -1 do
+		local idx = q.scienceIndices[n]
+		if idx < q.lastRealIndex then
+			ops[#ops + 1] = { kind = "pop", index = idx }
+		end
+	end
+	CommitBatch(city, q, ops)
 end
 
 local function OnCheckChanged(bIsChecked)
@@ -307,43 +564,58 @@ local function OnCheckChanged(bIsChecked)
 	local city = UI.GetHeadSelectedCity()
 	if not city or city:GetOwner() ~= Game.GetActivePlayer() or not CityIsManageable(city) then return end
 
-	SetAutomated(city, bIsChecked)
+	local enabled = bIsChecked and true or false
+	SetAutomated(city, enabled)
 
-	if bIsChecked then
-		local name = Locale.ConvertTextKey(city:GetNameKey())
-		Events.GameplayAlertMessage("Production automation enabled for " .. name)
+	if enabled then
+		pcall(function()
+			local name = Locale.ConvertTextKey(city:GetNameKey())
+			Events.GameplayAlertMessage("Production automation enabled for " .. name)
+		end)
 		-- Act right away (only on our own turn) so the city isn't left idle
-		local player = Players[Game.GetActivePlayer()]
+		local activeID = Game.GetActivePlayer()
+		local player = activeID and activeID >= 0 and Players[activeID] or nil
 		if player and player:IsTurnActive() then ProcessCity(city, true) end
 	end
 end
 
 local function SafeAdd(eventName, fn)
 	local ok, ev = pcall(function() return Events[eventName] end)
-	if ok and ev then ev.Add(fn) else Log("Event missing: " .. eventName) end
+	if ok and ev then
+		ev.Add(Guard(eventName, fn))
+	else
+		Log("Event missing: " .. eventName)
+	end
 end
 
 local function OnEnterCityScreen()
 	cityScreenOpen = true
-	RefreshButton()
+	SafeRefreshButton()
 	local city = UI.GetHeadSelectedCity()
-	local player = Players[Game.GetActivePlayer()]
-	if city and IsAutomated(city) and CityIsManageable(city)
-	   and city:GetOwner() == Game.GetActivePlayer()
-	   and player and player:IsTurnActive() then
+	if CanAutomate(city) then
 		ProcessCity(city, false)
 	end
 end
 
-local function OnExitCityScreen()  cityScreenOpen = false RefreshButton() end
+local function OnExitCityScreen()
+	cityScreenOpen = false
+	SafeRefreshButton()
+end
 
 ContextPtr:SetHide(true)
--- Label comes from the XML String attribute (CheckBox has no SetText).
--- Tooltip is guarded so a missing method can never break script loading.
-pcall(function() Controls.AutoCityCheckbox:SetToolTipString(TOOLTIP) end)
-Controls.AutoCityCheckbox:RegisterCheckHandler(OnCheckChanged)
+if checkbox then
+	-- Label comes from the XML String attribute (CheckBox has no SetText).
+	-- Tooltip is guarded so a missing method can never break script loading.
+	pcall(function() checkbox:SetToolTipString(TOOLTIP) end)
+	local ok, err = pcall(function()
+		checkbox:RegisterCheckHandler(Guard("OnCheckChanged", OnCheckChanged))
+	end)
+	if not ok then ReportError("RegisterCheckHandler", err) end
+else
+	print("[AutoCity] Controls.AutoCityCheckbox not found - check the XML file")
+end
 
 SafeAdd("SerialEventEnterCityScreen", OnEnterCityScreen)
 SafeAdd("SerialEventExitCityScreen", OnExitCityScreen)
-SafeAdd("SerialEventCityScreenDirty", RefreshButton)
+SafeAdd("SerialEventCityScreenDirty", OnCityScreenDirty)
 SafeAdd("ActivePlayerTurnStart", OnActivePlayerTurnStart)

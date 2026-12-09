@@ -10,6 +10,11 @@
 			<Value>1</Value>
 		</Row>
 		-->
+		<Update>
+			<Where Name="EVENTS_WAR_AND_PEACE"/>
+			<Set Value="1"/>
+		</Update>
+
 		<!-- SMART AI -->
 		<Update>
 			<Where Name="AI_SMART_V3"/>
@@ -172,12 +177,12 @@
 			<Where Name="CITY_GROWTH_EXPONENT" />
 		</Update>
 		<Update>
-			<Set Value="1"/>
+			<Set Value="2"/>
 			<Where Name="UNHAPPINESS_PER_POPULATION" />
 		</Update>
 
 		<Update>
-			<Set Value="3"/>
+			<Set Value="4"/>
 			<Where Name="HAPPINESS_PER_CITY_WITH_STATE_RELIGION" />
 		</Update>
 
@@ -190,15 +195,15 @@
 
 
 		<Update>
-			<Set Value="3"/>
+			<Set Value="4"/>
 			<Where Name="UNHAPPINESS_PER_CITY" />
 		</Update>
 		<Update>
-			<Set Value="2"/>
+			<Set Value="4"/>
 			<Where Name="UNHAPPINESS_PER_OCCUPIED_POPULATION" />
 		</Update>
 		<Update>
-			<Set Value="6"/>
+			<Set Value="8"/>
 			<Where Name="UNHAPPINESS_PER_CAPTURED_CITY" />
 		</Update>
 		<Update>

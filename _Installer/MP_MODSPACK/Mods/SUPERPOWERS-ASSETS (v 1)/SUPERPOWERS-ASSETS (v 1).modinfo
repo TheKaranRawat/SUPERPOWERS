@@ -1,0 +1,181 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Mod id="49d532ed-a83f-4ca0-89fd-0d65e224a0dc" version="1">
+  <Properties>
+    <Name>SUPERPOWERS-ASSETS</Name>
+    <Teaser>[COLOR_GREEN]SUPERPOWERS Assets and mod components (1.0.3.279)[ENDCOLOR]</Teaser>
+    <Description>IMPORTANT - Only one mod with a replacement DLL may be active at a time.</Description>
+    <Authors>Lieutenant_Karan, Hogfrogget, Eirenex, InertialDestiny</Authors>
+    <SpecialThanks>William Howard, Hogfrogget, Eirenex, InertialDestiny</SpecialThanks>
+    <HideSetupGame>0</HideSetupGame>
+    <Homepage>https://discord.gg/CtwmyXbttw</Homepage>
+    <AffectsSavedGames>1</AffectsSavedGames>
+    <MinCompatibleSaveVersion>0</MinCompatibleSaveVersion>
+    <SupportsSinglePlayer>1</SupportsSinglePlayer>
+    <SupportsMultiplayer>0</SupportsMultiplayer>
+    <SupportsHotSeat>1</SupportsHotSeat>
+    <SupportsMac>1</SupportsMac>
+    <ReloadAudioSystem>0</ReloadAudioSystem>
+    <ReloadLandmarkSystem>0</ReloadLandmarkSystem>
+    <ReloadStrategicViewSystem>0</ReloadStrategicViewSystem>
+    <ReloadUnitSystem>0</ReloadUnitSystem>
+  </Properties>
+  <Dependencies>
+    <Game minversion="1.0.3.279" maxversion="1.0.3.999" />
+    <Dlc id="6DA07636-4123-4018-B643-6575B4EC336B" minversion="0" maxversion="999" />
+  </Dependencies>
+  <References />
+  <Blocks />
+  <Files>
+    <File md5="8DBF300FFEC8BB9D400845CA40DD933D" import="1">ART/YieldAtlas_128_GoldenAge.dds</File>
+    <File md5="ABD5FA5416A63C4E062E3F9113215550" import="1">ART/YieldAtlas_128_Tourism.dds</File>
+    <File md5="ED04E506417334FD12047032D123978D" import="0">CustomModOptions.xml</File>
+    <File md5="7F5DEF98D957B8C97A329AADA20B3481" import="0">DB/API/Achievements.xml</File>
+    <File md5="5A33C0EE97966BD3376F82D3504EEA5B" import="0">DB/API/Espionage.xml</File>
+    <File md5="AAD01F46B40F80B205A8794FBF374DA1" import="0">DB/API/Extensions.sql</File>
+    <File md5="8B5DC6E33FFF4788EFD8FE09B2E499C2" import="0">DB/API/PlotBasedDamage.sql</File>
+    <File md5="563DA0427BF6AE28D8B38840FCECD3E2" import="0">DB/API/PlotYields.xml</File>
+    <File md5="0213FA6F75EA87DE63882D3866350A94" import="0">DB/API/Religion.xml</File>
+    <File md5="B9B6C6BA63B9DB18238C9B323AFDFF1E" import="0">DB/API/UnifiedYields.sql</File>
+    <File md5="76448ED1CD463CF395AF6229D0991871" import="0">DB/API/UnifiedYields.xml</File>
+    <File md5="FBA322C69C39B18C94EDA0996D3719F9" import="0">DB/API/UnifiedYieldsGoldenAge.xml</File>
+    <File md5="E4910C55D45774E5A28C9151A03E7452" import="0">DB/API/UnifiedYieldsTourism.xml</File>
+    <File md5="9AEC08056F32F63200A1F5AC0E258BB4" import="0">DB/BUGFIX/DummyPolicies.sql</File>
+    <File md5="AD00A961B5FB840363745A9B8DB37B32" import="0">DB/BUGFIX/FeatureRemoval.sql</File>
+    <File md5="4DCE9D372684CC80F59FB1205BB90BD5" import="0">DB/BUGFIX/GoodyHutMessages.xml</File>
+    <File md5="FE26060B80B53FE9D1A7C769F5B72B32" import="0">DB/BUGFIX/SpyNames.xml</File>
+    <File md5="B9094B8E1DD29543F732326F60205EFA" import="0">DB/BUGFIX/UnitclassNotUnit.sql</File>
+    <File md5="EB29ADC15F608211C32BBC1E2C1DF01B" import="0">DB/BUGFIX/UnitclassNotUnit.xml</File>
+    <File md5="7982A429A1EC29050A711CEEFBF8AEE0" import="0">DB/CONFIG/AiInXml.sql</File>
+    <File md5="67AFA606D9BC4B5CF19F7514AF8EAEE6" import="0">DB/CONFIG/GameInXml.xml</File>
+    <File md5="DE5AD9F87FEB6719A6B7BB0A8BC90879" import="0">DB/CustomModTables.xml</File>
+    <File md5="70BC5CD1F7AE0DD5D4010535DB2CDDE5" import="0">DB/DIPLOMACY/Stfu.sql</File>
+    <File md5="E94E0FCA9E8B0CB0EBEA95F308B4E638" import="0">DB/DIPLOMACY/Stfu.xml</File>
+    <File md5="BEA1CDF5B971CF9E0AA8EA2803E0313F" import="0">DB/EVENTS/BattleRoles.xml</File>
+    <File md5="230A7F68F8BDFB0B5C84B2C9A56593D9" import="0">DB/EVENTS/CanMoveInto.sql</File>
+    <File md5="21E84C0D007898B7463DD3071216E98F" import="0">DB/EVENTS/CityBombard.sql</File>
+    <File md5="8598B18D647AB2EDEBE626F9342E25C2" import="0">DB/EVENTS/DiploModifiers.xml</File>
+    <File md5="26344B97F71EBC5D97A4970A27E526F7" import="0">DB/EVENTS/Quests.xml</File>
+    <File md5="0A2192F787DF6F3C6B2E9473B406D73D" import="0">DB/GLOBAL/AlpinePasses.sql</File>
+    <File md5="AAD8FB73A3F1844BED8B26405D172E08" import="0">DB/GLOBAL/CannotEmbark.sql</File>
+    <File md5="6E47C22477E421E2E22D42B284BF75AB" import="0">DB/GLOBAL/CityWorking.sql</File>
+    <File md5="184ABB9321166291431E7C5186AE6C1E" import="0">DB/GLOBAL/ExcludeFromGifts.sql</File>
+    <File md5="2F86F2D71C62C95698AC624415DFDF76" import="0">DB/GLOBAL/GreatworkYieldtypes.sql</File>
+    <File md5="008F9EDEEA0A1F3FCE64C24EF50A49DC" import="0">DB/GLOBAL/MoveAfterUpgrade.sql</File>
+    <File md5="9B5BC07B69B06920B8D7A3F029F57CE1" import="0">DB/GLOBAL/PassableForts.sql</File>
+    <File md5="D37C7B888958C5785AF58888A910044E" import="0">DB/GLOBAL/NoFollowup.sql</File>
+    <File md5="7C44ED8582BAA948321E4EC872C00CF4" import="0">DB/GLOBAL/PromotionClasses.sql</File>
+    <File md5="3CBBACE8A4158418788C01CB6DA9AA94" import="0">DB/GLOBAL/Relocation.sql</File>
+    <File md5="68AAA7D4D7D9672382B78A51BEC520B5" import="0">DB/GLOBAL/SeparateGreatAdmiral.sql</File>
+    <File md5="E41F564A1054F145597811F67DFB202B" import="0">DB/GLOBAL/StackingRules.sql</File>
+    <File md5="8A1A2C8336B2A91BB30E7BD9FC3E9367" import="0">DB/PROMOTIONS/AuraChange.sql</File>
+    <File md5="892204CCAAED4E04672EFAB738128A06" import="0">DB/PROMOTIONS/CrossIce.sql</File>
+    <File md5="CFE441BB39AB7555DC937298AA94B7FB" import="0">DB/PROMOTIONS/CrossMountains.sql</File>
+    <File md5="138DE12324BB6D767048811A8F3C5F54" import="0">DB/PROMOTIONS/CrossOceans.sql</File>
+    <File md5="57D35840C8B5B332CF30C8CB260A3406" import="0">DB/PROMOTIONS/DeepWaterEmbarkation.sql</File>
+    <File md5="11884A901C093B42DD54278E59B7C235" import="0">DB/PROMOTIONS/GGfromBarbarians.sql</File>
+    <File md5="3E70671E03C0BBAE48EDCD6BB40A9CF7" import="0">DB/PROMOTIONS/HalfMove.sql</File>
+    <File md5="4562081CA2BEF969A813DE0B2FB0DBC7" import="0">DB/PROMOTIONS/ImprovementBonus.sql</File>
+    <File md5="E27AD0B4C587D539822EBA6B20FB2685" import="0">DB/PROMOTIONS/UnitNaming.xml</File>
+    <File md5="3AA897EE5189649D33AD89DEA8F764F2" import="0">DB/PROMOTIONS/VariableRecon.sql</File>
+    <File md5="2B8611E4EEE780ADA0C66628E553433E" import="0">DB/PROMOTIONS/VariableRecon.xml</File>
+    <File md5="95AF56946057C1C28540AB683F90013B" import="0">DB/RELIGION/ConversionModifiers.sql</File>
+    <File md5="47B871AFD85C47771FA36EABC28D50B9" import="0">DB/RELIGION/LocalReligions.sql</File>
+    <File md5="43944437728F8B6D536B43AD954539AB" import="0">DB/RELIGION/PlotYields.xml</File>
+    <File md5="BA9E9C4C638694605356700AA853DCD6" import="0">DB/RELIGION/PolicyBranchFaithGp.xml</File>
+    <File md5="947DD1E1582E18AD3181D3B4E40F51BB" import="0">DB/TRADE/RouteScaling.sql</File>
+    <File md5="8D7558F4253E6C8E54F70E9832A9861B" import="0">DB/TRAITS/AnyBelief.sql</File>
+    <File md5="AFFFEAA6A87597F37645CAB70D398048" import="0">DB/TRAITS/CrossesIce.sql</File>
+    <File md5="084B4C748EF1BA0A2A15998489DAA462" import="0">DB/TRAITS/ExtraSupply.sql</File>
+    <File md5="7C0FC66630192950AA269FF52CD37129" import="0">DB/TRAITS/GGfromBarbarians.sql</File>
+    <File md5="67E8F16D6274D3519CFCF01394A605F3" import="0">DB/TRAITS/OtherPrereqs.sql</File>
+    <File md5="0C1B158A3E4A4DF769F6775D5D8B3956" import="0">DB/TRAITS/TradeRouteBonuses.sql</File>
+    <File md5="0CD6EE9805523887416146A370B6E091" import="0">DB/UI/CityExpansion.sql</File>
+    <File md5="128CDD06B13E241076944ABFC32D05D2" import="0">DB/UNITS/MaxHp.sql</File>
+    <File md5="7A2638B8A7583650FA40C11C27E5DC1F" import="0">DB/UNITS/NoSupply.sql</File>
+    <File md5="DADC149ADBBE7B5978273FBFC8E24960" import="0">DB/_TEXT/AllText_en_US.xml</File>
+	<!--	
+    <File md5="8D5E8A5AD1E2DF2649AC0AF52684B922" import="0">DLL/CvGameCore_Expansion2.dll</File>
+	-->
+    <File md5="FBA96EDF52F441296C10DB1A3E8D3396" import="0">LUA/Stfu.lua</File>
+    <File md5="2CBD5778AE18F44F387FAA55FEF7F65C" import="1">UI/InGame/YieldIconManager.lua</File>
+    <File md5="2CF5ADF5B83234ECAD0076EDF37B3B58" import="1">UI/InGame/YieldIconManager.xml</File>
+  </Files>
+  <Actions>
+	<OnGetDLLPath>
+      <SetDllPath>DLL/CvGameCore_Expansion2.dll</SetDllPath>
+    </OnGetDLLPath>
+    <OnModActivated>
+      <UpdateDatabase>DB/CustomModTables.xml</UpdateDatabase>
+      <UpdateDatabase>CustomModOptions.xml</UpdateDatabase>
+      <UpdateDatabase>DB/API/Achievements.xml</UpdateDatabase>
+      <UpdateDatabase>DB/API/Espionage.xml</UpdateDatabase>
+      <UpdateDatabase>DB/API/Extensions.sql</UpdateDatabase>
+      <UpdateDatabase>DB/API/PlotBasedDamage.sql</UpdateDatabase>
+      <UpdateDatabase>DB/API/PlotYields.xml</UpdateDatabase>
+      <UpdateDatabase>DB/API/Religion.xml</UpdateDatabase>
+      <UpdateDatabase>DB/API/UnifiedYields.sql</UpdateDatabase>
+      <UpdateDatabase>DB/API/UnifiedYields.xml</UpdateDatabase>
+      <UpdateDatabase>DB/API/UnifiedYieldsGoldenAge.xml</UpdateDatabase>
+      <UpdateDatabase>DB/API/UnifiedYieldsTourism.xml</UpdateDatabase>
+      <UpdateDatabase>DB/BUGFIX/DummyPolicies.sql</UpdateDatabase>
+      <UpdateDatabase>DB/BUGFIX/FeatureRemoval.sql</UpdateDatabase>
+      <UpdateDatabase>DB/BUGFIX/GoodyHutMessages.xml</UpdateDatabase>
+      <UpdateDatabase>DB/BUGFIX/SpyNames.xml</UpdateDatabase>
+      <UpdateDatabase>DB/BUGFIX/UnitclassNotUnit.sql</UpdateDatabase>
+      <UpdateDatabase>DB/BUGFIX/UnitclassNotUnit.xml</UpdateDatabase>
+      <UpdateDatabase>DB/CONFIG/AiInXml.sql</UpdateDatabase>
+      <UpdateDatabase>DB/CONFIG/GameInXml.xml</UpdateDatabase>
+      <UpdateDatabase>DB/DIPLOMACY/Stfu.xml</UpdateDatabase>
+      <UpdateDatabase>DB/DIPLOMACY/Stfu.sql</UpdateDatabase>
+      <UpdateDatabase>DB/EVENTS/BattleRoles.xml</UpdateDatabase>
+      <UpdateDatabase>DB/EVENTS/CanMoveInto.sql</UpdateDatabase>
+      <UpdateDatabase>DB/EVENTS/CityBombard.sql</UpdateDatabase>
+      <UpdateDatabase>DB/EVENTS/DiploModifiers.xml</UpdateDatabase>
+      <UpdateDatabase>DB/EVENTS/Quests.xml</UpdateDatabase>
+      <UpdateDatabase>DB/GLOBAL/AlpinePasses.sql</UpdateDatabase>
+      <UpdateDatabase>DB/GLOBAL/CannotEmbark.sql</UpdateDatabase>
+      <UpdateDatabase>DB/GLOBAL/CityWorking.sql</UpdateDatabase>
+      <UpdateDatabase>DB/GLOBAL/ExcludeFromGifts.sql</UpdateDatabase>
+      <UpdateDatabase>DB/GLOBAL/GreatworkYieldtypes.sql</UpdateDatabase>
+      <UpdateDatabase>DB/GLOBAL/MoveAfterUpgrade.sql</UpdateDatabase>
+      <UpdateDatabase>DB/GLOBAL/NoFollowup.sql</UpdateDatabase>
+      <UpdateDatabase>DB/GLOBAL/PassableForts.sql</UpdateDatabase>
+      <UpdateDatabase>DB/GLOBAL/PromotionClasses.sql</UpdateDatabase>
+      <UpdateDatabase>DB/GLOBAL/Relocation.sql</UpdateDatabase>
+      <UpdateDatabase>DB/GLOBAL/SeparateGreatAdmiral.sql</UpdateDatabase>
+      <UpdateDatabase>DB/GLOBAL/StackingRules.sql</UpdateDatabase>
+      <UpdateDatabase>DB/PROMOTIONS/AuraChange.sql</UpdateDatabase>
+      <UpdateDatabase>DB/PROMOTIONS/CrossIce.sql</UpdateDatabase>
+      <UpdateDatabase>DB/PROMOTIONS/CrossMountains.sql</UpdateDatabase>
+      <UpdateDatabase>DB/PROMOTIONS/CrossOceans.sql</UpdateDatabase>
+      <UpdateDatabase>DB/PROMOTIONS/DeepWaterEmbarkation.sql</UpdateDatabase>
+      <UpdateDatabase>DB/PROMOTIONS/GGfromBarbarians.sql</UpdateDatabase>
+      <UpdateDatabase>DB/PROMOTIONS/HalfMove.sql</UpdateDatabase>
+      <UpdateDatabase>DB/PROMOTIONS/ImprovementBonus.sql</UpdateDatabase>
+      <UpdateDatabase>DB/PROMOTIONS/UnitNaming.xml</UpdateDatabase>
+      <UpdateDatabase>DB/PROMOTIONS/VariableRecon.sql</UpdateDatabase>
+      <UpdateDatabase>DB/PROMOTIONS/VariableRecon.xml</UpdateDatabase>
+      <UpdateDatabase>DB/RELIGION/ConversionModifiers.sql</UpdateDatabase>
+      <UpdateDatabase>DB/RELIGION/LocalReligions.sql</UpdateDatabase>
+      <UpdateDatabase>DB/RELIGION/PlotYields.xml</UpdateDatabase>
+      <UpdateDatabase>DB/RELIGION/PolicyBranchFaithGp.xml</UpdateDatabase>
+      <UpdateDatabase>DB/TRADE/RouteScaling.sql</UpdateDatabase>
+      <UpdateDatabase>DB/TRAITS/AnyBelief.sql</UpdateDatabase>
+      <UpdateDatabase>DB/TRAITS/CrossesIce.sql</UpdateDatabase>
+      <UpdateDatabase>DB/TRAITS/ExtraSupply.sql</UpdateDatabase>
+      <UpdateDatabase>DB/TRAITS/GGfromBarbarians.sql</UpdateDatabase>
+      <UpdateDatabase>DB/TRAITS/OtherPrereqs.sql</UpdateDatabase>
+      <UpdateDatabase>DB/TRAITS/TradeRouteBonuses.sql</UpdateDatabase>
+      <UpdateDatabase>DB/UI/CityExpansion.sql</UpdateDatabase>
+      <UpdateDatabase>DB/UNITS/MaxHp.sql</UpdateDatabase>
+      <UpdateDatabase>DB/UNITS/NoSupply.sql</UpdateDatabase>
+      <UpdateDatabase>DB/_TEXT/AllText_en_US.xml</UpdateDatabase>
+    </OnModActivated>
+  </Actions>
+  <EntryPoints>
+    <EntryPoint type="InGameUIAddin" file="LUA/Stfu.lua">
+      <Name>STFU</Name>
+      <Description>STFU Leave Leader Handler</Description>
+    </EntryPoint>
+  </EntryPoints>
+</Mod>

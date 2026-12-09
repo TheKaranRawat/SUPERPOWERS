@@ -2,18 +2,19 @@
 -- REFUGEE SETTLERS  (Civ V: Brave New World / Gods & Kings)
 --
 -- 1. A city attacked by an enemy on 2 consecutive turns loses 2 population and
---    spawns a refugee unit ("<City> Refugees") on a nearby empty land tile.
---    The unit type is configurable (CFG.REFUGEE_UNIT), default UNIT_SETTLER.
+--    spawns a refugee unit ("<City> Refugees") on a nearby empty land tile
+--    of the same landmass.
+--    The unit type is configurable (CFG.REFUGEE_UNIT).
 -- 2. The unit is moved by this script to the nearest city every turn and is
 --    locked (0 moves left after the script moves it) so neither human nor AI
 --    can give it orders.
--- 3. Within 1 tile of the destination city the unit is removed and the city
---    gains 2 population.
+-- 3. Within CFG.ARRIVAL_DISTANCE tiles of the destination city the unit is
+--    removed and the city gains 2 population.
 -- 4. Works for humans and AI (major civs).
 -- 5. Human owners get a notification when refugees leave and when they arrive.
 -- 6. Human attackers get a notification when their siege forces refugees out.
 --
--- MULTIPLAYER NOTES
+-- MULTIPLAYER / DETERMINISM NOTES
 --   * INSTALL AS A GAMEPLAY SCRIPT: in ModBuddy set the file's
 --     "AddGameplayScripts" = True (and ImportIntoVFS = True). Do NOT register
 --     it as an InGameUIAddin: the UI Lua state is not synchronised, so
@@ -21,14 +22,23 @@
 --   * Only synced APIs are used (Game.Rand, GameEvents). No pairs()/next()
 --     iteration is used to make a gameplay decision; every list walk is an
 --     array walk in a fixed order.
+--   * Refugee state that affects gameplay (which units are refugees, which
+--     city they came from) is stored ON THE UNIT (scenario data + name), which
+--     is saved with the game. The destination is recomputed each turn from the
+--     unit's current position, so a reloaded game behaves exactly like one
+--     that was never reloaded. Nothing gameplay-relevant lives only in Lua
+--     tables, except the "attacked N turns in a row" counter (see below).
+--   * KNOWN LIMITATION: Lua state is not saved, so the consecutive-attack
+--     counter restarts after a load. This is identical on every machine as
+--     long as ALL players load the same save together (normal MP reload).
+--     A single client re-joining mid-game while the others keep playing would
+--     have an empty counter and could differ.
 --   * All players must run the mod, with identical CFG values.
 --
 -- PERFORMANCE NOTES
 --   * Combat hook does cheap early-outs before touching any state.
 --   * PlayerDoTurn only walks the refugees of the player whose turn it is
 --     (per-owner lists) and does nothing at all when none exist.
---   * Each refugee caches its destination city, so the "nearest city" scan
---     runs once per refugee (and again only if the destination is lost).
 --   * Distances use the engine's Map.PlotDistance (wrap-aware, native).
 --   * Stale attack-tracker entries are pruned every few turns.
 --=============================================================================
@@ -38,7 +48,7 @@
 ----------------------------------------------------------------------------
 local CFG = {
     -- Unit used for the refugees. Any LAND unit type from the database,
-    -- e.g. "UNIT_SETTLER", "UNIT_WORKER", "UNIT_MY_REFUGEE" (from your own mod).
+    -- e.g. "UNIT_SETTLER", "UNIT_WORKER", "UNIT_REFUGEE" (from your own mod).
     -- If invalid / not a land unit, UNIT_SETTLER is used (with a log warning).
     REFUGEE_UNIT                = "UNIT_REFUGEE",
 
@@ -46,7 +56,7 @@ local CFG = {
     POP_LOSS                    = 2,     -- population removed from attacked city
     POP_GAIN                    = 2,     -- population added to destination city
     SPAWN_MAX_RADIUS            = 3,     -- how far from the city the unit may appear
-    ARRIVAL_DISTANCE            = 2,     -- "within one tile" of the destination city
+    ARRIVAL_DISTANCE            = 2,     -- arrive when this close (in tiles) to the destination
     COUNT_BARBARIANS            = false, -- do barbarian attacks count?
     REQUIRE_SAME_ATTACKER       = false, -- must the same civ attack on both turns?
     ALLOW_ORIGIN_AS_DESTINATION = false, -- if no other city exists, may they return home?
@@ -55,9 +65,10 @@ local CFG = {
     SEND_ALERT                  = true,  -- on-screen banner message only
     DEBUG                       = false, -- print diagnostics to Lua.log
     NAME_SUFFIX                 = " Refugees",
-    REQUIRE_SAME_LANDMASS            = true, -- destination city must be on the same landmass as the besieged city
+    REQUIRE_SAME_LANDMASS            = true, -- destination city must be on the same landmass as the refugee
     REQUIRE_SAME_LANDMASS_AS_CAPITAL = false, -- besieged city must be on the same landmass as its capital
     MAX_DESTINATION_DISTANCE         = 12,   -- max hex distance to the destination city (nil = no limit)
+    MAX_REFUGEE_AGE                  = 40,   -- turns before wandering refugees disperse (nil = never)
     TRACKER_PRUNE_INTERVAL           = 25,   -- turns between cleanups of stale attack records
 }
 
@@ -85,14 +96,18 @@ local function ResolveRefugeeUnit()
 end
 
 ----------------------------------------------------------------------------
--- STATE (runtime only; rebuilt from unit names after a save/load)
+-- STATE (runtime only; rebuilt from the units themselves after a save/load)
 ----------------------------------------------------------------------------
 local REFUGEE_UNIT_ID  = ResolveRefugeeUnit()
 local MAX_MAJOR        = GameDefines.MAX_MAJOR_CIVS
 local NUM_DIRECTIONS   = DirectionTypes.NUM_DIRECTION_TYPES - 1
 local SUFFIX_LEN       = #CFG.NAME_SUFFIX
 
--- Per-owner ARRAYS of {unitID, originCityID, destID} (arrays = deterministic order)
+-- Unit "scenario data" marker: TAG_BASE + originCityID + 1 (saved with the game)
+local TAG_BASE         = 7770000
+local TAG_RANGE        = 100000
+
+-- Per-owner ARRAYS of {unitID, originCityID} (arrays = deterministic order)
 local refugeesByOwner  = {}
 local refugeeCount     = 0
 -- [cityKey] = {lastTurn, streak, attacker}. Lookup only; the one pairs() walk
@@ -102,6 +117,28 @@ local registryBuilt    = false
 local lastPruneTurn    = 0
 
 for pid = 0, MAX_MAJOR - 1 do refugeesByOwner[pid] = {} end
+
+----------------------------------------------------------------------------
+-- UNIT TAGGING (persisted by the game itself, so reloads stay in sync)
+----------------------------------------------------------------------------
+local function WriteTag(unit, originCityID)
+    pcall(function() unit:SetScenarioData(TAG_BASE + originCityID + 1) end)
+end
+
+-- returns originCityID (may be -1) if the unit carries our tag, else nil
+local function ReadTag(unit)
+    local ok, v = pcall(function() return unit:GetScenarioData() end)
+    if ok and type(v) == "number" and v >= TAG_BASE and v < TAG_BASE + TAG_RANGE then
+        return v - TAG_BASE - 1
+    end
+    return nil
+end
+
+local function DisplayName(unit)
+    local nm = unit:GetNameNoDesc()
+    if nm and nm ~= "" then return nm end
+    return "Refugees"
+end
 
 ----------------------------------------------------------------------------
 -- MAP / HEX HELPERS
@@ -209,27 +246,32 @@ local function HasEnemyAdjacent(x, y, ownerID, myTeam)
     return false
 end
 
--- Closest empty land tile; tiles next to enemy units are heavily penalised.
--- Candidates are collected in a fixed scan order and ties are broken with
--- Game.Rand (synced), so every machine picks the same tile.
+-- Closest empty land tile ON THE SAME LANDMASS as the city (so the refugees
+-- can actually walk to a destination); tiles next to enemy units are heavily
+-- penalised. Candidates are collected in a fixed scan order and ties are
+-- broken with Game.Rand (synced), so every machine picks the same tile.
 local function FindSpawnPlot(city, ownerID)
     local cx, cy = city:GetX(), city:GetY()
+    local cityArea = city:Plot():GetArea()
     local myTeam = Players[ownerID]:GetTeam()
     local bestScore, candidates = nil, {}
     local R = CFG.SPAWN_MAX_RADIUS
     for dy = -R, R do
         for dx = -R, R do
-            local dist = CubeDistance(cx, cy, cx + dx, cy + dy)
-            if dist >= 1 and dist <= R and (not bestScore or dist <= bestScore) then
+            if dx ~= 0 or dy ~= 0 then
                 local plot = GetWrappedPlot(cx + dx, cy + dy)
-                if IsPlotUsable(plot, ownerID) then
-                    local score = dist
-                    if HasEnemyAdjacent(plot:GetX(), plot:GetY(), ownerID, myTeam) then score = score + 10 end
-                    if not bestScore or score < bestScore then
-                        bestScore = score
-                        candidates = { plot }
-                    elseif score == bestScore then
-                        candidates[#candidates + 1] = plot
+                if plot and plot:GetArea() == cityArea then
+                    local dist = HexDistance(cx, cy, plot:GetX(), plot:GetY())
+                    if dist >= 1 and dist <= R and (not bestScore or dist <= bestScore)
+                       and IsPlotUsable(plot, ownerID) then
+                        local score = dist
+                        if HasEnemyAdjacent(plot:GetX(), plot:GetY(), ownerID, myTeam) then score = score + 10 end
+                        if not bestScore or score < bestScore then
+                            bestScore = score
+                            candidates = { plot }
+                        elseif score == bestScore then
+                            candidates[#candidates + 1] = plot
+                        end
                     end
                 end
             end
@@ -272,11 +314,11 @@ local function FindDestination(player, x, y, originCityID)
 end
 
 ----------------------------------------------------------------------------
--- REGISTRY (rebuilds itself from unit names after loading a save)
+-- REGISTRY (rebuilds itself from the units after loading a save)
 ----------------------------------------------------------------------------
-local function AddRecord(ownerID, unitID, originCityID, destID)
+local function AddRecord(ownerID, unitID, originCityID)
     local list = refugeesByOwner[ownerID]
-    list[#list + 1] = { unitID = unitID, originCityID = originCityID, destID = destID }
+    list[#list + 1] = { unitID = unitID, originCityID = originCityID }
     refugeeCount = refugeeCount + 1
 end
 
@@ -296,16 +338,22 @@ local function EnsureRegistry()
         local p = Players[pid]
         if p and p:IsAlive() then
             for unit in p:Units() do
-                if unit:GetUnitType() == REFUGEE_UNIT_ID then
-                    local nm = unit:GetNameNoDesc()
-                    if nm and #nm > SUFFIX_LEN and string.sub(nm, -SUFFIX_LEN) == suffix
-                       and not IsRegistered(pid, unit:GetID()) then
-                        local originName = string.sub(nm, 1, #nm - SUFFIX_LEN)
-                        local originID = -1
-                        for c in p:Cities() do
-                            if c:GetName() == originName then originID = c:GetID() break end
+                if unit:GetUnitType() == REFUGEE_UNIT_ID and not IsRegistered(pid, unit:GetID()) then
+                    -- Preferred: the tag stored on the unit (survives renaming)
+                    local originID = ReadTag(unit)
+                    if originID == nil then
+                        -- Fallback for saves made before tagging existed
+                        local nm = unit:GetNameNoDesc()
+                        if nm and #nm > SUFFIX_LEN and string.sub(nm, -SUFFIX_LEN) == suffix then
+                            local originName = string.sub(nm, 1, #nm - SUFFIX_LEN)
+                            originID = -1
+                            for c in p:Cities() do
+                                if c:GetName() == originName then originID = c:GetID() break end
+                            end
                         end
-                        AddRecord(pid, unit:GetID(), originID, nil)
+                    end
+                    if originID ~= nil then
+                        AddRecord(pid, unit:GetID(), originID)
                     end
                 end
             end
@@ -344,10 +392,11 @@ local function SpawnRefugees(city, player, attackerID, firstAttacker)
     city:ChangePopulation(-CFG.POP_LOSS, true)
 
     local cityName = city:GetName()
+    WriteTag(unit, cityID)
     unit:SetName(cityName .. CFG.NAME_SUFFIX)
     unit:SetMoves(0) -- inert until the script moves it on the owner's turn
 
-    AddRecord(ownerID, unit:GetID(), cityID, dest:GetID())
+    AddRecord(ownerID, unit:GetID(), cityID)
     Log("refugees spawned from", cityName, "attacker", attackerID, "first attacker", firstAttacker)
 
     Notify(player,
@@ -435,7 +484,7 @@ end
 ----------------------------------------------------------------------------
 local function Arrive(player, unit, dest)
     local destName = dest:GetName()
-    local unitName = unit:GetNameNoDesc()
+    local unitName = DisplayName(unit)
     dest:ChangePopulation(CFG.POP_GAIN, true)
     Notify(player,
         unitName .. " have reached " .. destName .. ". Population +" .. CFG.POP_GAIN .. ".",
@@ -444,15 +493,14 @@ local function Arrive(player, unit, dest)
     unit:Kill(true, -1)
 end
 
--- Uses the cached destination while that city is still ours; otherwise rescans.
-local function GetDestination(rec, player, x, y)
-    if rec.destID then
-        local c = player:GetCityByID(rec.destID)
-        if c then return c end
-    end
-    local c = FindDestination(player, x, y, rec.originCityID)
-    rec.destID = c and c:GetID() or nil
-    return c
+-- Refugees that cannot reach anywhere (blocked borders, no path) disperse
+-- after CFG.MAX_REFUGEE_AGE turns instead of lingering forever.
+-- Uses the unit's own creation turn, so it is identical after a reload.
+local function IsExpired(unit)
+    local maxAge = CFG.MAX_REFUGEE_AGE
+    if not maxAge then return false end
+    local ok, created = pcall(function() return unit:GetGameTurnCreated() end)
+    return ok and type(created) == "number" and (Game.GetGameTurn() - created) > maxAge
 end
 
 -- returns true to keep the record, false to drop it
@@ -461,7 +509,19 @@ local function ProcessRefugee(rec, player)
     if not unit or unit:IsDead() then return false end -- killed or captured
 
     local ux, uy = unit:GetX(), unit:GetY()
-    local dest = GetDestination(rec, player, ux, uy)
+
+    if IsExpired(unit) then
+        Notify(player,
+            DisplayName(unit) .. " could not find a safe place to settle and have dispersed.",
+            "Refugees dispersed", ux, uy)
+        unit:Kill(true, -1)
+        return false
+    end
+
+    -- Destination is recomputed from the unit's current position every turn.
+    -- It is a pure function of game state (no cached value), so it is the same
+    -- on every machine and after any save/load.
+    local dest = FindDestination(player, ux, uy, rec.originCityID)
     if not dest then
         unit:Kill(true, -1) -- no city left to go to
         return false
@@ -491,20 +551,20 @@ local function ProcessRefugee(rec, player)
 end
 
 local function PruneTracker(turn)
-    -- Deleting stale records only; traversal order cannot change any outcome.
+    -- Deleting stale records only; traversal order cannot change any outcome
+    -- (a stale record and a missing record both give streak = 1).
     for key, rec in pairs(attackTracker) do
         if rec.lastTurn < turn - 2 then attackTracker[key] = nil end
     end
 end
 
 local function OnPlayerDoTurn(iPlayer)
-    -- Housekeeping once per game turn (player 0 is always first)
-    if iPlayer == 0 then
-        local turn = Game.GetGameTurn()
-        if turn - lastPruneTurn >= CFG.TRACKER_PRUNE_INTERVAL then
-            lastPruneTurn = turn
-            PruneTracker(turn)
-        end
+    -- Housekeeping at most once per CFG.TRACKER_PRUNE_INTERVAL turns, from
+    -- whichever player happens to go first (does not depend on player 0 being alive).
+    local turn = Game.GetGameTurn()
+    if turn - lastPruneTurn >= CFG.TRACKER_PRUNE_INTERVAL then
+        lastPruneTurn = turn
+        PruneTracker(turn)
     end
 
     EnsureRegistry()
@@ -517,7 +577,13 @@ local function OnPlayerDoTurn(iPlayer)
     if not player or not player:IsAlive() then return end
 
     for i = #list, 1, -1 do
-        if not ProcessRefugee(list[i], player) then
+        -- pcall so one bad record cannot stop the others from being processed
+        local ok, keep = pcall(ProcessRefugee, list[i], player)
+        if not ok then
+            print("RS: ERROR processing refugee unit " .. tostring(list[i].unitID) .. ": " .. tostring(keep))
+            keep = false
+        end
+        if not keep then
             table.remove(list, i)
             refugeeCount = refugeeCount - 1
         end

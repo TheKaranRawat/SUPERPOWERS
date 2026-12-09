@@ -5,7 +5,13 @@
 -- nil guards, no UI-side events (multiplayer safe).
 -- Fix pass: safe capital locator, stale capital-only buildings cleared,
 -- integer-only math, single founding handler, per-player values hoisted.
+-- Hardening pass: every entry point is pcall-wrapped, holes in the size-building
+-- table can no longer break loops, debug args are no longer evaluated when DEBUG
+-- is off, Germany UA logging is gated, capital-locator adoption cannot loop on
+-- captured capitals, and load-time validation reports missing database entries.
 --------------------------------------------------------------
+-- NOTE: include() is intentionally NOT wrapped in pcall; it resolves the file
+-- relative to the calling environment. SetCityLevelbyDistance is nil-guarded below.
 include( "UtilityFunctions.lua" )
 
 --==========================================================================================
@@ -16,6 +22,8 @@ local DEBUG = false
 -- Set to true if it was meant to refresh every turn (costs more per turn).
 local DISTANCE_EACH_TURN = false
 
+-- NOTE: arguments are evaluated even when DEBUG is false. Never pass expensive
+-- calls (city:GetName() etc.) directly; wrap the call site in "if DEBUG then".
 local function dprint(...)
 	if DEBUG then print(...) end
 end
@@ -36,6 +44,8 @@ local bPalace   = GameInfoTypes["BUILDING_PALACE"]
 local bLocator  = GameInfoTypes["BUILDING_CAPITAL_LOCATOR"]
 
 local bTown   = GameInfoTypes["BUILDING_CITY_SIZE_TOWN"]
+-- WARNING: this table may contain nil "holes" if a building is missing from the
+-- database, which makes the # operator unreliable. Never use #bSizes; use NUM_SIZES.
 local bSizes  = {  -- index = size level 1..6
 	GameInfoTypes["BUILDING_CITY_SIZE_SMALL"],
 	GameInfoTypes["BUILDING_CITY_SIZE_MEDIUM"],
@@ -44,8 +54,9 @@ local bSizes  = {  -- index = size level 1..6
 	GameInfoTypes["BUILDING_CITY_SIZE_XXL"],
 	GameInfoTypes["BUILDING_CITY_SIZE_GLOBAL"],
 }
--- minimum population for each size level (same index as bSizes)
+-- minimum population for each size level (same index as bSizes). No holes, so # is safe.
 local SIZE_MIN_POP = { 6, 15, 26, 40, 60, 80 }
+local NUM_SIZES    = #SIZE_MIN_POP
 
 local bTradManpower   = GameInfoTypes["BUILDING_TRADITION_MANPOWER"]
 local bTradFood       = GameInfoTypes["BUILDING_TRADITION_FOOD_GROWTH"]
@@ -59,6 +70,31 @@ local bGermanProd     = GameInfoTypes["BUILDING_TB_CONVERTS_LAND_BARBARIANS"]
 
 local YIELD_PRODUCTION = YieldTypes.YIELD_PRODUCTION
 
+-- Load-time validation: a missing entry silently disables its feature (every use
+-- is nil-guarded), so say so once in the log instead of failing quietly forever.
+do
+	local required = {
+		CIVILIZATION_GERMANY = civGermany, CIVILIZATION_CHINA = civChina,
+		CIVILIZATION_VENICE = civVenice,
+		POLICY_RELIGIOUS_POLITICS = polReligiousPolitics, POLICY_CAPITALISM = polCapitalism,
+		POLICY_MONARCHY = polMonarchy, POLICY_ARISTOCRACY = polAristocracy,
+		BUILDING_PALACE = bPalace, BUILDING_CAPITAL_LOCATOR = bLocator,
+		BUILDING_CITY_SIZE_TOWN = bTown,
+		BUILDING_CITY_SIZE_SMALL = bSizes[1], BUILDING_CITY_SIZE_MEDIUM = bSizes[2],
+		BUILDING_CITY_SIZE_LARGE = bSizes[3], BUILDING_CITY_SIZE_XL = bSizes[4],
+		BUILDING_CITY_SIZE_XXL = bSizes[5], BUILDING_CITY_SIZE_GLOBAL = bSizes[6],
+		BUILDING_TRADITION_MANPOWER = bTradManpower, BUILDING_TRADITION_FOOD_GROWTH = bTradFood,
+		BUILDING_PUPPET_GOVERNEMENT = bPuppetGov, BUILDING_PUPPET_GOVERNEMENT_FULL = bPuppetGovFull,
+		BUILDING_FAITH_RELIGIOUS_POLITICS = bFaithPolitics, BUILDING_TRADE_TO_SCIENCE = bTradeToScience,
+		BUILDING_TB_ART_OF_WAR = bArtOfWar, BUILDING_TB_CONVERTS_LAND_BARBARIANS = bGermanProd,
+	}
+	for name, id in pairs(required) do
+		if id == nil then
+			print("NewCityRule: WARNING - '" .. name .. "' not found in GameInfoTypes; the related effect is disabled")
+		end
+	end
+end
+
 --==========================================================================================
 -- Helpers
 --==========================================================================================
@@ -67,15 +103,24 @@ local YIELD_PRODUCTION = YieldTypes.YIELD_PRODUCTION
 -- Only call it when the value actually changes. Reading the real-building
 -- count is stateless, so this is safe across save/load and between clients.
 local function SetBuilding(city, buildingID, count)
-	if buildingID == nil then return end
+	if city == nil or buildingID == nil then return end
+	if count == nil or count < 0 then count = 0 end
+	count = math.floor(count)  -- always a whole number
 	if city:GetNumRealBuilding(buildingID) ~= count then
 		city:SetNumRealBuilding(buildingID, count)
 	end
 end
 
+-- Integer division for non-negative values (no fractional results, floor on the rest).
+local function IntDiv(a, b)
+	if a == nil or a <= 0 then return 0 end
+	return math.floor(a / b)
+end
+
 -- Returns 0 for "town" (< 6 pop), otherwise 1..6
 local function GetSizeLevel(pop)
-	for i = #SIZE_MIN_POP, 1, -1 do
+	if pop == nil then return 0 end
+	for i = NUM_SIZES, 1, -1 do
 		if pop >= SIZE_MIN_POP[i] then
 			return i
 		end
@@ -100,7 +145,9 @@ end
 --  * A locator left on a captured city (original owner is someone else) is ignored
 --    and removed, so it can never pull the Palace onto a conquered city.
 --  * If the player has no valid locator city (old save, original capital lost),
---    adopt the CURRENT capital instead of stripping the Palace.
+--    adopt the CURRENT capital, but only if the player originally founded it.
+--    (A captured capital is never adopted; otherwise the locator would be added
+--    and stripped again on every call.) In that case the Palace is left alone.
 --  * Give the Palace first, remove it from the others after, so the player
 --    never has a moment without a capital.
 --==========================================================================================
@@ -123,9 +170,9 @@ local function EnsureCapitalLocator(player)
 
 	if locatorCity == nil then
 		local cap = player:GetCapitalCity()
-		if cap ~= nil then
+		if cap ~= nil and cap:GetOriginalOwner() == playerID then
 			SetBuilding(cap, bLocator, 1)
-			dprint("NewCityRule: no valid locator, adopted current capital", cap:GetName())
+			if DEBUG then dprint("NewCityRule: no valid locator, adopted current capital", cap:GetName()) end
 		end
 		return
 	end
@@ -144,27 +191,39 @@ end
 --     NewCityRule_MoveCapitalLocator(player, newCapitalCity)
 function NewCityRule_MoveCapitalLocator(player, newCapital)
 	if player == nil or newCapital == nil or bLocator == nil then return end
-	SetBuilding(newCapital, bLocator, 1)
-	local newID = newCapital:GetID()
-	for city in player:Cities() do
-		if city:GetID() ~= newID then
-			SetBuilding(city, bLocator, 0)
+	-- Refuse a city the player doesn't own (would plant a locator on a foreign city)
+	if newCapital:GetOwner() ~= player:GetID() then return end
+
+	local ok, err = pcall(function()
+		SetBuilding(newCapital, bLocator, 1)
+		local newID = newCapital:GetID()
+		for city in player:Cities() do
+			if city:GetID() ~= newID then
+				SetBuilding(city, bLocator, 0)
+			end
 		end
+	end)
+	if not ok then
+		print("NewCityRule: NewCityRule_MoveCapitalLocator failed: " .. tostring(err))
 	end
 end
 
 --==========================================================================================
 -- Per-human-player founding pass
+-- (name kept for compatibility with other scripts; it runs on founding, not per turn)
 --==========================================================================================
 function SetCityPerTurnEffects(player)
-	if player:GetNumCities() <= 0 then return end
+	if player == nil or player:GetNumCities() <= 0 then return end
 
 	if player:IsHuman() then
-		EnsureCapitalLocator(player)
+		local ok, err = pcall(EnsureCapitalLocator, player)
+		if not ok then
+			print("NewCityRule: EnsureCapitalLocator failed: " .. tostring(err))
+		end
 	end
 
 	for city in player:Cities() do
-		dprint("Get the city:", city:GetName())
+		if DEBUG then dprint("Get the city:", city:GetName()) end
 		SafeSetCityLevelByDistance(player, city)
 	end
 end
@@ -184,8 +243,10 @@ local function CitySetSize(city, cityPop, ctx)
 	local level = GetSizeLevel(cityPop)
 
 	-- Size buildings are cumulative: level N => buildings 1..N present, rest absent
+	-- (loop bound is NUM_SIZES, not #bSizes, because bSizes may contain nil holes;
+	--  SetBuilding ignores a nil building ID)
 	SetBuilding(city, bTown, (level == 0) and 1 or 0)
-	for i = 1, #bSizes do
+	for i = 1, NUM_SIZES do
 		SetBuilding(city, bSizes[i], (level >= i) and 1 or 0)
 	end
 
@@ -216,7 +277,7 @@ local function BuildContext(player, civ, isMinor, isHuman, capital)
 		-- Capital-only buildings exist for humans (policies) and China (golden age)
 		clearCapitalOnly = (not isMinor) and (isHuman or isChina),
 		distanceEachTurn = DISTANCE_EACH_TURN and isHuman,
-		capitalID       = capital and capital:GetID() or -1,
+		capitalID       = (capital ~= nil) and capital:GetID() or -1,
 	}
 end
 
@@ -229,21 +290,20 @@ local function SetPolicyPerTurnEffects(player, pCity)
 		local faithToHappiness = 0
 		if player:HasPolicy(polReligiousPolitics) then
 			-- integer-safe (no 0.1 float multiply)
-			faithToHappiness = math.floor(player:GetTotalFaithPerTurn() / 10)
-			if faithToHappiness < 0 then faithToHappiness = 0 end
+			faithToHappiness = IntDiv(player:GetTotalFaithPerTurn(), 10)
 		end
 		SetBuilding(pCity, bFaithPolitics, faithToHappiness)
-		dprint("Faith to Happiness:", faithToHappiness)
+		if DEBUG then dprint("Faith to Happiness:", faithToHappiness) end
 	end
 
 	if polCapitalism ~= nil then
 		local routes = 0
 		if player:HasPolicy(polCapitalism) then
 			routes = player:GetNumInternationalTradeRoutesUsed()
-			if routes < 0 then routes = 0 end
+			if routes == nil or routes < 0 then routes = 0 end
 		end
 		SetBuilding(pCity, bTradeToScience, routes)
-		dprint("Science from trade routes:", routes)
+		if DEBUG then dprint("Science from trade routes:", routes) end
 	end
 end
 
@@ -260,52 +320,69 @@ end
 -- BUILDING_TB_CONVERTS_LAND_BARBARIANS itself modifies PRODUCTION you'd get
 -- feedback (count oscillating turn to turn). If it only gives culture/science
 -- this is fine. Identical on every client, so it is a balance issue, not a desync.
+--
+-- The zero-then-set call sequence is kept on purpose: it is the exact sequence
+-- from the old working script. (It forces a recalc every turn for German cities;
+-- see the notes if you ever want to switch it to SetBuilding for less overhead.)
 --==========================================================================================
-local GERMAN_BUILDING = GameInfoTypes["BUILDING_TB_CONVERTS_LAND_BARBARIANS"]
-
 local function ProcessCity(city, ctx)
-    -- Germany's UA first, using the same calls as the old working script
-    if ctx.isGermany then
-        if GERMAN_BUILDING == nil then
-            print("GERMANY UA ERROR: BUILDING_TB_CONVERTS_LAND_BARBARIANS not found in GameInfoTypes")
-        else
-            local prod = city:GetYieldRate(YieldTypes.YIELD_PRODUCTION)
-            local rate = math.floor(prod / 50)
-            if rate < 0 then rate = 0 end
+	-- Germany's UA first, using the same calls as the old working script
+	if ctx.isGermany then
+		if bGermanProd == nil then
+			-- already reported once at load; stay silent here to avoid per-turn spam
+			if DEBUG then dprint("GERMANY UA ERROR: BUILDING_TB_CONVERTS_LAND_BARBARIANS not found") end
+		else
+			local prod = city:GetYieldRate(YIELD_PRODUCTION)
+			local rate = IntDiv(prod, 50)
 
-            city:SetNumRealBuilding(GERMAN_BUILDING, 0)
-            if rate >= 1 then
-                city:SetNumRealBuilding(GERMAN_BUILDING, rate)
-            end
+			city:SetNumRealBuilding(bGermanProd, 0)
+			if rate >= 1 then
+				city:SetNumRealBuilding(bGermanProd, rate)
+			end
 
-            print("German city: " .. city:GetName() .. " prod: " .. prod ..
-                  " rate: " .. rate ..
-                  " built: " .. city:GetNumRealBuilding(GERMAN_BUILDING))
-        end
-    end
+			if DEBUG then
+				dprint("German city: " .. city:GetName() .. " prod: " .. tostring(prod) ..
+					" rate: " .. rate ..
+					" built: " .. city:GetNumRealBuilding(bGermanProd))
+			end
+		end
+	end
 
-    -- Stale capital-only buildings
-    if ctx.clearCapitalOnly and city:GetID() ~= ctx.capitalID then
-        SetBuilding(city, bFaithPolitics, 0)
-        SetBuilding(city, bTradeToScience, 0)
-        SetBuilding(city, bArtOfWar, 0)
-    end
+	-- Stale capital-only buildings
+	if ctx.clearCapitalOnly and city:GetID() ~= ctx.capitalID then
+		SetBuilding(city, bFaithPolitics, 0)
+		SetBuilding(city, bTradeToScience, 0)
+		SetBuilding(city, bArtOfWar, 0)
+	end
 
-    local pop = city:GetPopulation()
-    if pop >= 1 then
-        CitySetSize(city, pop, ctx)
-    end
+	local pop = city:GetPopulation()
+	if pop >= 1 then
+		CitySetSize(city, pop, ctx)
+	end
 
-    if ctx.distanceEachTurn then
-        SafeSetCityLevelByDistance(ctx.player, city)
-    end
+	if ctx.distanceEachTurn then
+		SafeSetCityLevelByDistance(ctx.player, city)
+	end
 end
-
 
 --==========================================================================================
 -- Single PlayerDoTurn handler
+-- Every stage is isolated with pcall so a failure in one stage (e.g. the capital
+-- effects) can't stop the per-city pass, and a failure in one city can't stop
+-- the other cities.
 --==========================================================================================
-function NewCitySystem(playerID)
+local function ApplyCapitalEffects(player, civ, isHuman, capital)
+	-- Civ UAs (all non-minor players, AI included, as in the original)
+	if civChina ~= nil and civ == civChina then
+		SetGoldenAgeBonus(player, capital)
+	end
+	-- Policy effects (human only, as in the original)
+	if isHuman then
+		SetPolicyPerTurnEffects(player, capital)
+	end
+end
+
+local function DoPlayerTurn(playerID)
 	local player = Players[playerID]
 	if player == nil or player:IsBarbarian() or not player:IsAlive() then
 		return
@@ -322,13 +399,9 @@ function NewCitySystem(playerID)
 	local ctx = BuildContext(player, civ, isMinor, isHuman, capital)
 
 	if not isMinor and capital ~= nil then
-		-- Civ UAs (all non-minor players, AI included, as in the original)
-		if civChina ~= nil and civ == civChina then
-			SetGoldenAgeBonus(player, capital)
-		end
-		-- Policy effects (human only, as in the original)
-		if isHuman then
-			SetPolicyPerTurnEffects(player, capital)
+		local ok, err = pcall(ApplyCapitalEffects, player, civ, isHuman, capital)
+		if not ok then
+			print("NewCityRule: capital effects failed: " .. tostring(err))
 		end
 	end
 
@@ -340,6 +413,13 @@ function NewCitySystem(playerID)
 		end
 	end
 end
+
+function NewCitySystem(playerID)
+	local ok, err = pcall(DoPlayerTurn, playerID)
+	if not ok then
+		print("NewCityRule: NewCitySystem failed for player " .. tostring(playerID) .. ": " .. tostring(err))
+	end
+end
 GameEvents.PlayerDoTurn.Add(NewCitySystem)
 
 --==========================================================================================
@@ -347,7 +427,7 @@ GameEvents.PlayerDoTurn.Add(NewCitySystem)
 -- Applies immediately so new cities don't wait for next turn.
 -- (Captured cities are picked up by the per-turn pass.)
 --==========================================================================================
-function OnCityFounded(playerID, x, y)
+local function DoCityFounded(playerID, x, y)
 	local player = Players[playerID]
 	if player == nil or player:IsBarbarian() then return end
 
@@ -355,14 +435,22 @@ function OnCityFounded(playerID, x, y)
 	local city = plot and plot:GetPlotCity()
 	if city == nil then return end
 
-	-- Human: mark the original capital, then run the capital/distance pass
-	if player:IsHuman() then
-		if city:IsOriginalCapital() then
-			SetBuilding(city, bLocator, 1)
-			dprint("Marked with Capital label!")
+	local isHuman = player:IsHuman()
+
+	-- Human: mark the original capital, then run the capital/distance pass.
+	-- Isolated so a failure here still lets the size buildings below apply.
+	if isHuman then
+		local ok, err = pcall(function()
+			if city:IsOriginalCapital() then
+				SetBuilding(city, bLocator, 1)
+				dprint("Marked with Capital label!")
+			end
+			SetCityPerTurnEffects(player)
+			dprint("Human's New city founded!")
+		end)
+		if not ok then
+			print("NewCityRule: founding (human) pass failed: " .. tostring(err))
 		end
-		SetCityPerTurnEffects(player)
-		dprint("Human's New city founded!")
 	end
 
 	-- Size buildings right away
@@ -370,11 +458,18 @@ function OnCityFounded(playerID, x, y)
 	if pop >= 1 then
 		local isMinor = player:IsMinorCiv()
 		local ctx = BuildContext(player, player:GetCivilizationType(), isMinor,
-			player:IsHuman(), player:GetCapitalCity())
+			isHuman, player:GetCapitalCity())
 		local ok, err = pcall(CitySetSize, city, pop, ctx)
 		if not ok then
 			print("NewCityRule: CitySetSize (founded) failed: " .. tostring(err))
 		end
+	end
+end
+
+function OnCityFounded(playerID, x, y)
+	local ok, err = pcall(DoCityFounded, playerID, x, y)
+	if not ok then
+		print("NewCityRule: OnCityFounded failed: " .. tostring(err))
 	end
 end
 GameEvents.PlayerCityFounded.Add(OnCityFounded)

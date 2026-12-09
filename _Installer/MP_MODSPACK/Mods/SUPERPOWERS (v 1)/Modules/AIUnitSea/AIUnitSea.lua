@@ -1,10 +1,10 @@
 -------------------------------------------------------------------------------
--- AINavalReinforcements.lua  (v3.1 - unit class based, automatic upgrades,
---                              resource requirements)
+-- AINavalReinforcements.lua  (v3.2 - hardened: unit class based, automatic
+--                              upgrades, resource requirements)
 -- Grants AI civs naval units (Capital ship / Escort / Carrier) in their
 -- capital (or largest coastal city) once a tech is known. Every naval TYPE has
 -- its OWN threshold and is topped up only when the AI owns fewer units of that
--- type than that type's threshold (v4: per-type thresholds).
+-- type than that type's threshold (per-type thresholds).
 --
 -- Tiers are resolved by UNIT CLASS per civilization, so a civ whose unique
 -- unit replaces a class (Civilization_UnitClassOverrides) is granted its
@@ -20,9 +20,24 @@
 -- requirements are read from the database. Optionally falls back to the newest
 -- older tier the civ can afford.
 --
--- v3.1 FIX: the legacy Units.ResourceType column does not exist in every
--- ruleset, and indexing a missing column throws "Cannot find key". That
--- access is now wrapped in pcall, so it is used only where the column exists.
+-- v3.2 CHANGES (review / hardening pass):
+--   * FIX: column detection no longer relies on pairs() over a sample row
+--     (NULL columns may be absent from a row, which could hide the legacy
+--     Units.ResourceType column for every unit). Every column read is now a
+--     pcall-protected read; a column is only treated as missing if the read
+--     actually throws, and that result is remembered.
+--   * FIX: threshold rounding. 10 cities * 0.3 is 3.0000000000000004 in
+--     floating point and math.ceil turned it into 4. A small epsilon is now
+--     subtracted before rounding up.
+--   * Turn handler and Resolve() are wrapped in pcall; errors are logged
+--     (capped) instead of propagating. No auto-disable on runtime errors, as
+--     that could desync a multiplayer game if an error hit only one machine.
+--   * CONFIG sections that are missing/malformed fall back to defaults.
+--   * Deterministic: no pairs() over config tables, explicit city-ID
+--     tie-break, duplicate GrantOrder entries removed.
+--   * Performance: spawn city is looked up BEFORE iterating units (landlocked
+--     AIs skip the unit scan); DB data (default unit per class, PrereqTech per
+--     unit, resource requirement index) is resolved once and cached.
 --
 -- Multiplayer safe : no UI calls, no randomness, no stored gameplay state.
 --                    Only runs for AI players inside GameEvents.PlayerDoTurn
@@ -153,9 +168,24 @@ local function num(value, default)
 	return value
 end
 
+-- Error logging is capped so a repeating error cannot flood Lua.log. This
+-- counter only affects printing, never gameplay, so it cannot desync clients.
+local ERROR_LOG_LIMIT = 10
+local errorCount = 0
+local function LogError(where, err)
+	errorCount = errorCount + 1
+	if errorCount <= ERROR_LOG_LIMIT then
+		print("[AINavalReinf] ERROR in " .. tostring(where) .. ": " .. tostring(err))
+		if errorCount == ERROR_LOG_LIMIT then
+			print("[AINavalReinf] further errors suppressed")
+		end
+	end
+end
+
 local activationTechID = nil
 local maxMajorCivs     = 22
-local resolvedTiers    = {}   -- [typeName] = { {classID=, techID=<id or nil>}, ... }
+local typeOrder        = {}   -- ordered, de-duplicated list of type names (from GrantOrder)
+local resolvedTiers    = {}   -- [typeName] = { {classID=, techID=<id or nil>, defaultUnitID=<id or false>}, ... }
 local classToType      = {}   -- [unitClassID] = typeName (configured classes count toward that type's total)
 local thresholds       = {}   -- [typeName] = { base=, perCity=, min=, max= }
 local classOverrides   = {}   -- [civID][classID] = unitID, or false if the civ has no unit of that class
@@ -163,13 +193,52 @@ local civCache         = {}   -- [civID][typeName] = { {unitID=, techID=<id or f
 local unitAI           = {}   -- [typeName] = UnitAI enum value
 local promotionIDs     = {}   -- [typeName] = { promotionID, ... }
 local unitReqCache     = {}   -- [unitID] = { {resID=, cost=}, ... }
+local unitTechCache    = {}   -- [unitID] = { ok=bool, tech=<id or false> }
+local resReqIndex      = nil  -- [unitTypeName] = { {resID=, cost=}, ... } (built lazily, once)
+
+-- Safe column read for GameInfo rows (and any other table). Indexing a column
+-- that does not exist on a GameInfo row throws "Cannot find key". The read is
+-- pcall-protected; if it throws, that column is remembered as missing for this
+-- tag so it is not attempted (and logged) again. A column that exists but is
+-- NULL simply returns nil without throwing, so it is NOT marked missing.
+local missingColumns = {}   -- ["tag.column"] = true
+
+local function SafeGet(row, key, tag)
+	if row == nil then return nil end
+	local id = tostring(tag) .. "." .. tostring(key)
+	if missingColumns[id] then return nil end
+	local ok, value = pcall(function() return row[key] end)
+	if ok then return value end
+	missingColumns[id] = true
+	return nil
+end
+
+local function BuildTypeOrder()
+	typeOrder = {}
+	local seen = {}
+	local src = CONFIG.GrantOrder
+	if type(src) ~= "table" then return end
+	for _, typeName in ipairs(src) do
+		if type(typeName) == "string" and not seen[typeName] then
+			seen[typeName] = true
+			typeOrder[#typeOrder + 1] = typeName
+		end
+	end
+end
 
 local function Resolve()
-	CONFIG.CheckInterval      = math.max(1, math.floor(num(CONFIG.CheckInterval, 1)))
-	CONFIG.MaxGrantsPerCheck  = num(CONFIG.MaxGrantsPerCheck, 999)
+	CONFIG.CheckInterval     = math.max(1, math.floor(num(CONFIG.CheckInterval, 1)))
+	CONFIG.MaxGrantsPerCheck = num(CONFIG.MaxGrantsPerCheck, 999)
 
-	if GameDefines ~= nil and GameDefines.MAX_MAJOR_CIVS ~= nil then
-		maxMajorCivs = GameDefines.MAX_MAJOR_CIVS
+	BuildTypeOrder()
+	if #typeOrder == 0 then
+		print("[AINavalReinf] ERROR: GrantOrder is empty or invalid - script disabled")
+		CONFIG.Enabled = false
+		return
+	end
+
+	if GameDefines ~= nil then
+		maxMajorCivs = num(SafeGet(GameDefines, "MAX_MAJOR_CIVS", "GameDefines"), maxMajorCivs)
 	end
 
 	activationTechID = GameInfoTypes[CONFIG.ActivationTech]
@@ -181,20 +250,21 @@ local function Resolve()
 
 	-- Unique unit overrides: which unit a civ uses for a unit class.
 	for row in GameInfo.Civilization_UnitClassOverrides() do
-		local civID   = GameInfoTypes[row.CivilizationType]
-		local classID = GameInfoTypes[row.UnitClassType]
+		local civID   = GameInfoTypes[SafeGet(row, "CivilizationType", "Overrides")]
+		local classID = GameInfoTypes[SafeGet(row, "UnitClassType", "Overrides")]
 		if civID ~= nil and classID ~= nil then
 			if classOverrides[civID] == nil then classOverrides[civID] = {} end
-			local unitID = row.UnitType and GameInfoTypes[row.UnitType] or nil
+			local unitName = SafeGet(row, "UnitType", "Overrides")
+			local unitID = unitName and GameInfoTypes[unitName] or nil
 			classOverrides[civID][classID] = unitID or false
 		end
 	end
 
 	-- Per-type thresholds (missing fields fall back to Default, then to built-ins).
-	local thrCfg = CONFIG.Thresholds or {}
-	local thrDef = thrCfg.Default or {}
-	for _, typeName in ipairs(CONFIG.GrantOrder) do
-		local t = thrCfg[typeName] or {}
+	local thrCfg = type(CONFIG.Thresholds) == "table" and CONFIG.Thresholds or {}
+	local thrDef = type(thrCfg.Default) == "table" and thrCfg.Default or {}
+	for _, typeName in ipairs(typeOrder) do
+		local t = type(thrCfg[typeName]) == "table" and thrCfg[typeName] or {}
 		local minT = num(t.MinThreshold, num(thrDef.MinThreshold, 0))
 		local maxT = num(t.MaxThreshold, num(thrDef.MaxThreshold, 999))
 		if maxT < minT then maxT = minT end
@@ -206,21 +276,26 @@ local function Resolve()
 		}
 	end
 
-	-- Configured tiers -> class IDs.
-	for _, typeName in ipairs(CONFIG.GrantOrder) do
+	-- Configured tiers -> class IDs (+ default unit and optional tech override).
+	local tiersCfg = type(CONFIG.Tiers) == "table" and CONFIG.Tiers or {}
+	for _, typeName in ipairs(typeOrder) do
 		local list = {}
-		local src = CONFIG.Tiers[typeName]
-		if src then
+		local src = tiersCfg[typeName]
+		if type(src) == "table" then
 			for _, tier in ipairs(src) do
-				local classID = nil
-				local label = tostring(tier.Class or tier.Unit)
-				if tier.Class ~= nil then
-					classID = GameInfoTypes[tier.Class]
-				elseif tier.Unit ~= nil then
-					local info = GameInfo.Units[tier.Unit]
-					if info ~= nil then classID = GameInfoTypes[info.Class] end
+				local label = "?"
+				local className = nil
+				if type(tier) == "table" then
+					label = tostring(tier.Class or tier.Unit)
+					if tier.Class ~= nil then
+						className = tier.Class
+					elseif tier.Unit ~= nil then
+						local info = GameInfo.Units[tier.Unit]
+						if info ~= nil then className = SafeGet(info, "Class", "Units") end
+					end
 				end
 
+				local classID = className ~= nil and GameInfoTypes[className] or nil
 				local ok = true
 				local techID = nil
 				if classID == nil then
@@ -235,7 +310,15 @@ local function Resolve()
 				end
 
 				if ok then
-					list[#list + 1] = { classID = classID, techID = techID }
+					-- Default unit of the class, resolved once here.
+					local defaultUnitID = false
+					local classInfo = GameInfo.UnitClasses[className]
+					local defName = classInfo ~= nil and SafeGet(classInfo, "DefaultUnit", "UnitClasses") or nil
+					if defName ~= nil and GameInfoTypes[defName] ~= nil then
+						defaultUnitID = GameInfoTypes[defName]
+					end
+
+					list[#list + 1] = { classID = classID, techID = techID, defaultUnitID = defaultUnitID }
 					if classToType[classID] == nil then
 						classToType[classID] = typeName
 					elseif classToType[classID] ~= typeName then
@@ -249,20 +332,25 @@ local function Resolve()
 		resolvedTiers[typeName] = list
 	end
 
-	-- Optional unit AI per type.
-	for typeName, aiName in pairs(CONFIG.UnitAI or {}) do
-		local aiID = GameInfoTypes[aiName] or (UnitAITypes ~= nil and UnitAITypes[aiName]) or nil
-		if aiID ~= nil then
-			unitAI[typeName] = aiID
-		else
-			print("[AINavalReinf] WARNING: unknown unit AI '" .. tostring(aiName) .. "', using default")
+	-- Optional unit AI per type (ipairs over the type list keeps it deterministic).
+	local aiCfg = type(CONFIG.UnitAI) == "table" and CONFIG.UnitAI or {}
+	for _, typeName in ipairs(typeOrder) do
+		local aiName = aiCfg[typeName]
+		if aiName ~= nil then
+			local aiID = GameInfoTypes[aiName]
+			if aiID == nil and UnitAITypes ~= nil then aiID = SafeGet(UnitAITypes, aiName, "UnitAITypes") end
+			if aiID ~= nil then
+				unitAI[typeName] = aiID
+			else
+				print("[AINavalReinf] WARNING: unknown unit AI '" .. tostring(aiName) .. "', using default")
+			end
 		end
 	end
 
 	-- Promotions per type (the "All" list is added to every type).
-	local promoCfg = CONFIG.Promotions or {}
+	local promoCfg = type(CONFIG.Promotions) == "table" and CONFIG.Promotions or {}
 	local allIDs = {}
-	for _, promoName in ipairs(promoCfg.All or {}) do
+	for _, promoName in ipairs(type(promoCfg.All) == "table" and promoCfg.All or {}) do
 		local promoID = GameInfoTypes[promoName]
 		if promoID ~= nil then
 			allIDs[#allIDs + 1] = promoID
@@ -270,10 +358,11 @@ local function Resolve()
 			print("[AINavalReinf] WARNING: unknown promotion '" .. tostring(promoName) .. "', ignoring")
 		end
 	end
-	for _, typeName in ipairs(CONFIG.GrantOrder) do
+	for _, typeName in ipairs(typeOrder) do
 		local ids = {}
 		for _, promoID in ipairs(allIDs) do ids[#ids + 1] = promoID end
-		for _, promoName in ipairs(promoCfg[typeName] or {}) do
+		local own = type(promoCfg[typeName]) == "table" and promoCfg[typeName] or {}
+		for _, promoName in ipairs(own) do
 			local promoID = GameInfoTypes[promoName]
 			if promoID ~= nil then
 				ids[#ids + 1] = promoID
@@ -283,6 +372,28 @@ local function Resolve()
 		end
 		promotionIDs[typeName] = ids
 	end
+end
+
+-- Tech requirement of a unit (from PrereqTech), cached.
+-- Returns ok, techID  (techID = false means "no tech requirement").
+-- ok = false means PrereqTech names a tech that does not exist: skip the unit.
+local function GetUnitTech(unitID)
+	local cached = unitTechCache[unitID]
+	if cached == nil then
+		cached = { ok = true, tech = false }
+		local unitInfo = GameInfo.Units[unitID]
+		local techName = unitInfo ~= nil and SafeGet(unitInfo, "PrereqTech", "Units") or nil
+		if techName ~= nil then
+			local techID = GameInfoTypes[techName]
+			if techID == nil then
+				cached.ok = false
+			else
+				cached.tech = techID
+			end
+		end
+		unitTechCache[unitID] = cached
+	end
+	return cached.ok, cached.tech
 end
 
 -- The civ's own unit for each tier of a type (unique units substituted), cached.
@@ -300,27 +411,18 @@ local function GetCivTiers(civID, typeName)
 	local list = {}
 	local overrides = classOverrides[civID]
 	for _, tier in ipairs(resolvedTiers[typeName] or {}) do
-		local unitID = nil
+		local unitID
 		if overrides ~= nil and overrides[tier.classID] ~= nil then
 			unitID = overrides[tier.classID]            -- unique unit, or false (none)
 		else
-			local classInfo = GameInfo.UnitClasses[tier.classID]
-			if classInfo ~= nil and classInfo.DefaultUnit ~= nil then
-				unitID = GameInfoTypes[classInfo.DefaultUnit]
-			end
+			unitID = tier.defaultUnitID                 -- default unit of the class, or false
 		end
 
 		if unitID then
 			local ok = true
 			local techID = tier.techID
 			if techID == nil then
-				techID = false                          -- false = no tech requirement
-				local unitInfo = GameInfo.Units[unitID]
-				local techName = unitInfo and unitInfo.PrereqTech or nil
-				if techName ~= nil then
-					techID = GameInfoTypes[techName]
-					if techID == nil then ok = false end
-				end
+				ok, techID = GetUnitTech(unitID)
 			end
 			if ok then
 				list[#list + 1] = { unitID = unitID, techID = techID }
@@ -332,37 +434,28 @@ local function GetCivTiers(civID, typeName)
 	return list
 end
 
--- Safe column reads for GameInfo rows. Indexing a column that does not exist
--- throws (and logs) "Cannot find key". To avoid touching missing columns at
--- all, the column names of a table are learned once from a sample row using
--- pairs() (which does not trigger the missing-key error). If the columns
--- cannot be listed, it falls back to a pcall-protected read.
-local columnSets = {}   -- [tag] = { [columnName] = true } or false (unknown)
+-- Builds, once, an index of Unit_ResourceQuantityRequirements by unit type.
+local function BuildResourceIndex()
+	resReqIndex = {}
+	local okTable, tbl = pcall(function() return GameInfo.Unit_ResourceQuantityRequirements end)
+	if not okTable or tbl == nil then return end
 
-local function LearnColumns(tag, row)
-	local known = columnSets[tag]
-	if known ~= nil then return known end
-	known = false
-	pcall(function()
-		local set, any = {}, false
-		for k in pairs(row) do
-			set[k] = true
-			any = true
+	local okLoop, err = pcall(function()
+		for row in tbl() do
+			local unitType = SafeGet(row, "UnitType", "ResReq")
+			local resName  = SafeGet(row, "ResourceType", "ResReq")
+			local resID    = resName ~= nil and GameInfoTypes[resName] or nil
+			if unitType ~= nil and resID ~= nil then
+				local list = resReqIndex[unitType]
+				if list == nil then
+					list = {}
+					resReqIndex[unitType] = list
+				end
+				list[#list + 1] = { resID = resID, cost = num(SafeGet(row, "Cost", "ResReq"), 1) }
+			end
 		end
-		if any then known = set end
 	end)
-	columnSets[tag] = known
-	return known
-end
-
-local function SafeGet(row, key, tag)
-	if tag ~= nil then
-		local known = LearnColumns(tag, row)
-		if known and not known[key] then return nil end
-	end
-	local ok, value = pcall(function() return row[key] end)
-	if ok then return value end
-	return nil
+	if not okLoop then LogError("BuildResourceIndex", err) end
 end
 
 -- Strategic resources a unit needs, read from the database and cached.
@@ -376,27 +469,18 @@ local function GetUnitResourceReqs(unitID)
 		local seen = {}
 
 		-- Standard source: Unit_ResourceQuantityRequirements (UnitType, ResourceType, Cost).
-		-- Every column read goes through SafeGet, because indexing a column that
-		-- does not exist on a GameInfo row throws "Cannot find key".
-		local okTable, tbl = pcall(function() return GameInfo.Unit_ResourceQuantityRequirements end)
-		if okTable and tbl ~= nil then
-			pcall(function()
-				for row in tbl() do
-					if SafeGet(row, "UnitType", "ResReq") == info.Type then
-						local resName = SafeGet(row, "ResourceType", "ResReq")
-						local resID = resName ~= nil and GameInfoTypes[resName] or nil
-						if resID ~= nil and not seen[resID] then
-							reqs[#reqs + 1] = { resID = resID, cost = num(SafeGet(row, "Cost", "ResReq"), 1) }
-							seen[resID] = true
-						end
-					end
-				end
-			end)
+		if resReqIndex == nil then BuildResourceIndex() end
+		local unitType = SafeGet(info, "Type", "Units")
+		for _, req in ipairs(unitType ~= nil and resReqIndex[unitType] or {}) do
+			if not seen[req.resID] then
+				reqs[#reqs + 1] = { resID = req.resID, cost = req.cost }
+				seen[req.resID] = true
+			end
 		end
 
 		-- Legacy single-resource column (1 required). This column does not
-		-- exist in every ruleset, and indexing a missing column on a GameInfo
-		-- row throws "Cannot find key", so the access is wrapped in pcall.
+		-- exist in every ruleset; SafeGet handles that (a NULL value is simply
+		-- nil, a missing column is caught and remembered).
 		local legacyRes = SafeGet(info, "ResourceType", "Units")
 		if legacyRes ~= nil then
 			local resID = GameInfoTypes[legacyRes]
@@ -467,7 +551,7 @@ end
 -- One pass over the player's units: how many they own of each configured type.
 local function CountByType(player)
 	local counts = {}
-	for _, typeName in ipairs(CONFIG.GrantOrder) do counts[typeName] = 0 end
+	for _, typeName in ipairs(typeOrder) do counts[typeName] = 0 end
 	for unit in player:Units() do
 		local typeName = classToType[unit:GetUnitClassType()]
 		if typeName ~= nil then
@@ -484,8 +568,8 @@ local function IsCoastalCity(city)
 	return city:IsCoastal()      -- game default threshold
 end
 
--- Capital if coastal, otherwise largest coastal city (ties: first found, which
--- is deterministic because city iteration order is identical on all clients).
+-- Capital if coastal, otherwise largest coastal city. Ties are broken by the
+-- lowest city ID, so the result never depends on iteration order.
 local function GetSpawnCity(player)
 	local capital = player:GetCapitalCity()
 	if capital ~= nil and IsCoastalCity(capital) then
@@ -493,20 +577,25 @@ local function GetSpawnCity(player)
 	end
 	if not CONFIG.FallbackToCoastalCity then return nil end
 
-	local best, bestPop = nil, -1
+	local best, bestPop, bestID = nil, -1, nil
 	for city in player:Cities() do
 		if IsCoastalCity(city) then
 			local pop = city:GetPopulation()
-			if pop > bestPop then best, bestPop = city, pop end
+			local id  = city:GetID()
+			if pop > bestPop or (pop == bestPop and bestID ~= nil and id < bestID) then
+				best, bestPop, bestID = city, pop, id
+			end
 		end
 	end
 	return best
 end
 
+local THRESHOLD_EPSILON = 0.000001   -- guards math.ceil against float noise (10 * 0.3 = 3.0000000000000004)
+
 local function GetThreshold(typeName, numCities)
 	local cfg = thresholds[typeName]
 	if cfg == nil then return 0 end
-	local t = math.ceil(cfg.base + numCities * cfg.perCity)
+	local t = math.ceil(cfg.base + numCities * cfg.perCity - THRESHOLD_EPSILON)
 	if t < cfg.min then t = cfg.min end
 	if t > cfg.max then t = cfg.max end
 	return t
@@ -515,9 +604,7 @@ end
 ---------------------------------------------------------------------------
 -- MAIN HANDLER
 ---------------------------------------------------------------------------
-local function OnPlayerDoTurn(playerID)
-	if not CONFIG.Enabled then return end
-
+local function DoReinforcements(playerID)
 	-- Cheapest rejections first (no lookups): city-states and barbarians.
 	if playerID >= maxMajorCivs then return end
 
@@ -541,11 +628,18 @@ local function OnPlayerDoTurn(playerID)
 	local teamTechs = Teams[player:GetTeam()]:GetTeamTechs()
 	if not teamTechs:HasTech(activationTechID) then return end
 
-	local order = CONFIG.GrantOrder
+	local order = typeOrder
 	local numTypes = #order
 	if numTypes == 0 then return end
 
-	-- Only now iterate units. Per-type shortfall, counted before any grant.
+	-- Find the spawn city BEFORE scanning units: landlocked AIs skip the scan.
+	local city = GetSpawnCity(player)
+	if city == nil then
+		dprint("player", playerID, "has no coastal city")
+		return
+	end
+
+	-- Per-type shortfall, counted before any grant.
 	local counts = CountByType(player)
 	local missing = {}
 	local anyMissing = false
@@ -557,15 +651,10 @@ local function OnPlayerDoTurn(playerID)
 	end
 	if not anyMissing then return end
 
-	local city = GetSpawnCity(player)
-	if city == nil then
-		dprint("player", playerID, "has no coastal city")
-		return
-	end
-
 	local x, y = city:GetX(), city:GetY()
 	local civID = player:GetCivilizationType()
 	local maxGrants = CONFIG.MaxGrantsPerCheck
+	local grantCfg = type(CONFIG.GrantPerType) == "table" and CONFIG.GrantPerType or {}
 	local granted = 0
 	local pending = {}   -- [resourceID] = amount used by this check's grants but not yet deducted by the engine
 
@@ -574,7 +663,7 @@ local function OnPlayerDoTurn(playerID)
 
 	for i = 0, numTypes - 1 do
 		local typeName = order[((startIdx + i) % numTypes) + 1]
-		local want = math.min(num(CONFIG.GrantPerType[typeName], 0), missing[typeName] or 0)
+		local want = math.min(num(grantCfg[typeName], 0), missing[typeName] or 0)
 		for _ = 1, want do
 			if granted >= maxGrants then break end
 
@@ -613,11 +702,32 @@ local function OnPlayerDoTurn(playerID)
 	end
 end
 
+-- pcall wrapper: an unexpected error is logged (capped) and swallowed, so it
+-- can never take down the turn processing. It deliberately does NOT disable
+-- the script: if an error ever occurred on only one machine, a local disable
+-- would desync multiplayer games.
+local function OnPlayerDoTurn(playerID)
+	if not CONFIG.Enabled then return end
+	local ok, err = pcall(DoReinforcements, playerID)
+	if not ok then LogError("OnPlayerDoTurn(" .. tostring(playerID) .. ")", err) end
+end
+
 ---------------------------------------------------------------------------
 -- INIT
 ---------------------------------------------------------------------------
-Resolve()
-if CONFIG.Enabled then
-	GameEvents.PlayerDoTurn.Add(OnPlayerDoTurn)
-	dprint("loaded")
+do
+	local okResolve, errResolve = pcall(Resolve)
+	if not okResolve then
+		print("[AINavalReinf] ERROR during setup, script disabled: " .. tostring(errResolve))
+		CONFIG.Enabled = false
+	end
+
+	if CONFIG.Enabled then
+		local okAdd, errAdd = pcall(function() GameEvents.PlayerDoTurn.Add(OnPlayerDoTurn) end)
+		if okAdd then
+			dprint("loaded")
+		else
+			print("[AINavalReinf] ERROR registering PlayerDoTurn handler: " .. tostring(errAdd))
+		end
+	end
 end

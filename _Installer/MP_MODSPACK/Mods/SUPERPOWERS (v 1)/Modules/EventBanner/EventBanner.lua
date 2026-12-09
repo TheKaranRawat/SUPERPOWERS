@@ -20,10 +20,36 @@
 --    reaches the same result.
 --  * The first poll after load is silent, so loading a save never replays
 --    old events.
---  * Random text uses math.random on the UI side only. It never touches the
---    gameplay RNG, so it cannot desync.
+--  * Text variants are picked from a hash of the event itself (turn + civs +
+--    place), NOT from math.random, so every client picks the same wording and
+--    nothing here depends on an RNG at all.
+--
+-- Hardening notes:
+--  * Every game event handler, the poll, the update loop and every icon /
+--    text call is wrapped in pcall. A bad row, a missing control or a nil
+--    player can skip one banner but cannot stop the script or spam errors.
+--  * One broken milestone no longer blocks the rest of the poll.
 -------------------------------------------------
 include("IconSupport")
+
+-------------------------------------------------
+-- SANITY: make sure the XML controls this script drives actually exist
+-------------------------------------------------
+do
+    local needed = {
+        "BannerAlpha", "BannerSlide", "Headline", "Desc", "EventIcon", "Accent",
+        "CivIconBox", "CivIconBG", "CivIconShadow", "CivIcon",
+        "LeftCivBox", "LeftCivIconBG", "LeftCivIconShadow", "LeftCivIcon",
+    }
+    local missing = {}
+    for _, name in ipairs(needed) do
+        if Controls[name] == nil then missing[#missing + 1] = name end
+    end
+    if #missing > 0 then
+        print("EventBanner: EventBanner.xml is missing controls: " .. table.concat(missing, ", ") .. " - script not started")
+        return
+    end
+end
 
 -------------------------------------------------
 -- CONFIG: timing / look
@@ -44,6 +70,10 @@ local UNKNOWN_CIV_ADJ = "Unknown"      -- adjective for civs you haven't met
 local UNKNOWN_CIV_NAME  = "Unknown Civ"
 local UNKNOWN_CITY_NAME = "an unknown city"   -- {CITY} for civs you haven't met (hides where it happened)
 local CITY_FALLBACK     = "a city"            -- {CITY} when no city could be worked out
+
+-- Multiplayer privacy: if true, a city name is only shown when the city's tile is
+-- revealed to YOU (otherwise {CITY} becomes CITY_FALLBACK). Default false = world-news style.
+local HIDE_UNREVEALED_CITY_NAMES = false
 
 -------------------------------------------------
 -- TREATY ICON (friendship + defensive pact)
@@ -78,8 +108,8 @@ local NUKE_UNIT_KEYS = { "UNIT_ATOMIC_BOMB", "UNIT_NUCLEAR_MISSILE" }
 --   nuke warn  : {OLD} {NEW} {CITY}          ({CIV} = old owner)   + {OLD_ADJ} {NEW_ADJ}
 --   nuke strike: {LAUNCHER} {OWNER} {CITY} {CASUALTIES}   + {LAUNCHER_ADJ} {OWNER_ADJ}
 -- Titles / descs may be plain text or TXT_KEYs.
--- Give a group several `variants` and one is picked at random each time
--- (never the same one twice in a row). A single title/desc also works:
+-- Give a group several `variants` and one is picked deterministically from the event
+-- (never the same one twice in a row on this client). A single title/desc also works:
 --     { title = "...", desc = "..." }
 -------------------------------------------------
 
@@ -109,7 +139,7 @@ local EVENTS = {
       id = "2000_AD",
       kind = "YEAR", year = 2000,
       icon = "EB_ZeroAD.dds",
-      title = "A New Millenium",
+      title = "A New Millennium",
       desc  = "The world has reached 2000 AD." },
     ]]--
 
@@ -190,7 +220,7 @@ local EVENTS = {
     { id = "TECH_STEAM_POWER",
       kind = "TECH", key = "TECH_STEAM_POWER",       -- custom .dds image
       icon = "EB_Philosophy.dds",
-      title = "The Future is a Kettle",
+      title = "The Future in a Kettle",
       desc  = "Innovators in {CITY} claim their new 'Steam Donkey' does the work of ten men. Our advisors state such 'toys' will fall into irrelevance soon." },
 
     { id = "TECH_INDUSTRIALIZATION",
@@ -263,7 +293,7 @@ local EVENTS = {
       kind = "TECH", key = "TECH_INTERNET",       -- custom .dds image
       icon = "EB_Philosophy.dds",
       title = "A Series of Tubes",
-      desc  = "A network of computers has been established in {CITY} allowing instant connectivity. Critics claims this expensive system is not commercially viable." },
+      desc  = "A network of computers has been established in {CITY} allowing instant connectivity. Critics claim this expensive system is not commercially viable." },
 
     { id = "TECH_NUCLEAR_FUSION",
       kind = "TECH", key = "TECH_NUCLEAR_FUSION",       -- custom .dds image
@@ -275,7 +305,7 @@ local EVENTS = {
       kind = "TECH", key = "TECH_SPACE_TECHNOLOGY",       -- custom .dds image
       icon = "EB_Philosophy.dds",
       title = "The Final Frontier?",
-      desc  = "An unannounced launch was detected over the skies of {CITY}. The flaming hunk of metal broke through our atomspheric prison, man was now truly free." },
+      desc  = "An unannounced launch was detected over the skies of {CITY}. The flaming hunk of metal broke through our atmospheric prison, man was now truly free." },
     
     --[[
     { id = "TECH_INTERSTELLAR_TRAVEL",
@@ -352,7 +382,7 @@ local EVENTS = {
     { id = "UNIT_KNIGHT",
       kind = "UNIT", key = "UNIT_KNIGHT",           -- shows the Knight's own icon
       title = "{CIV_ADJ} Chivalry",
-      desc  = "Noblemen in {CITY} have begun taking a liking to cavalry and heavy armor. According to reports these amoured beasts are almost unstoppable in battle." },
+      desc  = "Noblemen in {CITY} have begun taking a liking to cavalry and heavy armor. According to reports these armoured beasts are almost unstoppable in battle." },
     
     { id = "UNIT_CROSSBOWMAN",
       kind = "UNIT", key = "UNIT_CROSSBOWMAN",           -- shows the Knight's own icon
@@ -377,7 +407,7 @@ local EVENTS = {
     { id = "UNIT_VOLLEY_GUN",
       kind = "UNIT", key = "UNIT_VOLLEY_GUN",           -- shows the Knight's own icon
       title = "Machinery of Death",
-      desc  = "The roar of screams and a thousand shrieking projectiles filled a lonely valley. They say {CIV_ADJ} death had finally been succesfully industrialized." },
+      desc  = "The roar of screams and a thousand shrieking projectiles filled a lonely valley. They say {CIV_ADJ} death had finally been successfully industrialized." },
 
     { id = "UNIT_DREADNOUGHT",
       kind = "UNIT", key = "UNIT_DREADNOUGHT",           -- shows the Knight's own icon
@@ -621,6 +651,8 @@ local WORLD = {
     },
 
     -- shown right after a capture, if the civ that lost the city still owns nuclear weapons
+    -- (note: this reads the old owner's unit list, which is hidden information in a competitive
+    --  multiplayer game. Set enabled = false, or scope = "ME", if that matters to you.)
     NUKE_WARNING = {
         enabled = true, scope = "ALL",
         variants = {
@@ -663,29 +695,61 @@ local popSnap    = {}      -- "x:y" -> city population at the last turn start (f
 local nukeCache  = {}      -- playerID -> { turn = n, has = bool } (does this civ own nuclear weapons?)
 
 -------------------------------------------------
+-- SMALL HELPERS
+-------------------------------------------------
+-- the local viewer's player id, or nil when there isn't a valid one (loading, observer, etc.)
+local function GetActive()
+    local active = Game.GetActivePlayer()
+    if active == nil or active < 0 or Players[active] == nil then return nil end
+    return active
+end
+
+-- deterministic text seed: turn + a few ids that every client agrees on
+local function MakeSeed(tag, ...)
+    local parts = { tag, tostring(Game.GetGameTurn()) }
+    for i = 1, select("#", ...) do
+        parts[#parts + 1] = tostring((select(i, ...)))
+    end
+    return table.concat(parts, ":")
+end
+
+local function HashSeed(seed)
+    local h = 5381
+    seed = tostring(seed or "")
+    for i = 1, #seed do
+        h = (h * 33 + string.byte(seed, i)) % 2147483647
+    end
+    return h
+end
+
+-------------------------------------------------
 -- SETUP: resolve database keys once
 -------------------------------------------------
 local function ResolveEvents()
     watching = {}
     for _, ev in ipairs(EVENTS) do
-        local ok = true
-        if ev.kind == "TECH" then
-            ev.ref  = GameInfoTypes[ev.key]
-            ev.info = GameInfo.Technologies[ev.key]
-            ok = (ev.ref ~= nil)
-        elseif ev.kind == "UNIT" then
-            local info = GameInfo.Units[ev.key]
-            ev.info = info
-            ev.ref  = info and GameInfoTypes[info.Class] or nil
-            ok = (ev.ref ~= nil)
-        elseif ev.kind == "BUILDING" then
-            local info = GameInfo.Buildings[ev.key]
-            ev.info = info
-            ev.ref  = info and GameInfoTypes[info.BuildingClass] or nil
-            ok = (ev.ref ~= nil)
-        elseif ev.kind == "YEAR" then
-            ok = (ev.year ~= nil)
-        else
+        local ok = false
+        local good, err = pcall(function()
+            if ev.kind == "TECH" then
+                ev.ref  = GameInfoTypes[ev.key]
+                ev.info = GameInfo.Technologies[ev.key]
+                ok = (ev.ref ~= nil)
+            elseif ev.kind == "UNIT" then
+                local info = GameInfo.Units[ev.key]
+                ev.info = info
+                ev.ref  = info and GameInfoTypes[info.Class] or nil
+                ok = (ev.ref ~= nil)
+            elseif ev.kind == "BUILDING" then
+                local info = GameInfo.Buildings[ev.key]
+                ev.info = info
+                ev.ref  = info and GameInfoTypes[info.BuildingClass] or nil
+                ok = (ev.ref ~= nil)
+            elseif ev.kind == "YEAR" then
+                ok = (type(ev.year) == "number")
+            end
+        end)
+        if not good then
+            print("EventBanner: error resolving event '" .. tostring(ev.id) .. "': " .. tostring(err))
             ok = false
         end
 
@@ -703,9 +767,13 @@ end
 -- true if the viewer is allowed to see WHICH civ did it (themselves, same team, or met)
 local function CanSee(activePlayerID, pid)
     if REVEAL_UNMET_CIVS then return true end
-    local myTeam    = Players[activePlayerID]:GetTeam()
-    local theirTeam = Players[pid]:GetTeam()
-    return myTeam == theirTeam or Teams[myTeam]:IsHasMet(theirTeam)
+    local pActive, pOther = Players[activePlayerID], Players[pid]
+    if not pActive or not pOther then return false end
+    local myTeam    = pActive:GetTeam()
+    local theirTeam = pOther:GetTeam()
+    if myTeam == theirTeam then return true end
+    local team = Teams[myTeam]
+    return team ~= nil and team:IsHasMet(theirTeam) and true or false
 end
 
 local function IsUnknown(activePlayerID, pid)
@@ -720,8 +788,12 @@ local function HiddenByUnknown(cfg, active, a, b)
 end
 
 local function Involves(activePlayerID, a, b)
-    local myTeam = Players[activePlayerID]:GetTeam()
-    return Players[a]:GetTeam() == myTeam or (b ~= nil and Players[b]:GetTeam() == myTeam)
+    local pActive = Players[activePlayerID]
+    if not pActive then return false end
+    local myTeam = pActive:GetTeam()
+    local pa, pb = Players[a], b ~= nil and Players[b] or nil
+    if pa and pa:GetTeam() == myTeam then return true end
+    return pb ~= nil and pb:GetTeam() == myTeam
 end
 
 -- order a pair so the viewer is first when involved, otherwise lowest ID first
@@ -735,18 +807,26 @@ end
 
 local function CivAdj(pid, unknown)
     if unknown then return UNKNOWN_CIV_ADJ end
-    return Locale.ConvertTextKey(Players[pid]:GetCivilizationAdjectiveKey())
+    local ok, s = pcall(function()
+        return Locale.ConvertTextKey(Players[pid]:GetCivilizationAdjectiveKey())
+    end)
+    if ok and s and s ~= "" then return s end
+    return UNKNOWN_CIV_ADJ
 end
 
 local function CivName(pid, unknown)
     if unknown then return UNKNOWN_CIV_NAME end
-    return Locale.ConvertTextKey(Players[pid]:GetCivilizationShortDescriptionKey())
+    local ok, s = pcall(function()
+        return Locale.ConvertTextKey(Players[pid]:GetCivilizationShortDescriptionKey())
+    end)
+    if ok and s and s ~= "" then return s end
+    return UNKNOWN_CIV_NAME
 end
 
 -------------------------------------------------
--- TEXT: random variant + token filling
+-- TEXT: deterministic variant + token filling
 -------------------------------------------------
-local function Pick(group)
+local function Pick(group, seed)
     local list = group.variants
     if not list then
         list = { { title = group.title, desc = group.desc } }
@@ -756,8 +836,9 @@ local function Pick(group)
     if n == 0 then return { title = "", desc = "" } end
     local i = 1
     if n > 1 then
-        i = math.random(n)
-        if i == group._last then i = (i % n) + 1 end   -- never the same twice in a row
+        i = (HashSeed(seed) % n) + 1
+        -- cosmetic only: avoid showing the same wording twice in a row on this client
+        if i == group._last then i = (i % n) + 1 end
     end
     group._last = i
     return list[i]
@@ -765,6 +846,7 @@ end
 
 local function Fill(str, tokens)
     if str == nil then return "" end
+    str = tostring(str)
     if string.sub(str, 1, 7) == "TXT_KEY" then
         str = Locale.ConvertTextKey(str)
     end
@@ -773,7 +855,7 @@ local function Fill(str, tokens)
 end
 
 local function FormatNumber(n)
-    local s = tostring(math.floor(n + 0.5))
+    local s = tostring(math.floor((n or 0) + 0.5))
     local k
     repeat
         s, k = string.gsub(s, "^(-?%d+)(%d%d%d)", "%1,%2")
@@ -809,7 +891,7 @@ local NUKE_TYPE_SET = nil
 -- captures in one turn doesn't rescan the civ's units every time)
 local function OwnerHasNukes(pid)
     local pPlayer = Players[pid]
-    if not pPlayer then return false end
+    if not pPlayer or not pPlayer:IsAlive() then return false end
 
     local turn = Game.GetGameTurn()
     local cached = nukeCache[pid]
@@ -821,7 +903,7 @@ local function OwnerHasNukes(pid)
             local id = GameInfoTypes[key]
             if id then NUKE_TYPE_SET[id] = true end
         end
-        if TSAR_INFO then NUKE_TYPE_SET[TSAR_INFO.ID] = true end
+        if TSAR_INFO and TSAR_INFO.ID then NUKE_TYPE_SET[TSAR_INFO.ID] = true end
     end
 
     local ok, result = pcall(function()
@@ -838,17 +920,20 @@ local function OwnerHasNukes(pid)
     return has
 end
 
--- remembers every city's population once per turn, so the strike banner can show the real loss
+-- remembers every city's population once per turn, so the strike banner can show the real loss.
+-- A fresh table every time, so destroyed / renamed cities never leave stale numbers behind.
 local function SnapshotPopulations()
+    local snap = {}
     local maxP = GameDefines.MAX_CIV_PLAYERS or (GameDefines.MAX_MAJOR_CIVS + GameDefines.MAX_MINOR_CIVS)
     for pid = 0, maxP - 1 do
         local p = Players[pid]
         if p and p:IsAlive() then
             for city in p:Cities() do
-                popSnap[city:GetX() .. ":" .. city:GetY()] = city:GetPopulation()
+                snap[city:GetX() .. ":" .. city:GetY()] = city:GetPopulation()
             end
         end
     end
+    popSnap = snap
 end
 
 -------------------------------------------------
@@ -865,27 +950,52 @@ local function PlayerColorVec(pid, which)
     return Vector4(c.Red, c.Green, c.Blue, 1)
 end
 
--- "?" placeholder for civs the viewer hasn't met. The unknown-civ icon is the game's
--- CIVILIZATION_RANDOM entry (index 22 of CIV_COLOR_ATLAS), a complete round badge,
--- so the BG and shadow images are hidden.
+-- resolve the "?" icon once (the game's CIVILIZATION_RANDOM entry, a complete round badge,
+-- so the BG and shadow images are hidden)
+local UNKNOWN_ICON_INDEX, UNKNOWN_ICON_ATLAS = 23, "CIV_COLOR_ATLAS"
+pcall(function()
+    local row = GameInfo.Civilizations["CIVILIZATION_RANDOM"]
+    if row and row.PortraitIndex and row.IconAtlas then
+        UNKNOWN_ICON_INDEX, UNKNOWN_ICON_ATLAS = row.PortraitIndex, row.IconAtlas
+    end
+end)
+
 local function SetUnknownFlag(f)
     f.bg:SetHide(true)
     f.shadow:SetHide(true)
-    pcall(function() f.icon:SetColor(Vector4(1, 1, 1, 1)) end)   -- clear any civ tint
-    IconHookup(23, 128, "CIV_COLOR_ATLAS", f.icon)
-    --questionTextureSheet = IconLookup( 23, 32, "CIV_COLOR_ATLAS" );
+    pcall(function() f.icon:SetColor(Vector4(1, 1, 1, 1)) end)
+    local shown = false
+    for _, size in ipairs({ 128, 64, 45 }) do
+        if IconHookup(UNKNOWN_ICON_INDEX, size, UNKNOWN_ICON_ATLAS, f.icon) then
+            pcall(function() f.icon:SetSizeVal(CIV_ICON_SIZE, CIV_ICON_SIZE) end)  -- scale up if smaller
+            shown = true
+            break
+        end
+    end
+    f.icon:SetHide(not shown)
+    if not shown then
+        print("EventBanner: unknown-civ icon failed to load")
+    end
 end
 
 -- Round civ flag via the game's own CivIconHookup (same call shape the base UI uses).
 local function SetKnownFlag(f, pid)
     f.bg:SetHide(false)
     f.shadow:SetHide(false)
+    f.icon:SetHide(false)                                          -- may have been hidden by a failed "?" icon
+    pcall(function() f.icon:SetColor(Vector4(1, 1, 1, 1)) end)     -- clear any leftover tint
     CivIconHookup(pid, CIV_ICON_SIZE, f.icon, f.bg, f.shadow, false, true)
 end
 
 local function SetFlag(f, pid, unknown)
     f.box:SetHide(false)
-    if unknown then SetUnknownFlag(f) else SetKnownFlag(f, pid) end
+    local ok, err = pcall(function()
+        if unknown then SetUnknownFlag(f) else SetKnownFlag(f, pid) end
+    end)
+    if not ok then
+        print("EventBanner: civ icon error: " .. tostring(err))
+        f.box:SetHide(true)
+    end
 end
 
 local function SetAccent(spec)
@@ -903,6 +1013,7 @@ local function SetAccent(spec)
 end
 
 local function ShowAtlasIcon(index, atlas)
+    if type(index) ~= "number" or atlas == nil then return false end
     local size = EVENT_ICON_SIZE
     local shown = IconHookup(index, size, atlas, Controls.EventIcon)
     if not shown then                       -- atlas has no icon at this size: try 64
@@ -910,10 +1021,11 @@ local function ShowAtlasIcon(index, atlas)
         shown = IconHookup(index, size, atlas, Controls.EventIcon)
     end
     Controls.EventIcon:SetSizeVal(size, size)
-    return shown
+    return shown and true or false
 end
 
 local function ShowTextureIcon(texture)
+    if texture == nil then return false end
     pcall(function() Controls.EventIcon:SetTextureOffsetVal(0, 0) end)   -- clear any atlas offset
     Controls.EventIcon:SetTexture(texture)
     Controls.EventIcon:SetSizeVal(EVENT_ICON_SIZE, EVENT_ICON_SIZE)
@@ -933,23 +1045,29 @@ local function ApplyLeft(spec)
     end
 
     local shown = false
-    if spec.type == "custom" then
-        shown = ShowTextureIcon(spec.texture)
-    elseif spec.type == "treaty" then
-        local t = spec.icon
-        if t and t.texture then
-            shown = ShowTextureIcon(t.texture)
-        elseif t and t.atlas and t.index then
-            shown = ShowAtlasIcon(t.index, t.atlas)
+    local ok, err = pcall(function()
+        if spec.type == "custom" then
+            shown = ShowTextureIcon(spec.texture)
+        elseif spec.type == "treaty" then
+            local t = spec.icon
+            if t and t.texture then
+                shown = ShowTextureIcon(t.texture)
+            elseif t and t.atlas and t.index then
+                shown = ShowAtlasIcon(t.index, t.atlas)
+            end
+        elseif spec.type == "game" then
+            local info = spec.info
+            if info and info.IconAtlas and info.PortraitIndex then
+                shown = ShowAtlasIcon(info.PortraitIndex, info.IconAtlas)
+            end
+            if not shown and spec.fallback then
+                shown = ShowTextureIcon(spec.fallback)
+            end
         end
-    elseif spec.type == "game" then
-        local info = spec.info
-        if info and info.IconAtlas and info.PortraitIndex then
-            shown = ShowAtlasIcon(info.PortraitIndex, info.IconAtlas)
-        end
-        if not shown and spec.fallback then
-            shown = ShowTextureIcon(spec.fallback)
-        end
+    end)
+    if not ok then
+        print("EventBanner: event icon error: " .. tostring(err))
+        shown = false
     end
     Controls.EventIcon:SetHide(not shown)
 end
@@ -964,7 +1082,7 @@ end
 
 -------------------------------------------------
 -- BANNER: build items
--- item = { group, tokens, left, right, accent, plot, nuke, variant }
+-- item = { group, seed, tokens, left, right, accent, plot, nuke, variant }
 -------------------------------------------------
 local function BuildMilestone(active, ev, pid, city)
     local unknown = (pid ~= nil) and IsUnknown(active, pid) or false
@@ -989,13 +1107,14 @@ local function BuildMilestone(active, ev, pid, city)
         cityName = city
     end
 
-    return { group = ev, tokens = { CIV = name, ["1_Civ"] = name, CITY = cityName,
-                                    CIV_ADJ = pid and CivAdj(pid, unknown) or "" },
+    return { group = ev, seed = MakeSeed("M", ev.id, pid),
+             tokens = { CIV = name, ["1_Civ"] = name, CITY = cityName,
+                        CIV_ADJ = pid and CivAdj(pid, unknown) or "" },
              left = left, right = right,
              accent = pid and { pid = pid, unknown = unknown } or nil }
 end
 
-local function BuildPair(active, cfg, a, b)
+local function BuildPair(active, cfg, kind, a, b)
     local ua, ub = IsUnknown(active, a), IsUnknown(active, b)
     local na, nb = CivName(a, ua), CivName(b, ub)
 
@@ -1005,8 +1124,9 @@ local function BuildPair(active, cfg, a, b)
     else
         left = { type = "civ", pid = a, unknown = ua }       -- no treaty icon configured: show both flags
     end
-    return { group = cfg, tokens = { CIV1 = na, CIV2 = nb, CIV = na,
-                                    CIV1_ADJ = CivAdj(a, ua), CIV2_ADJ = CivAdj(b, ub) },
+    return { group = cfg, seed = MakeSeed(kind, math.min(a, b), math.max(a, b)),
+             tokens = { CIV1 = na, CIV2 = nb, CIV = na,
+                        CIV1_ADJ = CivAdj(a, ua), CIV2_ADJ = CivAdj(b, ub) },
              left = left, right = { pid = b, unknown = ub },
              accent = { pid = a, unknown = ua } }
 end
@@ -1014,7 +1134,7 @@ end
 local function BuildWar(active, cfg, aggressor, defender)
     local ua, ud = IsUnknown(active, aggressor), IsUnknown(active, defender)
     local na, nd = CivName(aggressor, ua), CivName(defender, ud)
-    return { group = cfg,
+    return { group = cfg, seed = MakeSeed("W", aggressor, defender),
              tokens = { AGGRESSOR = na, DEFENDER = nd, CIV = na, CIV1 = na, CIV2 = nd,
                         AGGRESSOR_ADJ = CivAdj(aggressor, ua), DEFENDER_ADJ = CivAdj(defender, ud) },
              left  = { type = "civ", pid = aggressor, unknown = ua },
@@ -1025,33 +1145,37 @@ end
 local function BuildCapture(active, cfg, oldID, newID, gx, gy)
     local uo, un = IsUnknown(active, oldID), IsUnknown(active, newID)
     local no, nn = CivName(oldID, uo), CivName(newID, un)
-    return { group = cfg,
-             tokens = { OLD = no, NEW = nn, CIV = nn, CIV1 = no, CIV2 = nn, CITY = "a city",
+    local hideCity = uo or un            -- never leak a city name for a civ you haven't met
+    return { group = cfg, seed = MakeSeed("C", oldID, newID, gx, gy),
+             tokens = { OLD = no, NEW = nn, CIV = nn, CIV1 = no, CIV2 = nn,
+                        CITY = hideCity and UNKNOWN_CITY_NAME or CITY_FALLBACK,
                         NEW_ADJ = CivAdj(newID, un), OLD_ADJ = CivAdj(oldID, uo) },
              left  = { type = "civ", pid = oldID, unknown = uo },
              right = { pid = newID, unknown = un },
              accent = { pid = newID, unknown = un },
-             plot = { x = gx, y = gy } }
+             plot = (not hideCity) and { x = gx, y = gy } or nil }
 end
 
 -- city captured from a civ that still owns nuclear weapons: "preparing a nuclear strike"
 local function BuildNukeWarning(active, cfg, oldID, newID, gx, gy)
     local uo, un = IsUnknown(active, oldID), IsUnknown(active, newID)
     local no, nn = CivName(oldID, uo), CivName(newID, un)
-    return { group = cfg,
-             tokens = { OLD = no, NEW = nn, CIV = no, CITY = "a city",
+    local hideCity = uo or un
+    return { group = cfg, seed = MakeSeed("NW", oldID, newID, gx, gy),
+             tokens = { OLD = no, NEW = nn, CIV = no,
+                        CITY = hideCity and UNKNOWN_CITY_NAME or CITY_FALLBACK,
                         OLD_ADJ = CivAdj(oldID, uo), NEW_ADJ = CivAdj(newID, un) },
              left   = { type = "game", info = TSAR_INFO },
              right  = { pid = oldID, unknown = uo },          -- the civ preparing the strike
              accent = { pid = oldID, unknown = uo },
-             plot   = { x = gx, y = gy } }
+             plot   = (not hideCity) and { x = gx, y = gy } or nil }
 end
 
 -- a nuclear weapon hit a city
 local function BuildNukeStrike(active, cfg, launcherID, ownerID, cx, cy, before)
     local ul, uo = IsUnknown(active, launcherID), IsUnknown(active, ownerID)
     local nl, no = CivName(launcherID, ul), CivName(ownerID, uo)
-    return { group = cfg,
+    return { group = cfg, seed = MakeSeed("NS", launcherID, ownerID, cx, cy),
              tokens = { LAUNCHER = nl, OWNER = no, CIV = nl,
                         CITY = uo and UNKNOWN_CITY_NAME or CITY_FALLBACK, CASUALTIES = "0",
                         LAUNCHER_ADJ = CivAdj(launcherID, ul), OWNER_ADJ = CivAdj(ownerID, uo) },
@@ -1066,7 +1190,14 @@ end
 local function ResolveCityName(plot)
     local ok, name = pcall(function()
         local p = Map.GetPlot(plot.x, plot.y)
-        local city = p and p:GetPlotCity()
+        if not p then return nil end
+
+        if HIDE_UNREVEALED_CITY_NAMES then
+            local okR, revealed = pcall(p.IsRevealed, p, Game.GetActiveTeam(), false)
+            if okR and not revealed then return nil end      -- if the check itself fails, assume revealed
+        end
+
+        local city = p:GetPlotCity()
         if city then
             return Locale.ConvertTextKey(city:GetNameKey())
         end
@@ -1092,10 +1223,18 @@ local function SetTexts(item)
         local n = item.nuke
         local lost = 0
         local ok, after = pcall(function()
-            local city = Map.GetPlot(n.x, n.y):GetPlotCity()
-            return city and city:GetPopulation() or nil
+            local p = Map.GetPlot(n.x, n.y)
+            local city = p and p:GetPlotCity()
+            if city then return city:GetPopulation() end
+            return false                                -- the city no longer exists (razed)
         end)
-        if ok and after then lost = math.max(0, n.before - after) end
+        if ok then
+            if after == false then
+                lost = n.before or 0
+            elseif after then
+                lost = math.max(0, (n.before or 0) - after)
+            end
+        end
         tokens.CASUALTIES = FormatNumber(lost * n.perPop)
     end
 
@@ -1105,7 +1244,7 @@ local function SetTexts(item)
 end
 
 local function Populate(item)
-    item.variant = Pick(item.group)
+    item.variant = Pick(item.group, item.seed)
     SetTexts(item)
     ApplyLeft(item.left)
     ApplyRight(item.right)
@@ -1114,13 +1253,17 @@ end
 
 local OnUpdate -- forward declaration
 
+local function GoIdle()
+    state = "IDLE"
+    current = nil
+    ContextPtr:ClearUpdate()                -- zero cost while idle
+    Controls.BannerAlpha:SetHide(true)
+end
+
 local function ShowNext()
     local item = table.remove(queue, 1)
     if not item then
-        state = "IDLE"
-        current = nil
-        ContextPtr:ClearUpdate()            -- zero cost while idle
-        Controls.BannerAlpha:SetHide(true)
+        GoIdle()
         return
     end
 
@@ -1141,8 +1284,7 @@ local function ShowNext()
     ContextPtr:SetUpdate(OnUpdate)
 end
 
--- Runs only while a banner is active.
-OnUpdate = function(dt)
+local function Step(dt)
     timer = timer - (dt or 0.033)
     if timer > 0 then return end
 
@@ -1161,6 +1303,17 @@ OnUpdate = function(dt)
         Controls.BannerAlpha:SetHide(true)
     elseif state == "GAP" then
         ShowNext()
+    end
+end
+
+-- Runs only while a banner is active. A failure here shuts the banner system down cleanly
+-- instead of throwing an error every frame.
+OnUpdate = function(dt)
+    local ok, err = pcall(Step, dt)
+    if not ok then
+        print("EventBanner update error: " .. tostring(err))
+        queue = {}
+        pcall(GoIdle)
     end
 end
 
@@ -1237,7 +1390,8 @@ local function FindCity(ev, pid)
         elseif ev.kind == "UNIT" then
             for unit in pPlayer:Units() do
                 if unit:GetUnitClassType() == ev.ref then
-                    local plotCity = unit:GetPlot():GetPlotCity()
+                    local plot = unit:GetPlot()
+                    local plotCity = plot and plot:GetPlotCity()
                     if plotCity then return CityNameOf(plotCity) end
                     local best, bestDist = nil, nil
                     for city in pPlayer:Cities() do
@@ -1253,6 +1407,35 @@ local function FindCity(ev, pid)
     if ok then return name end
     print("EventBanner: city lookup failed for " .. tostring(ev.id) .. ": " .. tostring(name))
     return nil
+end
+
+-- one milestone check: returns fired, winnerID
+local function CheckEvent(ev, year)
+    if ev.kind == "YEAR" then
+        return (year ~= nil and year >= ev.year), nil
+    end
+    local pid = FindFirst(ev)
+    return pid ~= nil, pid
+end
+
+local function PollMilestones(silent)
+    local year = Game.GetGameTurnYear()
+    local stillWatching = {}
+    for _, ev in ipairs(watching) do
+        local ok, fired, pid = pcall(CheckEvent, ev, year)
+        if not ok then
+            -- a broken event is dropped so it can't fail the poll every turn
+            print("EventBanner: dropping milestone '" .. tostring(ev.id) .. "': " .. tostring(fired))
+        elseif fired then
+            if not silent then                           -- already true at load: stay silent
+                local city = pid and FindCity(ev, pid) or nil
+                feed[#feed + 1] = { kind = "MILESTONE", ev = ev, pid = pid, city = city }
+            end
+        else
+            stillWatching[#stillWatching + 1] = ev
+        end
+    end
+    watching = stillWatching
 end
 
 -------------------------------------------------
@@ -1275,11 +1458,12 @@ local function PollTreaties(silent)
     local seenTeamPair = {}
     for i = 1, #ids - 1 do
         local a = ids[i]
+        local pA = Players[a]
         for j = i + 1, #ids do
             local b = ids[j]
 
             if wantF then
-                local ok, now = pcall(function() return Players[a]:IsDoF(b) end)
+                local ok, now = pcall(pA.IsDoF, pA, b)
                 if not ok then
                     treatyBroken.FRIENDSHIP = true
                     wantF = false
@@ -1295,12 +1479,13 @@ local function PollTreaties(silent)
             end
 
             if wantP then
-                local ta, tb = Players[a]:GetTeam(), Players[b]:GetTeam()
+                local ta, tb = pA:GetTeam(), Players[b]:GetTeam()
                 if ta ~= tb then
                     local tkey = math.min(ta, tb) .. ":" .. math.max(ta, tb)
                     if not seenTeamPair[tkey] then
                         seenTeamPair[tkey] = true
-                        local ok, now = pcall(function() return Teams[ta]:IsDefensivePact(tb) end)
+                        local teamA = Teams[ta]
+                        local ok, now = pcall(teamA.IsDefensivePact, teamA, tb)
                         if not ok then
                             treatyBroken.PACT = true
                             wantP = false
@@ -1330,60 +1515,49 @@ local function Announce(active, f)
 
     local cfg = WORLD[f.kind]
     if not cfg or not cfg.enabled then return end
+    if Players[f.a] == nil or Players[f.b] == nil then return end
     if cfg.scope == "ME" and not Involves(active, f.a, f.b) then return end
     if HiddenByUnknown(cfg, active, f.a, f.b) then return end
 
     local a, b = OrderPair(active, f.a, f.b)
-    Enqueue(BuildPair(active, cfg, a, b))
+    Enqueue(BuildPair(active, cfg, f.kind, a, b))
 end
 
 -------------------------------------------------
 -- POLL (once per turn)
 -------------------------------------------------
 local function Poll()
-    local active = Game.GetActivePlayer()
-    if active == nil or active < 0 or Players[active] == nil then return end
+    local active = GetActive()
+    if not active then return end
 
     local silent = not baselined
 
     -- 1) milestones: find winners (shared by every viewer; the watch list shrinks as events are won)
     if #watching > 0 then
-        local year = Game.GetGameTurnYear()
-        local stillWatching = {}
-        for _, ev in ipairs(watching) do
-            local fired, pid = false, nil
-            if ev.kind == "YEAR" then
-                fired = (year >= ev.year)
-            else
-                pid = FindFirst(ev)
-                fired = (pid ~= nil)
-            end
-
-            if fired then
-                if not silent then                           -- already true at load: stay silent
-                    local city = pid and FindCity(ev, pid) or nil
-                    feed[#feed + 1] = { kind = "MILESTONE", ev = ev, pid = pid, city = city }
-                end
-            else
-                stillWatching[#stillWatching + 1] = ev
-            end
-        end
-        watching = stillWatching
+        local ok, err = pcall(PollMilestones, silent)
+        if not ok then print("EventBanner milestone poll error: " .. tostring(err)) end
     end
 
     -- 2) treaties
-    PollTreaties(silent)
+    local okT, errT = pcall(PollTreaties, silent)
+    if not okT then print("EventBanner treaty poll error: " .. tostring(errT)) end
     baselined = true
 
     -- 3) city populations, so a nuclear strike banner can show the real casualties
-    if WORLD.NUKE_STRIKE.enabled then SnapshotPopulations() end
-
-    -- 4) tell THIS viewer about anything they haven't heard yet (per-viewer, so hotseat works)
-    local from = (cursor[active] or 0) + 1
-    for i = from, #feed do
-        Announce(active, feed[i])
+    if WORLD.NUKE_STRIKE.enabled then
+        local okP, errP = pcall(SnapshotPopulations)
+        if not okP then print("EventBanner population snapshot error: " .. tostring(errP)) end
     end
-    cursor[active] = #feed
+
+    -- 4) tell THIS viewer about anything they haven't heard yet (per-viewer, so hotseat works).
+    --    Each entry is isolated, so one bad entry can't make the others repeat next turn.
+    local from = (cursor[active] or 0) + 1
+    local last = #feed
+    cursor[active] = last
+    for i = from, last do
+        local ok, err = pcall(Announce, active, feed[i])
+        if not ok then print("EventBanner announce error: " .. tostring(err)) end
+    end
 end
 
 local function SafePoll()
@@ -1417,7 +1591,7 @@ end
 local function OnWarStateChanged(teamA, teamB, isAtWar)
     local cfg = WORLD.WAR
     if not cfg.enabled or not g_ready or not isAtWar then return end
-    if teamA == teamB then return end
+    if teamA == nil or teamB == nil or teamA == teamB then return end
 
     -- the event can fire once per direction; announce each pair once per turn
     if SeenThisTurn("W" .. math.min(teamA, teamB) .. ":" .. math.max(teamA, teamB)) then return end
@@ -1428,10 +1602,10 @@ local function OnWarStateChanged(teamA, teamB, isAtWar)
     if pA:IsBarbarian() or pB:IsBarbarian() then return end
     if not cfg.includeCityStates and (pA:IsMinorCiv() or pB:IsMinorCiv()) then return end
 
-    local active = Game.GetActivePlayer()
-    if active == nil or active < 0 or Players[active] == nil then return end
+    local active = GetActive()
+    if not active then return end
     if cfg.scope == "ME" and not Involves(active, idA, idB) then return end
-        if HiddenByUnknown(cfg, active, idA, idB) then return end
+    if HiddenByUnknown(cfg, active, idA, idB) then return end
 
     local aggressor, defender = idA, idB
     if not cfg.firstTeamIsAggressor then aggressor, defender = idB, idA end
@@ -1446,6 +1620,7 @@ end
 local function OnCityCaptured(hexPos, firstID, cityID, secondID)
     local cfg, warn = WORLD.CAPTURE, WORLD.NUKE_WARNING
     if not (cfg.enabled or warn.enabled) or not g_ready then return end
+    if hexPos == nil then return end
 
     local oldID, newID = firstID, secondID
     if not cfg.oldOwnerIsFirst then oldID, newID = secondID, firstID end
@@ -1456,21 +1631,22 @@ local function OnCityCaptured(hexPos, firstID, cityID, secondID)
     if not cfg.includeCityStates and (pOld:IsMinorCiv() or pNew:IsMinorCiv()) then return end
 
     local ok, gx, gy = pcall(ToGridFromHex, hexPos.x, hexPos.y)
-    if not ok then return end
-    if SeenThisTurn("C" .. gx .. ":" .. gy) then return end
+    if not ok or gx == nil or gy == nil then return end
+    -- keyed by owners too, so a city that changes hands twice in one turn is announced both times
+    if SeenThisTurn("C" .. gx .. ":" .. gy .. ":" .. oldID .. ":" .. newID) then return end
 
-    local active = Game.GetActivePlayer()
-    if active == nil or active < 0 or Players[active] == nil then return end
+    local active = GetActive()
+    if not active then return end
 
     print("EventBanner: city captured", Game.GetGameTurn(), oldID, newID)   -- check Lua.log to verify old / new owner
 
-    if cfg.enabled and not (cfg.scope == "ME" and not Involves(active, oldID, newID))      
-     and not HiddenByUnknown(cfg, active, oldID, newID) then
+    if cfg.enabled and not (cfg.scope == "ME" and not Involves(active, oldID, newID))
+       and not HiddenByUnknown(cfg, active, oldID, newID) then
         Enqueue(BuildCapture(active, cfg, oldID, newID, gx, gy))
     end
 
     -- the civ that lost the city still has nuclear weapons: warn that a strike is coming
-    if warn.enabled and not pOld:IsMinorCiv()
+    if warn.enabled and not pOld:IsMinorCiv() and pOld:IsAlive()
        and not (warn.scope == "ME" and not Involves(active, oldID, newID))
        and not HiddenByUnknown(warn, active, oldID, newID)
        and OwnerHasNukes(oldID) then
@@ -1485,8 +1661,7 @@ end
 local function OnNuclearDetonation(launcherID, x, y, bWar, bBystander)
     local cfg = WORLD.NUKE_STRIKE
     if not cfg.enabled or not g_ready then return end
-    if launcherID == nil or x == nil or y == nil then return end
-    if SeenThisTurn("N" .. x .. ":" .. y) then return end
+    if type(launcherID) ~= "number" or type(x) ~= "number" or type(y) ~= "number" then return end
 
     local pLauncher = Players[launcherID]
     if not pLauncher or pLauncher:IsBarbarian() then return end
@@ -1510,17 +1685,20 @@ local function OnNuclearDetonation(launcherID, x, y, bWar, bBystander)
     end
     if not city then return end
 
+    local cx, cy = city:GetX(), city:GetY()
+    -- one banner per city per turn (a salvo of nukes on the same city is announced once)
+    if SeenThisTurn("N" .. cx .. ":" .. cy) then return end
+
     local ownerID = city:GetOwner()
     local pOwner = Players[ownerID]
     if not pOwner or pOwner:IsBarbarian() then return end
     if not cfg.includeCityStates and pOwner:IsMinorCiv() then return end
 
-    local active = Game.GetActivePlayer()
-    if active == nil or active < 0 or Players[active] == nil then return end
+    local active = GetActive()
+    if not active then return end
     if cfg.scope == "ME" and not Involves(active, launcherID, ownerID) then return end
     if HiddenByUnknown(cfg, active, launcherID, ownerID) then return end
-    
-    local cx, cy = city:GetX(), city:GetY()
+
     local before = math.max(popSnap[cx .. ":" .. cy] or 0, city:GetPopulation())
     print("EventBanner: nuclear strike", Game.GetGameTurn(), launcherID, ownerID, cx, cy)
     Enqueue(BuildNukeStrike(active, cfg, launcherID, ownerID, cx, cy, before))
@@ -1532,40 +1710,45 @@ end
 local function OnActivePlayerChanged()
     -- hotseat / observer switch: clear anything on screen
     queue = {}
-    current = nil
-    state = "IDLE"
-    ContextPtr:ClearUpdate()
-    Controls.BannerAlpha:SetHide(true)
+    pcall(GoIdle)
 end
 
 ResolveEvents()
 Controls.BannerAlpha:SetHide(true)
 
-Events.ActivePlayerTurnStart.Add(SafePoll)
-Events.LoadScreenClose.Add(function()
-    g_ready = true
-    SafePoll()                                       -- silent baseline after loading a save / new game
-end)
-
--- optional hooks: wrapped so a missing event can never stop the rest of the script loading
+-- optional hooks: wrapped so a missing event can never stop the rest of the script loading,
+-- and so an error inside a handler is logged instead of bubbling into the game
 local function SafeHook(eventName, fn)
-    local ok, err = pcall(function() Events[eventName].Add(fn) end)
+    local ok, err = pcall(function()
+        Events[eventName].Add(function(...)
+            local okH, errH = pcall(fn, ...)
+            if not okH then print("EventBanner: error in Events." .. eventName .. " handler: " .. tostring(errH)) end
+        end)
+    end)
     if not ok then print("EventBanner: could not hook Events." .. eventName .. ": " .. tostring(err)) end
 end
 
 -- GameEvents are game-core events. They only reach this UI script if your game / DLL exposes
 -- them in the UI state; the print below tells you in Lua.log whether it worked.
+-- The handler returns nothing, so it can never change a gameplay result.
 local function SafeGameEventHook(name, fn)
-    local ok, err = pcall(function() GameEvents[name].Add(fn) end)
+    local ok, err = pcall(function()
+        GameEvents[name].Add(function(...)
+            local okH, errH = pcall(fn, ...)
+            if not okH then print("EventBanner: error in GameEvents." .. name .. " handler: " .. tostring(errH)) end
+        end)
+    end)
     print("EventBanner: GameEvents." .. name .. (ok and " hooked" or (" NOT hooked: " .. tostring(err))))
 end
 
+SafeHook("ActivePlayerTurnStart", SafePoll)
+SafeHook("LoadScreenClose", function()
+    g_ready = true
+    SafePoll()                                       -- silent baseline after loading a save / new game
+end)
 SafeHook("SequenceGameInitComplete", function() g_ready = true end)
 SafeHook("GameplaySetActivePlayer", OnActivePlayerChanged)
 SafeHook("WarStateChanged", OnWarStateChanged)
 SafeHook("SerialEventCityCaptured", OnCityCaptured)
 
-SafeGameEventHook("NuclearDetonation", function(...)
-    local ok, err = pcall(OnNuclearDetonation, ...)
-    if not ok then print("EventBanner nuclear strike error: " .. tostring(err)) end
-end)
+SafeGameEventHook("NuclearDetonation", OnNuclearDetonation)

@@ -366,21 +366,21 @@ queue performance
 	gold trade reduce
 	heal -> alert -> sleep
 	hide fire from city button/make it not necessary
-reduce city combat strength/hp
+	reduce city combat strength/hp
 	prevent AI from embarking during siege
 	escort unit promotion
 	war screen city state icon bugged -> remove
-reduce great prophets -> only one
-egypt flax not farm
-combat prediction screen UI LARGE
+	reduce great prophets -> only one
+	egypt flax not farm
+	combat prediction screen UI LARGE
 	ruins explored/alert
 	reduce AI move and range for performance
-display enemy names enemy unit panel
+	display enemy names enemy unit panel
 	
 full screen wonder splash
 full screen era popup
 greatest cities popup
-refugees that leave a city being sieged
+	refugees that leave a city being sieged
 give every civ SSBN
 industrial era popup traits
 great conqueror
@@ -471,19 +471,19 @@ highlight ideology window if two ideologies are at war
 	Stat randomness
 	Stat labels
 
-battleships counter cruisers/ carrier aircraft counter naval units
+	battleships counter cruisers/ carrier aircraft counter naval units
 hide some graphs in demographics
-still asking for embassy
+	still asking for embassy
 give settler to civs that haven't expanded
-AI reluctant to give open borders unless a lot of money is paid
-add info button
+	AI reluctant to give open borders unless a lot of money is paid
+	add info button
 anchor icon slight bleed on left fix
 military overview fixes
 stack kill notifs
 LIMIT MAX CIVS
 	war exhaustion
-fix venice purchasing
-war exhaustion
+	fix venice purchasing
+	war exhaustion
 fix menu size loading 
 turn year indicator put it above next turn
 	promotion icon on unit
@@ -499,34 +499,77 @@ display gdp per capita
 display inflation
 immigration
 religious pressure from wonders 
+FILL ALL SPECIALISTS BUTTON
 
 extra hp for enemy forts
 built through auto improve
 	obsolete naval militia
 	obsolete naval units with tech
 
-terrorist attacks/proxy warfare from rivalry
-rivalry mechanic
+	terrorist attacks/proxy warfare from rivalry -> barbarians reduce a city health to zero -> transferred to rival
+	revolt mechanic
+	rivalry mechanic
+	immigration mechanic
 
-custom improvements
-	kasbah
-	underground fortress
-	eki
-	coffee seeding
-	forest farming
-	moai
-	polder
-	altar
-	brazilwood camp
-	flax
-	byzantine fort
+	custom improvements
 	
-adjust crisis icon position
-gamesetup choose civ popup
+	adjust crisis icon position
+	gamesetup choose civ popup
+give the AI anti air/intercept promotions
+nuclear race has begun
+	reduce antitank gun spam
+	fix austria buyout
+cap city popup fix
+	ADJUST TURN PROCESSING INDICATOR MOVE UP
+	
+	snowballing fix
+obfuscate information
+	prevent AI from declaring war on CS
+	DISABLE MOVE ANIMATION FOR UNITS ON AUTOEXPLORE
+HEROIC EPIC MODERN ERA
+	city automate stuck on science
+GIVE AI ARTILLERY
+espionage overview closef
+fix puppet popup
+PROTECT EMBARKED UNITS
+	make projects last longer
+project started notification
+	vignette civ5
+
+REDUCE ICE AND DECREASE POLAR BOUNDARY IN MAP
+CS DEFAULT NUMBER SHOW BE LOW
+	hide antiquity site/natural wonder icons
+	byzantine fort only on coast
+	AUTOMATION FIX
+civilian production stack overflow
+AUTO CITY PURCHASING
+carrier auto sweep
+strengthen AI anti-air
+nerf aircraft/ for players
+TOURISM FORMAT
+cities revolt
+	CORRUPTION
+INFLATION
+INTEREST RATES FROM WAR
+hide score panel
+
+if player is #1 roll disasters
+right click on city set basic orders
+	play animation when your unit is being destroyed
+	make it so enemy units can play multiple attack animations at once/only for land/navy
+SPECIALISTS EAT MORE FOOD
+show rank instead of number in sidebar; score shown in tooltip
+	REDUCE POP GROWTH
+	science catchup/slowdown
+	
 ------------------------------------------------
+UI thinks that we can't end turn, but the notification system disagrees
 PROMOTION_NAVALMELEE_COMBAT
 PROMOTION_NAVAL_HIT_AND_RUN
 PROMOTION_NAVAL_RANGED_SHIP
+
+UNIT_ANTI_TANK_GUN
+UNIT_TANK_DESTROYER
 
 
 DESTROYER [UNITCOMBAT_NAVALMELEE] -> PROMOTION_DESTROYER_COMBAT	(destroyer)
@@ -563,4 +606,9 @@ minor civ popup disable
 city founding crash sometimes
 ENABLE UNIT ABILITIES BUT ONLY IN SINGLEPLAYER
 
+UNIT_CARRIER
+UNIT_NUCLEAR_CARRIER
+UNIT_AMERICAN_NIMITZ
+UNIT_SUPER_CARRIER
 
+UNIT_FUTURE_BATTLESHIP

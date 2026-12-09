@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
--- AIAircraftGrant.lua  (v4 - per-type thresholds, unit class based)
+-- AIAircraftGrant.lua  (v5 - hardened)
 -- Grants AI civs aircraft in their capital once a tech is known. Every aircraft
 -- TYPE (Fighter, Bomber, Attack, ...) has its OWN threshold, and is topped up
 -- only when the AI owns fewer units of that type than that type's threshold.
@@ -8,12 +8,40 @@
 -- unit replacing a class (Civilization_UnitClassOverrides) is granted its
 -- unique unit instead of the default one.
 --
--- Multiplayer safe : no UI calls, no non-synced randomness, only runs for AI
---                    players inside GameEvents.PlayerDoTurn, ipairs-only
---                    iteration so every client does exactly the same thing.
+-- Multiplayer safe : no UI calls, no non-synced randomness, no pairs()/next()
+--                    iteration, no os/time/clock use, no persistent state (so
+--                    save/load and late joins cannot diverge). Only runs for AI
+--                    players inside GameEvents.PlayerDoTurn. Every client
+--                    executes exactly the same steps in exactly the same order.
+-- Crash safe       : config + database resolution is pcall-protected, the turn
+--                    handler is pcall-protected, every unit creation and
+--                    promotion call is individually pcall-protected, all
+--                    engine values are nil-checked. Errors are logged (rate
+--                    limited) and never propagate into the game core.
 -- Performance      : runs per AI player once every CheckInterval turns
---                    (staggered by player ID), cheap checks first, per-civ
---                    unit lookups cached, one pass over the player's units.
+--                    (staggered by player ID), the interval test happens
+--                    before any engine call, cheap checks first, per-civ unit
+--                    lookups cached, one pass over the player's units.
+--
+-- Changes from v4:
+--   * Whole handler and init wrapped in pcall (a bad DB row / API difference
+--     can no longer throw into the game or stop the script loading).
+--   * Interval/stagger test moved first (pure arithmetic, no engine calls).
+--   * A tier whose unit row cannot be found is now SKIPPED. Before it was
+--     treated as "no tech needed" and could be granted the moment Flight was
+--     researched.
+--   * A class listed under two types is now dropped from the second type.
+--     Before, the second type could never count those units and would be
+--     topped up on every check until the city was full.
+--   * Types with no valid tiers are dropped instead of triggering needless work.
+--   * Thresholds/limits are floored to integers (fractional values could make
+--     counts/loops inconsistent).
+--   * City air room respects the engine's own air capacity when the API
+--     exposes it (GetMaxAirUnits), in addition to MaxAirUnitsPerCity.
+--   * Fallback city selection skips cities that have no plot.
+--   * InitUnit and SetHasPromotion are individually protected, so one failure
+--     no longer aborts the remaining grants.
+--   * Loads only where GameEvents exists (not in a UI context).
 -------------------------------------------------------------------------------
 
 ---------------------------------------------------------------------------
@@ -31,7 +59,8 @@ local CONFIG = {
 
 	-- Safety cap on AIR-domain units sitting in a city (capital or fallback).
 	-- Shared by all types. Base city air capacity is 6, so keep this at or
-	-- below your ruleset's value.
+	-- below your ruleset's value. (If the engine reports a smaller capacity
+	-- for a city, the smaller number is used.)
 	MaxAirUnitsPerCity = 10,
 
 	-- If the capital is full, grant the remaining aircraft in the AI's largest
@@ -66,7 +95,8 @@ local CONFIG = {
 	-- Tech = "TECH_X" to a tier to override it.
 	--
 	-- Every class listed in a type's tiers counts toward THAT type's total.
-	-- A class should only appear in one type (the first type wins otherwise).
+	-- A class should only appear in one type (the first type wins, the later
+	-- duplicate tier is skipped with a warning).
 	Types = {
 		{
 			Name             = "Fighter",
@@ -113,14 +143,28 @@ local CONFIG = {
 ---------------------------------------------------------------------------
 -- INTERNALS
 ---------------------------------------------------------------------------
+local TAG = "[AIAircraftGrant] "
+
 local function dprint(...)
 	if CONFIG.Debug then print("[AIAircraftGrant]", ...) end
 end
 
+-- Numeric coercion with default. Rejects NaN and non-numbers.
 local function num(value, default)
 	value = tonumber(value)
-	if value == nil then return default end
+	if value == nil or value ~= value then return default end
 	return value
+end
+
+-- Integer coercion (floor) with default.
+local function int(value, default)
+	return math.floor(num(value, default))
+end
+
+-- GameInfoTypes lookup that tolerates nil / non-string keys.
+local function TypeID(name)
+	if type(name) ~= "string" then return nil end
+	return GameInfoTypes[name]
 end
 
 local activationTechID = nil
@@ -131,33 +175,33 @@ local civCache         = {}   -- [civID][typeIndex] = { {unitID=, techID=<id or 
 local promotionIDs     = {}   -- promotions applied to every granted unit
 
 local function Resolve()
-	CONFIG.CheckInterval      = num(CONFIG.CheckInterval, 1)
-	CONFIG.MaxAirUnitsPerCity = num(CONFIG.MaxAirUnitsPerCity, 6)
+	CONFIG.CheckInterval      = math.max(1, int(CONFIG.CheckInterval, 1))
+	CONFIG.MaxAirUnitsPerCity = math.max(0, int(CONFIG.MaxAirUnitsPerCity, 6))
 
-	activationTechID = GameInfoTypes[CONFIG.ActivationTech]
+	activationTechID = TypeID(CONFIG.ActivationTech)
 	if activationTechID == nil then
-		print("[AIAircraftGrant] ERROR: unknown ActivationTech " .. tostring(CONFIG.ActivationTech) .. " - script disabled")
+		print(TAG .. "ERROR: unknown ActivationTech " .. tostring(CONFIG.ActivationTech) .. " - script disabled")
 		CONFIG.Enabled = false
 		return
 	end
 
 	-- Promotions to apply to granted units.
 	for _, promoName in ipairs(CONFIG.GrantPromotions or {}) do
-		local promoID = GameInfoTypes[promoName]
+		local promoID = TypeID(promoName)
 		if promoID ~= nil then
 			promotionIDs[#promotionIDs + 1] = promoID
 		else
-			print("[AIAircraftGrant] WARNING: promotion not found, skipping: " .. tostring(promoName))
+			print(TAG .. "WARNING: promotion not found, skipping: " .. tostring(promoName))
 		end
 	end
 
 	-- Unique unit overrides: which unit a civ uses for a unit class.
 	for row in GameInfo.Civilization_UnitClassOverrides() do
-		local civID   = GameInfoTypes[row.CivilizationType]
-		local classID = GameInfoTypes[row.UnitClassType]
+		local civID   = TypeID(row.CivilizationType)
+		local classID = TypeID(row.UnitClassType)
 		if civID ~= nil and classID ~= nil then
 			if classOverrides[civID] == nil then classOverrides[civID] = {} end
-			local unitID = row.UnitType and GameInfoTypes[row.UnitType] or nil
+			local unitID = TypeID(row.UnitType)
 			classOverrides[civID][classID] = unitID or false
 		end
 	end
@@ -167,8 +211,8 @@ local function Resolve()
 		local typeIndex = #resolvedTypes + 1
 		local name = tostring(typeCfg.Name or ("Type" .. typeIndex))
 
-		local minT = num(typeCfg.MinThreshold, 0)
-		local maxT = num(typeCfg.MaxThreshold, 999)
+		local minT = int(typeCfg.MinThreshold, 0)
+		local maxT = int(typeCfg.MaxThreshold, 999)
 		if maxT < minT then maxT = minT end
 
 		local entry = {
@@ -177,44 +221,59 @@ local function Resolve()
 			perCity  = num(typeCfg.PerCity, 1),
 			min      = minT,
 			max      = maxT,
-			maxGrant = num(typeCfg.MaxGrantPerCheck, 0),
+			maxGrant = math.max(0, int(typeCfg.MaxGrantPerCheck, 0)),
 			tiers    = {},
 		}
 
 		for _, tier in ipairs(typeCfg.Tiers or {}) do
 			local classID = nil
-			local label = tostring(tier.Class or tier.Unit)
-			if tier.Class ~= nil then
-				classID = GameInfoTypes[tier.Class]
-			elseif tier.Unit ~= nil then
-				local info = GameInfo.Units[tier.Unit]
-				if info ~= nil then classID = GameInfoTypes[info.Class] end
+			local label = "?"
+			if type(tier) == "table" then
+				label = tostring(tier.Class or tier.Unit)
+				if tier.Class ~= nil then
+					classID = TypeID(tier.Class)
+				elseif tier.Unit ~= nil and type(tier.Unit) == "string" then
+					local info = GameInfo.Units[tier.Unit]
+					if info ~= nil then classID = TypeID(info.Class) end
+				end
 			end
 
 			local ok = true
 			local techID = nil
 			if classID == nil then
-				print("[AIAircraftGrant] WARNING: unit/class not found, skipping: " .. label)
+				print(TAG .. "WARNING: unit/class not found, skipping: " .. label)
 				ok = false
 			elseif tier.Tech ~= nil then
-				techID = GameInfoTypes[tier.Tech]
+				techID = TypeID(tier.Tech)
 				if techID == nil then
-					print("[AIAircraftGrant] WARNING: tech not found (" .. tostring(tier.Tech) .. "), skipping " .. label)
+					print(TAG .. "WARNING: tech not found (" .. tostring(tier.Tech) .. "), skipping " .. label)
 					ok = false
 				end
 			end
 
 			if ok then
-				entry.tiers[#entry.tiers + 1] = { classID = classID, techID = techID }
-				if classToType[classID] == nil then
+				local owner = classToType[classID]
+				if owner == nil or owner == typeIndex then
 					classToType[classID] = typeIndex
-				elseif classToType[classID] ~= typeIndex then
-					print("[AIAircraftGrant] WARNING: class of " .. label .. " already belongs to another type; it will count there")
+					entry.tiers[#entry.tiers + 1] = { classID = classID, techID = techID }
+				else
+					-- Counted by another type already; granting it here would never be
+					-- reflected in this type's count and would over-grant forever.
+					print(TAG .. "WARNING: class of " .. label .. " already belongs to another type; skipped in " .. name)
 				end
 			end
 		end
 
-		resolvedTypes[typeIndex] = entry
+		if #entry.tiers > 0 then
+			resolvedTypes[typeIndex] = entry
+		else
+			print(TAG .. "WARNING: type '" .. name .. "' has no valid tiers and is ignored")
+		end
+	end
+
+	if #resolvedTypes == 0 then
+		print(TAG .. "ERROR: no valid aircraft types configured - script disabled")
+		CONFIG.Enabled = false
 	end
 end
 
@@ -236,20 +295,20 @@ local function GetCivTiers(civID, typeIndex)
 			unitID = overrides[tier.classID]            -- unique unit, or false (none)
 		else
 			local classInfo = GameInfo.UnitClasses[tier.classID]
-			if classInfo ~= nil and classInfo.DefaultUnit ~= nil then
-				unitID = GameInfoTypes[classInfo.DefaultUnit]
+			if classInfo ~= nil then
+				unitID = TypeID(classInfo.DefaultUnit)
 			end
 		end
 
 		if unitID then
-			local ok = true
+			local unitInfo = GameInfo.Units[unitID]
+			local ok = (unitInfo ~= nil)                -- unknown unit row: never grant
 			local techID = tier.techID
-			if techID == nil then
+			if ok and techID == nil then
 				techID = false                          -- false = no tech requirement
-				local unitInfo = GameInfo.Units[unitID]
-				local techName = unitInfo and unitInfo.PrereqTech or nil
+				local techName = unitInfo.PrereqTech
 				if techName ~= nil then
-					techID = GameInfoTypes[techName]
+					techID = TypeID(techName)
 					if techID == nil then ok = false end
 				end
 			end
@@ -279,9 +338,11 @@ local function CountByType(player)
 	local counts = {}
 	for i = 1, #resolvedTypes do counts[i] = 0 end
 	for unit in player:Units() do
-		local typeIndex = classToType[unit:GetUnitClassType()]
-		if typeIndex ~= nil then
-			counts[typeIndex] = counts[typeIndex] + 1
+		if unit ~= nil then
+			local typeIndex = classToType[unit:GetUnitClassType()]
+			if typeIndex ~= nil then
+				counts[typeIndex] = counts[typeIndex] + 1
+			end
 		end
 	end
 	return counts
@@ -299,13 +360,26 @@ local function CountAirOnPlot(plot)
 	return n
 end
 
+-- How many more air units this city can take: the smaller of our own cap and
+-- the engine's capacity (when the API provides it), minus what is there now.
+local function GetAirRoom(city, plot)
+	local cap = CONFIG.MaxAirUnitsPerCity
+	local okEngine, engineMax = pcall(function() return city:GetMaxAirUnits() end)
+	if okEngine and type(engineMax) == "number" and engineMax > 0 and engineMax < cap then
+		cap = engineMax
+	end
+	local room = cap - CountAirOnPlot(plot)
+	if room < 0 then room = 0 end
+	return room
+end
+
 -- Largest city (by population) that is not the capital. Ties go to the city
 -- that comes first in the player's city list, which is the same on every client.
 local function FindFallbackCity(player, capital)
 	local capitalID = capital:GetID()
 	local best, bestPop = nil, -1
 	for city in player:Cities() do
-		if city:GetID() ~= capitalID then
+		if city ~= nil and city:GetID() ~= capitalID and city:Plot() ~= nil then
 			local pop = city:GetPopulation()
 			if pop > bestPop then
 				best, bestPop = city, pop
@@ -323,10 +397,19 @@ local function GetThreshold(entry, numCities)
 	return t
 end
 
-local function OnPlayerDoTurn(playerID)
-	if not CONFIG.Enabled then return end
-	if #resolvedTypes == 0 then return end
+-- Creates one unit and applies the promotions. Never throws. Returns the unit or nil.
+local function CreateUnit(player, unitID, x, y)
+	local ok, newUnit = pcall(player.InitUnit, player, unitID, x, y)
+	if not ok or newUnit == nil then
+		return nil
+	end
+	for _, promoID in ipairs(promotionIDs) do
+		pcall(newUnit.SetHasPromotion, newUnit, promoID, true)
+	end
+	return newUnit
+end
 
+local function ProcessPlayer(playerID)
 	local player = Players[playerID]
 	if player == nil
 		or not player:IsAlive()
@@ -336,18 +419,14 @@ local function OnPlayerDoTurn(playerID)
 		return
 	end
 
-	-- Stagger across turns so not every AI is processed on the same turn.
-	local interval = CONFIG.CheckInterval
-	if interval > 1 and ((Game.GetGameTurn() + playerID) % interval) ~= 0 then
-		return
-	end
-
 	-- Cheap early-outs first.
 	local numCities = player:GetNumCities()
 	if numCities <= 0 then return end
 
-	local teamTechs = Teams[player:GetTeam()]:GetTeamTechs()
-	if not teamTechs:HasTech(activationTechID) then return end
+	local team = Teams[player:GetTeam()]
+	if team == nil then return end
+	local teamTechs = team:GetTeamTechs()
+	if teamTechs == nil or not teamTechs:HasTech(activationTechID) then return end
 
 	local capital = player:GetCapitalCity()
 	if capital == nil then return end
@@ -366,12 +445,11 @@ local function OnPlayerDoTurn(playerID)
 	end
 	if not anyMissing then return end
 
-	local civID  = player:GetCivilizationType()
-	local maxPer = CONFIG.MaxAirUnitsPerCity
+	local civID = player:GetCivilizationType()
 
 	-- Current grant target: starts at the capital, may switch once to a fallback city.
 	local tx, ty = capPlot:GetX(), capPlot:GetY()
-	local room = maxPer - CountAirOnPlot(capPlot)
+	local room = GetAirRoom(capital, capPlot)
 	local fallbackTried = false
 
 	-- Returns true if the current target has room, switching to the fallback
@@ -385,12 +463,11 @@ local function OnPlayerDoTurn(playerID)
 		local fbPlot = fallback:Plot()
 		if fbPlot == nil then return false end
 		tx, ty = fbPlot:GetX(), fbPlot:GetY()
-		room = maxPer - CountAirOnPlot(fbPlot)
+		room = GetAirRoom(fallback, fbPlot)
 		dprint("player", playerID, "capital full, using fallback city", fallback:GetName())
 		return room > 0
 	end
 
-	local outOfRoom = false
 	for i, entry in ipairs(resolvedTypes) do
 		local toGrant = missingByType[i]
 		if toGrant > 0 then
@@ -401,35 +478,62 @@ local function OnPlayerDoTurn(playerID)
 			local unitID = GetBestUnit(civID, teamTechs, i)
 			if unitID ~= nil then
 				local grantedThisType = 0
+				local outOfRoom = false
 				for _ = 1, toGrant do
 					if not EnsureRoom() then
 						outOfRoom = true
 						break
 					end
-					local newUnit = player:InitUnit(unitID, tx, ty)
-					if newUnit ~= nil then
-						for _, promoID in ipairs(promotionIDs) do
-							newUnit:SetHasPromotion(promoID, true)
-						end
+					if CreateUnit(player, unitID, tx, ty) ~= nil then
 						grantedThisType = grantedThisType + 1
 						room = room - 1
+					else
+						break   -- creation failed for this unit; don't hammer it, try next type
 					end
 				end
 				if grantedThisType > 0 then
 					dprint("player", playerID, entry.name, "had", counts[i],
 						"of", GetThreshold(entry, numCities), "- granted", grantedThisType)
 				end
+				if outOfRoom then return end
 			end
 		end
-		if outOfRoom then break end
+	end
+end
+
+local errorsLogged = 0
+local MAX_ERRORS_LOGGED = 10
+
+local function OnPlayerDoTurn(playerID)
+	if not CONFIG.Enabled then return end
+
+	-- Stagger across turns so not every AI is processed on the same turn.
+	-- Pure arithmetic: done before any engine lookups.
+	local interval = CONFIG.CheckInterval
+	if interval > 1 and ((Game.GetGameTurn() + playerID) % interval) ~= 0 then
+		return
+	end
+
+	local ok, err = pcall(ProcessPlayer, playerID)
+	if not ok and errorsLogged < MAX_ERRORS_LOGGED then
+		errorsLogged = errorsLogged + 1
+		print(TAG .. "ERROR for player " .. tostring(playerID) .. ": " .. tostring(err))
 	end
 end
 
 ---------------------------------------------------------------------------
 -- INIT
 ---------------------------------------------------------------------------
-Resolve()
-if CONFIG.Enabled then
-	GameEvents.PlayerDoTurn.Add(OnPlayerDoTurn)
-	dprint("loaded")
+if GameEvents == nil or GameEvents.PlayerDoTurn == nil then
+	print(TAG .. "GameEvents.PlayerDoTurn not available in this context - script not loaded")
+else
+	local okResolve, errResolve = pcall(Resolve)
+	if not okResolve then
+		print(TAG .. "ERROR during init, script disabled: " .. tostring(errResolve))
+		CONFIG.Enabled = false
+	end
+	if CONFIG.Enabled then
+		GameEvents.PlayerDoTurn.Add(OnPlayerDoTurn)
+		dprint("loaded")
+	end
 end

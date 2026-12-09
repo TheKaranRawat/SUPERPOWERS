@@ -20,7 +20,7 @@ local kMeterTextureBlue  = "Assets/UI/Art/Notification/CityStateMeterBaseBlue.dd
 -------------------------------------------------
 -- Constants / state
 -------------------------------------------------
-local kPopupVPad       = 86;   -- popup height = MainStack height + this (top offset + bottom frame)
+local kPopupVPad       = 94;   -- popup height = MainStack height + this (top offset + bottom frame)
 local kGiftLockFrames  = 45;   -- UI frames gift buttons stay locked after a click (anti double-click)
 
 local g_iMinorCivID        = -1;
@@ -37,8 +37,10 @@ local g_sLayoutSignature   = "";
 local g_sResourceCacheKey  = nil;    -- "<active>:<minor>:<turn>"
 local g_sResourceCacheText = "";
 local g_tTradeResources    = nil;    -- lazily built list of non-bonus resources
+local g_sConfirmMode      = "war";  -- "war" or "annex": what the confirm popup is for
 local g_sMeterTexture      = nil;    -- last texture set on the influence bar (avoids reloading it every refresh)
 
+local g_iAnnexTurnsReq = (type( GameDefines["MINOR_CIV_BUYOUT_TURNS"] ) == "number" and GameDefines["MINOR_CIV_BUYOUT_TURNS"] > 0) and GameDefines["MINOR_CIV_BUYOUT_TURNS"] or nil;  -- cached once; nil if the game has no such define
 local iGoldGiftLarge  = GameDefines["MINOR_GOLD_GIFT_LARGE"];
 local iGoldGiftMedium = GameDefines["MINOR_GOLD_GIFT_MEDIUM"];
 local iGoldGiftSmall  = GameDefines["MINOR_GOLD_GIFT_SMALL"];
@@ -161,6 +163,49 @@ local function CanPledge( pPlayer, pActivePlayer, iActivePlayer, bWar, bFriends 
 	end
 
 	return bFriends;
+end
+
+-------------------------------------------------
+-- Annex / Diplomatic Marriage (Austria's UA) - same checks the base game popup uses.
+-- Returns bCanAnnex, iCost. Hidden entirely if the player can't ever annex city-states.
+-------------------------------------------------
+local function GetAnnexInfo( pPlayer, pActivePlayer, iActivePlayer )
+	if pActivePlayer == nil then return false, 0, false; end
+
+	-- Does the active player have the ability at all? (Austria / UA)
+	local vAble = Call( pActivePlayer, "IsAbleToAnnexCityStates" );
+	if vAble == nil then
+		-- API not present: fall back to asking the minor directly
+		vAble = Call( pPlayer, "CanMajorBuyout", iActivePlayer );
+	end
+	if vAble ~= true then return false, 0, false; end
+
+	local iCost = N( Call( pPlayer, "GetBuyoutCost", iActivePlayer ), 0 );
+	local bCan  = Call( pPlayer, "CanMajorBuyout", iActivePlayer ) == true;
+	return true, iCost, bCan;
+end
+
+-- Returns iRequired, iAllied, bIsAlly. Only called while annexing is NOT currently possible, so it
+-- costs nothing once the player can annex. iAllied is nil when the game does not expose it.
+local function GetAnnexTurnInfo( pPlayer, iActivePlayer )
+	if g_iAnnexTurnsReq == nil then return nil, nil, false; end
+	local bIsAlly = Call( pPlayer, "IsAllies", iActivePlayer ) == true;
+	local iAllied = nil;
+	if bIsAlly then
+		local v = Call( pPlayer, "GetAlliedTurns" );
+		if type( v ) == "number" then iAllied = v; end
+	end
+	return g_iAnnexTurnsReq, iAllied, bIsAlly;
+end
+
+-- Sends the annex command; tries the known entry points and logs which one was used.
+local function SendAnnex()
+	local iActivePlayer = Game.GetActivePlayer();
+	local ok, err = pcall( Game.DoMinorBuyout, iActivePlayer, g_iMinorCivID );
+	if not ok then
+		print( "CityStateDiploPopup: annex failed: " .. tostring( err ) );
+	end
+	return ok;
 end
 
 -------------------------------------------------
@@ -951,6 +996,38 @@ function RefreshImpl( bForcePeace )
 		Controls.WarButton:SetHide( true );
 	end
 
+	-- Annex (Austria's Diplomatic Marriage): shown whenever the player has the ability
+	local bAnnexAble, iAnnexCost, bCanAnnex = GetAnnexInfo( pPlayer, pActivePlayer, iActivePlayer );
+	if bWar and not bCanAnnex then bAnnexAble = false; end
+	Controls.AnnexStack:SetHide( not bAnnexAble );
+	if bAnnexAble then
+		Controls.AnnexLabel:SetText( T( "TXT_KEY_POPUP_MINOR_BUYOUT", "Annex" ) .. " (" .. iAnnexCost .. " [ICON_GOLD])" );
+		Controls.AnnexButton:SetDisabled( (not bCanAnnex) or (not bCanAct) );
+		local sTT;
+		if bCanAnnex then
+			sTT = Locale.ConvertTextKey( "TXT_KEY_POPUP_MINOR_BUYOUT_TT", iAnnexCost );
+			if sTT == "TXT_KEY_POPUP_MINOR_BUYOUT_TT" then
+				sTT = "Annex this city-state for " .. iAnnexCost .. " Gold.";
+			end
+		else
+			sTT = T( "TXT_KEY_POPUP_MINOR_BUYOUT_DISABLED_TT",
+				"You cannot annex this city-state right now (not enough Gold, or requirements not met)." );
+		end
+		-- Turns of alliance still needed before annexing (skipped when annexing is already possible)
+		if not bCanAnnex then
+			local iReq, iAllied, bIsAlly = GetAnnexTurnInfo( pPlayer, iActivePlayer );
+			if iReq ~= nil then
+				if not bIsAlly then
+					sTT = sTT .. "[NEWLINE][NEWLINE]" .. "Must be allied for " .. iReq .. " consecutive turns before annexing.";
+				elseif iAllied ~= nil and iReq - iAllied > 0 then
+					local iLeft = iReq - iAllied;
+					sTT = sTT .. "[NEWLINE][NEWLINE]" .. iLeft .. ( iLeft == 1 and " more turn" or " more turns" ) .. " of alliance needed before annexing (" .. iAllied .. "/" .. iReq .. ").";
+				end
+			end
+		end
+		SetPlainTooltip( Controls.AnnexButton, sTT );
+	end
+
 	Controls.DescriptionLabel:SetText( strText );
 
 	---------------------------------------------------------------
@@ -988,6 +1065,7 @@ function UpdateLayout( strText, strResources )
 		Controls.ResourcesGroup:IsHidden() and 1 or 0,
 		Controls.GiftStack:IsHidden() and 1 or 0,
 		Controls.ActionStack:IsHidden() and 1 or 0,
+		Controls.AnnexStack:IsHidden() and 1 or 0,
 		Controls.PeaceButton:IsHidden() and 1 or 0,
 		Controls.WarButton:IsHidden() and 1 or 0,
 		Controls.PledgeButton:IsHidden() and 1 or 0,
@@ -1002,6 +1080,7 @@ function UpdateLayout( strText, strResources )
 	Controls.ResourcesGroup:CalculateSize();
 	Controls.GiftStack:CalculateSize();
 	Controls.ActionStack:CalculateSize();
+	Controls.AnnexStack:CalculateSize();
 	Controls.MainStack:CalculateSize();
 	Controls.MainStack:ReprocessAnchoring();
 	Controls.Popup:SetSizeY( Controls.MainStack:GetSizeY() + kPopupVPad );
@@ -1125,6 +1204,7 @@ function OnWarButtonClicked ()
 		warConfirmString = Locale.ConvertTextKey("TXT_KEY_CONFIRM_WAR");
 	end
 
+	g_sConfirmMode = "war";
 	Controls.WarConfirmLabel:SetText( warConfirmString );
 	Controls.WarConfirm:SetHide( false );
 	Controls.BGBlock:SetHide( true );
@@ -1147,6 +1227,28 @@ end
 Controls.PeaceButton:RegisterCallback( Mouse.eLClick, OnPeaceButtonClicked );
 
 -------------------------------------------------------------------------------
+-- ANNEX
+-------------------------------------------------------------------------------
+function OnAnnexButtonClicked ()
+	local pPlayer = GetMinor();
+	if pPlayer == nil or not CanActNow() then return; end
+	local iActivePlayer = Game.GetActivePlayer();
+	local _, iCost, bCan = GetAnnexInfo( pPlayer, Players[iActivePlayer], iActivePlayer );
+	if not bCan then return; end
+
+	g_sConfirmMode = "annex";
+	local sText = Locale.ConvertTextKey( "TXT_KEY_POPUP_MINOR_BUYOUT_CONFIRM", iCost );
+	if sText == "TXT_KEY_POPUP_MINOR_BUYOUT_CONFIRM" then
+		sText = "Annex " .. Locale.ConvertTextKey( pPlayer:GetCivilizationShortDescriptionKey() )
+			.. " for " .. iCost .. " Gold? This cannot be undone.";
+	end
+	Controls.WarConfirmLabel:SetText( sText );
+	Controls.WarConfirm:SetHide( false );
+	Controls.BGBlock:SetHide( true );
+end
+Controls.AnnexButton:RegisterCallback( Mouse.eLClick, OnAnnexButtonClicked );
+
+-------------------------------------------------------------------------------
 -- CLOSE BUTTON
 -------------------------------------------------------------------------------
 function OnCloseButtonClicked ()
@@ -1159,6 +1261,7 @@ Controls.CloseButton:RegisterCallback( Mouse.eLClick, OnCloseButtonClicked );
 -------------------------------------------------------------------------------
 local function OnRightClickClose()
 	if not Controls.WarConfirm:IsHidden() then
+		g_sConfirmMode = "war";
 		Controls.WarConfirm:SetHide( true );     -- cancel the confirmation only
 		Controls.BGBlock:SetHide( false );
 	elseif kMouseCloseAnimated then
@@ -1173,6 +1276,18 @@ pcall( function() Controls.BGBlock:RegisterCallback( Mouse.eRClick, OnRightClick
 pcall( function() Controls.Popup:RegisterCallback( Mouse.eRClick, OnRightClickClose ); end );
 pcall( function() Controls.WarConfirm:RegisterCallback( Mouse.eRClick, OnRightClickClose ); end );
 
+-- Invisible full-screen buttons that actually receive the right-click (plain Boxes/Grids cannot).
+-- They are sized to the real screen so every pixel outside and inside the panel is covered.
+local function SizeClickCatchers()
+	local ok, w, h = pcall( function() return UIManager:GetScreenSizeVal(); end );
+	if not ok or type( w ) ~= "number" or type( h ) ~= "number" or w <= 0 or h <= 0 then return; end
+	Controls.RClickCatcher:SetSizeVal( w, h );
+	Controls.WarConfirmCatcher:SetSizeVal( w, h );
+end
+pcall( SizeClickCatchers );
+Controls.RClickCatcher:RegisterCallback( Mouse.eRClick, OnRightClickClose );
+Controls.WarConfirmCatcher:RegisterCallback( Mouse.eRClick, OnRightClickClose );
+
 -------------------------------------------------------------------------------
 -- WAR CONFIRMATION POPUP
 -------------------------------------------------------------------------------
@@ -1184,6 +1299,14 @@ function OnYes( )
 
 	-- Re-validate: state may have changed while the confirm dialog was open
 	if GetMinor() == nil or not CanActNow() then return; end
+
+	if g_sConfirmMode == "annex" then
+		g_sConfirmMode = "war";
+		local iActive = Game.GetActivePlayer();
+		local _, _, bCan = GetAnnexInfo( GetMinor(), Players[iActive], iActive );
+		if bCan then SendAnnex(); end
+		return;
+	end
 	if Teams[Game.GetActiveTeam()]:IsAtWar( g_iMinorCivTeamID ) then return; end
 
 	Network.SendChangeWar( g_iMinorCivTeamID, true );
@@ -1192,6 +1315,7 @@ end
 Controls.Yes:RegisterCallback( Mouse.eLClick, OnYes );
 
 function OnNo( )
+	g_sConfirmMode = "war";
 	Controls.WarConfirm:SetHide( true );
 	Controls.BGBlock:SetHide( false );
 end
@@ -1273,6 +1397,7 @@ function ShowHideHandler( bIsHide, bInitState )
 		if( not bIsHide ) then
 			Controls.BackgroundImage:SetTexture( lastBackgroundImage );
 			UI.incTurnTimerSemaphore();
+			pcall( SizeClickCatchers );
 			if m_PopupInfo ~= nil then
 				Events.SerialEventGameMessagePopupShown( m_PopupInfo );
 			end

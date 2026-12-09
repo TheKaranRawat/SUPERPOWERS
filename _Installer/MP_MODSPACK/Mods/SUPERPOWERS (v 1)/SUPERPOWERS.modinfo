@@ -139,7 +139,8 @@
     <File md5="EAF3A71827F0D566AA14D0CAEBF89260" import="1">UI/Override/StackInstanceManager.lua</File>
     <File md5="EFD5887BEC408E50FFBD6F72F9BF1BEF" import="1">UI/Override/UserInterfaceSettingCache.lua</File>
     <File md5="8E8B368B76CD9ABC90305BDFDC8C155E" import="1">UI/Override/UserInterfaceSettings.lua</File>
-    <File md5="7DFB35906CE84011D42592D56B92A50E" import="1">UI/Override/AdvancedSetup.lua</File>
+    <File md5="7DFB35906CE84011D42592D56B92A50E" import="1">UI/GameSetup/AdvancedSetup.xml</File>
+    <File md5="7DFB35906CE84011D42592D56B92A50E" import="1">UI/GameSetup/AdvancedSetup.lua</File>
     <File md5="F62FE10B1DFC8B304F617329C432280B" import="1">UI/Override/TechPanel.lua</File>
     <File md5="05F3B459AD4CCEA78874B993C87F6DC2" import="1">UI/Override/TechPanel.xml</File>
     <File md5="0B315A286ABFEF172CE341B17F79DA06" import="1">UI/Override/TechPanel_Small.xml</File>
@@ -1133,7 +1134,12 @@
     <File md5="3B9E61332176CA2D2041828F522FA882" import="1">UI/GameSetup/PopulateUniques.lua</File>
     <File md5="CD2651C30CEFC44DA467DC151359FF21" import="1">UI/GameSetup/SelectCivilization.lua</File>
     <File md5="A6E0C61ADC02F84C1D74F10408C1DB5C" import="1">UI/GameSetup/SelectCivilization.xml</File>
+    <File md5="CD2651C30CEFC44DA467DC151359FF21" import="1">UI/GameSetup/StagingRoom.lua</File>
+    <File md5="A6E0C61ADC02F84C1D74F10408C1DB5C" import="1">UI/GameSetup/StagingRoom.xml</File>
+    <File md5="CD2651C30CEFC44DA467DC151359FF21" import="1">UI/GameSetup/SelectCivilizationMP.lua</File>
+    <File md5="A6E0C61ADC02F84C1D74F10408C1DB5C" import="1">UI/GameSetup/SelectCivilizationMP.xml</File>
     <File md5="225BD26AFA2FBB06BCA8DACE7C22F055" import="1">UI/GameSetup/SP_Custom.dds</File>
+    <File md5="225BD26AFA2FBB06BCA8DACE7C22F055" import="1">UI/GameSetup/BG_vignette.dds</File>
     <File md5="501D5471B70DD9E19DCA7552D8305E4D" import="1">UI/GameSetup/SP_Logo.dds</File>
     <File md5="F1B211F7B12C0D761778B22DB41436C0" import="1">UI/GameSetup/UniqueBonuses.lua</File>
     <File md5="AC28BB06F7F3119C10DC673ACA73CAB7" import="1">UI/Override/AnnexCityPopup.lua</File>
@@ -1173,6 +1179,7 @@
     <File md5="80F87C9CA85EBA56EC6D3F3ACEE5D36C" import="1">UI/Override/UnitPanel.xml</File>
     <File md5="80F87C9CA85EBA56EC6D3F3ACEE5D36C" import="1">UI/Override/UnitPanel_small.xml</File>
     <File md5="02188C36295F9B0AECEF18D1F1A5EAE1" import="1">UI/Override/MiniMapPanel.xml</File>
+    <File md5="02188C36295F9B0AECEF18D1F1A5EAE1" import="1">UI/Override/MiniMapPanel.lua</File>
     <File md5="3A05BC1684E54CB8C3C0903F03C2BDF6" import="0">XML/AI/AIBonus.xml</File>
     <File md5="295260781865B6BB35AFF8DF5911395C" import="0">XML/AI/AIStrategiesTweak.xml</File>
     <File md5="52E3665DFA77D7AF6668432195565FC8" import="0">XML/Buildings/BuildingClasses.xml</File>
@@ -2606,10 +2613,7 @@
     <File md5="32F4C20D19F2ECA17A7ED93BCE744886" import="0">Modules/Canals/XML/Canals.xml</File>
     <File md5="9107C630DC90064B09387F36C32C5184" import="0">Modules/Canals/Lua/Canals.lua</File>
 
-    <File md5="17F2EA1F55F4702AA6AC029EBDB83E3D" import="0">Modules/WarPopup/WarPopup.lua</File>
-    <File md5="D41D8CD98F00B204E9800998ECF8427E" import="0">Modules/WarPopup/WarPopup.xml</File>
     <File md5="77B276F38408BE9E6CAD0E2E94171B1A" import="0">Modules/AutoImprove/AutoImprovements.lua</File>
-    <File md5="B12E854A36C7355C6A4F3270ADD9906C" import="0">Modules/SettlerDelay/SettlerFoundDelay.lua</File>
     <File md5="DB5C0142081329A9A70BFD3E2F6C9B67" import="0">Modules/AutoRoad/AutoRoad.lua</File>
     <File md5="4D740E6E56021B1218909994D8A0BFDE" import="1">UI/Override/LeaderHeadRoot.lua</File>
     <File md5="9DE2EE622849DAE2A2E07F671CBE6094" import="1">UI/Override/LeaderHeadRoot.xml</File>
@@ -2658,6 +2662,10 @@
     <File md5="5F6D84158409A2B66EE3DF56A1003A53" import="1">UI/Popup/TechAwardPopup.lua</File>
     <File md5="C5D9AA90FFB3F382C31CE6DB057AE201" import="1">UI/Popup/WonderPopup.xml</File>
     <File md5="56FBC89207986C0A9E143363941DD9FF" import="1">UI/Popup/WonderPopup.lua</File>
+    <File md5="C5D9AA90FFB3F382C31CE6DB057AE201" import="1">UI/Popup/EspionageOverview.xml</File>
+    <File md5="56FBC89207986C0A9E143363941DD9FF" import="1">UI/Popup/EspionageOverview.lua</File>
+    <File md5="C5D9AA90FFB3F382C31CE6DB057AE201" import="1">UI/Popup/NewTurn.xml</File>
+    <File md5="56FBC89207986C0A9E143363941DD9FF" import="1">UI/Popup/NewTurn.lua</File>
     <File md5="2588B04E3FE40FD593B87D5BB3968A73" import="1">UI/Popup/WhosWinningPopup.xml</File>
     <File md5="AFFF505A3D8A3773480B4ABB00FA2D1C" import="1">UI/Popup/WhosWinningPopup.lua</File>
     <File md5="028D9D234212485860706A5F9AF6A1D3" import="1">UI/Popup/MilitaryOverview.xml</File>
@@ -2703,6 +2711,17 @@
 
     <File md5="59D464BFB6FBF0AC3CD7453765E0326C" import="0">Modules/UIBudget/UIBudget.lua</File>
     <File md5="59D464BFB6FBF0AC3CD7453765E0326C" import="0">Modules/UIBudget/UIBudget.xml</File>
+
+    <File md5="59D464BFB6FBF0AC3CD7453765E0326C" import="0">Modules/AutoSpy/AutoSpy.lua</File>
+
+    <File md5="59D464BFB6FBF0AC3CD7453765E0326C" import="0">Modules/AutoSpy/AutoSpy.lua</File>
+
+    <File md5="A8500BB6C173BC569596AD4550C214B2" import="1">Modules/CrisisCorruption/CorruptionLib.lua</File>
+    <File md5="31A4933BB20DFCB003786D8B56D40EE2" import="1">Modules/CrisisCorruption/CorruptionCore.lua</File>
+    <File md5="71C2D48868FB2D538A921900BFC158A7" import="0">Modules/CrisisCorruption/Corruption_Buildings.sql</File>
+    <File md5="323AEA99C264AB1F0951C156963096D7" import="0">Modules/CrisisCorruption/Corruption_Text.xml</File>
+
+    <File md5="31A4933BB20DFCB003786D8B56D40EE2" import="1">Modules/CrisisRevolt/CrisisRevolt.lua</File>
   
   </Files>
   <Actions>
@@ -2973,21 +2992,17 @@
       
       <UpdateDatabase>Modules/Canals/XML/Canals.xml</UpdateDatabase>
 
+      <UpdateDatabase>Modules/CrisisCorruption/Corruption_Buildings.sql</UpdateDatabase>
+      <UpdateDatabase>Modules/CrisisCorruption/Corruption_Text.xml</UpdateDatabase>
+
     </OnModActivated>	
   </Actions>
   
   <EntryPoints>
-  <EntryPoint type="InGameUIAddin" file="Modules/WarPopup/WarPopup.lua">
-      <Name>War Declaration Popup</Name>
-      <Description>Shows a banner when a civ declares war</Description>
-    </EntryPoint>
+  
     <EntryPoint type="InGameUIAddin" file="Modules/AutoImprove/AutoImprovements.lua">
       <Name>AutoImprove</Name>
       <Description>Automatically improves plots</Description>
-    </EntryPoint>
-    <EntryPoint type="InGameUIAddin" file="Modules/SettlerDelay/SettlerFoundDelay.lua">
-      <Name>SettlerDelay</Name>
-      <Description>Delays city founding</Description>
     </EntryPoint>
     <EntryPoint type="InGameUIAddin" file="Modules/AutoRoad/AutoRoad.lua">
       <Name>AutoRoad</Name>
@@ -3059,7 +3074,7 @@
     </EntryPoint>
     <EntryPoint type="InGameUIAddin" file="Modules/AINukes/AINukes.lua">
       <Name>AINukes</Name>
-      <Description>AI Nukes</Description>
+      <Description></Description>
     </EntryPoint>
     <EntryPoint type="InGameUIAddin" file="Modules/AINukesStrike/AINukesStrike.lua">
       <Name>AINukesStrike</Name>
@@ -3103,7 +3118,21 @@
       <Name>UIBudget</Name>
       <Description>UI Budget</Description>
     </EntryPoint>
-    
+
+    <EntryPoint type="InGameUIAddin" file="Modules/AutoSpy/AutoSpy.lua">
+      <Name>AutoSpy</Name>
+      <Description>Auto Spy</Description>
+    </EntryPoint>
+
+    <EntryPoint type="InGameUIAddin" file="Modules/CrisisCorruption/CorruptionCore.lua">
+      <Name>Corruption</Name>
+      <Description>Corruption</Description>
+    </EntryPoint>
+
+    <EntryPoint type="InGameUIAddin" file="Modules/CrisisRevolt/CrisisRevolt.lua">
+      <Name>CrisisRevolt</Name>
+      <Description>CrisisRevolt</Description>
+    </EntryPoint>
 	
 	<!-- END MODULE -->
     <EntryPoint type="InGameUIAddin" file="Lua/Maps/Terra.lua">

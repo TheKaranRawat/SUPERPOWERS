@@ -14,6 +14,9 @@
 			<Image Anchor="C,C" Offset="0,0" TextureOffset="0,0" Texture="45x45FrameButton.dds" Size="45,45" ID="ResourceFrameSmall" Hidden="1">
 				<Image Anchor="C,C" Offset="0,0" TextureOffset="0,0" Size="45,45" ID="ResourceIconSmall"/>
 			</Image>
+
+			<Label Anchor="C,C" Font="TwCenMT24" FontStyle="Shadow" ID="ResourceText" Hidden="1" />
+			<Label Anchor="C,C" Font="TwCenMT18" FontStyle="Shadow" ID="ResourceTextSmall" Hidden="1" />
         </WorldAnchor>
     </Instance>
 
