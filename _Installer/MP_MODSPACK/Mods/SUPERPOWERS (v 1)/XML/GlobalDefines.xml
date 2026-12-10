@@ -10,6 +10,17 @@
 			<Value>1</Value>
 		</Row>
 		-->
+		
+		<Update>
+			<Where Name="TRADE_ROUTE_SCALING"/>
+			<Set Value="1"/>
+		</Update>
+
+		<Update>
+			<Where Name="UNITS_NO_SUPPLY"/>
+			<Set Value="1"/>
+		</Update>		
+
 		<Update>
 			<Where Name="EVENTS_WAR_AND_PEACE"/>
 			<Set Value="1"/>

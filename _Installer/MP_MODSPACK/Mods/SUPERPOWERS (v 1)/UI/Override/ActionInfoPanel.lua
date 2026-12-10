@@ -1376,9 +1376,7 @@ local function UpdateCivList()
 				instance.Button:SetColor( color )
 
 				-- Set Score
-				--instance.Score:SetText( player:GetScore() )
-				-- Set Rank (computed after the loop, see below)
-				instance.Score:SetText( "" )
+				instance.Score:SetText( player:GetScore() )
 
 				local theirTradeItems = {}
 				local ourTradeItems = {}
@@ -1482,25 +1480,7 @@ local function UpdateCivList()
 				instance.Button:SetHide( true )
 			end
 		end
-		--Controls.MajorStack:SortChildren( SortMajorStack )
-		-- ranking function
-
-				Controls.MajorStack:SortChildren( SortMajorStack )
-
-		-- Rank the visible major civs using the same ordering as the sort
-		local ranked = {}
-		for playerID, instance in pairs( g_majorControlTable ) do
-			local player = Players[ playerID ]
-			if player and player:IsAlive() and activeTeam:IsHasMet( player:GetTeam() ) then
-				insert( ranked, { id = playerID, instance = instance } )
-			end
-		end
-		table.sort( ranked, function( a, b )
-			return SortStack( a.instance, b.instance )
-		end )
-		for rank, entry in ipairs( ranked ) do
-			entry.instance.Score:SetText( "#" .. rank )
-		end
+		Controls.MajorStack:SortChildren( SortMajorStack )
 
 		-- Show the CityStates we know
 

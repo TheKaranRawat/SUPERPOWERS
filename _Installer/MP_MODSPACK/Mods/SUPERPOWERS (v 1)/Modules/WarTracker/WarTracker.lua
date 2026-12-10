@@ -2,15 +2,20 @@
 -- War Tracker
 -- UI-only: reads game state and draws UI. It never changes game state, sends network
 -- commands or uses randomness, so it cannot desync a multiplayer game.
--- Event-driven: no per-frame work except short timers (popup close, exhaustion toast).
+-- Event-driven: no per-frame work except short timers (popup close, exhaustion toast) and
+-- one-shot deferred jobs (refresh, save) that remove themselves when done.
 -- War exhaustion is READ from the save data written by WarExhaustion.lua (never written here).
 -- Stats are only computed when the popup opens (and once per turn while it is open).
+-- The war groups and their casualty counters are stored in the save game's own save data
+-- (key "WT_C<activePlayer>"), local to each client, so they survive save/load and never
+-- touch the keys used by WarExhaustion.lua.
 -------------------------------------------------
 include("IconSupport")
 include("InstanceManager")
 
 -- Not a global in UI contexts; pull it from GameDefines (nil-safe fallback)
 local MAX_CIV_PLAYERS = (GameDefines and GameDefines.MAX_CIV_PLAYERS) or 64
+local MAX_TEAM_ID     = (GameDefines and GameDefines.MAX_TEAMS) or 64
 
 local CFG = {
 	MAX_CHIP_ICONS   = 5,    -- enemy icons shown on the bottom chip (overlapped)
@@ -19,7 +24,16 @@ local CFG = {
 	CHIP_GAP         = 10,   -- vertical gap (px) between stacked war chips
 	SHOW_CITY_STATES = false, -- false = hide city-state icons in the popup (their units/land/production
 	                          --         are still counted in the stats, see next option)
-	COUNT_CITY_STATES_IN_STATS = true, -- false = stats only count the major civs
+	COUNT_CITY_STATES_IN_STATS = false, -- false = stats only count the major civs
+}
+
+-- Display multipliers (cosmetic scaling of the raw counts)
+local MULT = {
+	ARMY_OUR = 9873, ARMY_THEIR = 9874,
+	NAVY_OUR = 1,    NAVY_THEIR = 1,
+	PROD     = 2000,
+	LAND     = 800,
+	LOSS_OUR = 9873, LOSS_THEIR = 9874,
 }
 
 -- Fixed name pools; the pick is derived from the turn number (never Game.Rand)
@@ -57,7 +71,7 @@ local REASONS = {
 	},
 }
 
--- Each conflict: { id, role, turn, enemyTeams = {[teamID]=true}, name, lossesOur, lossesTheir }
+-- Each conflict: { id, role, turn, seed, enemyTeams = {[teamID]=true}, name, flavor, year, lossesOur, lossesTheir }
 local g_Conflicts  = {}
 local g_NextID     = 1
 local g_OpenID     = nil   -- id of the conflict whose popup is open
@@ -65,6 +79,33 @@ local g_CloseTimer = 0
 
 local ClosePopup, TogglePopup   -- defined below
 local RequestUpdate          -- defined below (shared per-frame hook)
+
+-------------------------------------------------
+-- Error containment: every entry point (events, callbacks, update hook) runs through pcall so a
+-- bug or an odd engine state can never take the whole UI context down. Logged at most 25 times.
+-------------------------------------------------
+local g_ErrCount = 0
+local function LogError(tag, err)
+	if g_ErrCount < 25 then
+		g_ErrCount = g_ErrCount + 1
+		print("WarTracker [" .. tostring(tag) .. "]: " .. tostring(err))
+	end
+end
+
+local function Try(tag, fn, ...)
+	local ok, a = pcall(fn, ...)
+	if not ok then LogError(tag, a) end
+	return ok, a
+end
+
+local function Safe(tag, fn, default)
+	return function(...)
+		local ok, a = pcall(fn, ...)
+		if ok then return a end
+		LogError(tag, a)
+		return default
+	end
+end
 
 local g_ChipIM  = InstanceManager:new("WarChip",    "ChipRoot",   Controls.ChipStack)
 -- Popup geometry (must match WarTracker.xml). Coordinates are from the wrapper's top-left;
@@ -123,7 +164,7 @@ end
 local function CountSet(t) local n = 0 for _ in pairs(t) do n = n + 1 end return n end
 
 local function PickName(c)
-	local pool = NAMES[c.role]
+	local pool = NAMES[c.role] or NAMES.ongoing
 	if CountSet(c.enemyTeams) >= 3 then pool = NAMES.coalition end
 	return pool[(c.turn % #pool) + 1]
 end
@@ -143,10 +184,10 @@ local function YearString(turn)
 end
 
 local function FlavorText(c)
-	local pool = REASONS[c.role]
+	local pool = REASONS[c.role] or REASONS.ongoing
 	-- two rounds of a Park-Miller step, then the middle bits: integer math that stays exact in
 	-- Lua doubles and gives every client the same pick (no RNG is used)
-	local r = (c.seed * 48271) % 2147483647
+	local r = ((c.seed or 1) * 48271) % 2147483647
 	r = (r * 48271) % 2147483647
 	local reason = pool[math.floor(r / 4096) % #pool + 1]
 	local when = c.year or ("turn " .. c.turn)
@@ -226,7 +267,10 @@ local function CollectSide(teamSet)
 end
 
 -- Which side of conflict c does this player belong to? ("our" / "their" / nil)
+-- "our" = our team (+ city-states allied to it); "their" = the conflict's enemy teams
+-- (+ city-states allied to them). Anyone else (barbarians, third parties) is nil.
 local function SideOfPlayer(c, pid)
+	if pid == nil or pid < 0 then return nil end
 	local p = Players[pid]
 	if not p then return nil end
 	local function sideFor(q)
@@ -260,25 +304,91 @@ local function TeamHasMajorCiv(team)
 	return false
 end
 
+local function FindByID(id)
+	for _, c in ipairs(g_Conflicts) do if c.id == id then return c end end
+end
+
+-------------------------------------------------
+-- Save data access (shared DB handle; opened lazily so an early/failed open is retried later)
+-------------------------------------------------
+local g_SaveDB = nil
+
+local function OpenDB()
+	if g_SaveDB == nil then
+		local ok, db = pcall(function() return Modding.OpenSaveData() end)
+		if ok and db then g_SaveDB = db end
+	end
+	return g_SaveDB
+end
+
+local function ReadSaved(key)
+	local db = OpenDB()
+	if db == nil then return nil end
+	local ok, v = pcall(function() return db.GetValue(key) end)
+	if ok and type(v) == "string" then return v end
+	return nil
+end
+
+local function WriteSaved(key, value)
+	local db = OpenDB()
+	if db == nil then return false end
+	local ok = pcall(function() db.SetValue(key, value) end)
+	return ok
+end
+
+-------------------------------------------------
+-- Persistence of the war groups + casualty counters
+-- Format: "<ver>|<nextID>|<rec>;<rec>;..."  rec = id,role,turn,seed,lossesOur,lossesTheir,team+team+...
+-- Name / year / flavour text are re-derived on load, so nothing locale-dependent is stored.
+-- Stored per active player (hotseat-safe). Only written by this UI context, only into its own key.
+-------------------------------------------------
+local SAVE_PREFIX, SAVE_VERSION, SAVE_MAX_RECORDS = "WT_C", 1, 32
+local ROLE_CODE = { attacker = "a", defender = "d", ongoing = "o" }
+local CODE_ROLE = { a = "attacker", d = "defender", o = "ongoing" }
+
+local g_Loaded    = false   -- true once state for g_SaveKey was restored (never save before that!)
+local g_SaveKey   = nil
+local g_LastSaved = nil     -- last string read from / written to the save data
+local g_Dirty     = false
+
+local function MarkDirty()
+	g_Dirty = true
+	if RequestUpdate then RequestUpdate() end
+end
+
+local function Serialize()
+	local recs = {}
+	for _, c in ipairs(g_Conflicts) do
+		local teams = {}
+		for t in pairs(c.enemyTeams) do teams[#teams + 1] = t end
+		table.sort(teams)
+		if #teams > 0 and #recs < SAVE_MAX_RECORDS then
+			recs[#recs + 1] = string.format("%d,%s,%d,%d,%d,%d,%s",
+				c.id, ROLE_CODE[c.role] or "o", c.turn, c.seed or 0,
+				math.min(c.lossesOur or 0, 1000000000), math.min(c.lossesTheir or 0, 1000000000),
+				table.concat(teams, "+"))
+		end
+	end
+	return string.format("%d|%d|%s", SAVE_VERSION, g_NextID, table.concat(recs, ";"))
+end
+
+local function SaveConflicts()
+	g_Dirty = false
+	if not g_Loaded or g_SaveKey == nil then return end
+	local s = Serialize()
+	if s == g_LastSaved then return end
+	-- never write an empty list over a slot that held nothing (e.g. data not readable yet)
+	if #g_Conflicts == 0 and g_LastSaved == nil then return end
+	if WriteSaved(g_SaveKey, s) then g_LastSaved = s end
+end
+
 -------------------------------------------------
 -- War exhaustion (read-only view of what WarExhaustion.lua saved)
 -- The gameplay script owns all exhaustion state; this UI only reads it, so it cannot desync.
 -------------------------------------------------
 local WX_KEY_WARS, WX_KEY_ENDED, WX_KEY_MODS = "WX_W", "WX_E", "WX_M"
 local WX_GREEN, WX_AMBER = 0.50, 0.25   -- bar colour thresholds (fraction of the starting value)
-local g_SaveDB    = nil
 local g_ChipInfos = {}                  -- one entry per chip currently on screen
-
-local function ReadSaved(key)
-	if g_SaveDB == nil then
-		local ok, db = pcall(function() return Modding.OpenSaveData() end)
-		if ok and db then g_SaveDB = db end
-	end
-	if g_SaveDB == nil then return nil end
-	local ok, v = pcall(function() return g_SaveDB.GetValue(key) end)
-	if ok and type(v) == "string" then return v end
-	return nil
-end
 
 -- { {a = attackerTeam, d = defenderTeam, x = exhaustion 0..100}, ... }
 local function ReadWars()
@@ -455,7 +565,7 @@ local function PopulateExhaustion(c, wars)
 	end
 
 	-- rows fill the slots from the top down; the panel hangs below the war popup
-	local n = #rows
+	local n = math.min(#rows, EXH_ROWS)
 	for i = 1, EXH_ROWS do
 		local row = rows[i]
 		Controls["ExhName" .. i]:SetText(row and row[1] or "")
@@ -487,11 +597,10 @@ end
 local function RefreshExhaustion()
 	if #g_ChipInfos == 0 or not Ready() then return end
 	local wars = ReadWars()
-	for _, info in ipairs(g_ChipInfos) do ApplyExhaustion(info, wars) end
+	for _, info in ipairs(g_ChipInfos) do Try("ApplyExhaustion", ApplyExhaustion, info, wars) end
 	if g_OpenID then   -- popup open: keep its breakdown current too
-		for _, c in ipairs(g_Conflicts) do
-			if c.id == g_OpenID then PopulateExhaustion(c, wars) break end
-		end
+		local c = FindByID(g_OpenID)
+		if c then Try("PopulateExhaustion", PopulateExhaustion, c, wars) end
 	end
 end
 
@@ -518,7 +627,7 @@ local function RebuildChips()
 			for pid = 0, MAX_CIV_PLAYERS - 1 do   -- representative = first living player on that team
 				local p = Players[pid]
 				if IsRealPlayer(p) and p:GetTeam() == team then
-					if shown < CFG.MAX_CHIP_ICONS then
+					if shown < CFG.MAX_CHIP_ICONS and shown < #slots then
 						shown = shown + 1
 						SetCivIcon(slots[shown], pid, ICON)
 					end
@@ -555,9 +664,9 @@ local function RebuildChips()
 		chip.ExhTrack:SetSizeVal(trackW, 10)
 		local info = { c = c, chip = chip, tip = tooltip, trackW = trackW }
 		g_ChipInfos[#g_ChipInfos + 1] = info
-		ApplyExhaustion(info, wars)   -- also sets the tooltip
+		Try("ApplyExhaustion", ApplyExhaustion, info, wars)   -- also sets the tooltip
 		local id = c.id
-		chip.ChipButton:RegisterCallback(Mouse.eLClick, function() TogglePopup(id) end)
+		chip.ChipButton:RegisterCallback(Mouse.eLClick, Safe("ChipClick", function() TogglePopup(id) end))
 
 		chip.ChipAlpha:SetToBeginning()
 		chip.ChipAlpha:Play()
@@ -609,6 +718,7 @@ local function AddWar(otherTeam, role)
 	end
 	target.enemyTeams[otherTeam] = true
 	target.name = PickName(target)
+	MarkDirty()
 end
 
 local function RemoveWar(otherTeam)
@@ -622,24 +732,87 @@ local function RemoveWar(otherTeam)
 			else
 				c.name = PickName(c)
 			end
+			MarkDirty()
 		end
 	end
 end
 
--- Wars that already exist (game start, load, reconnect, hotseat switch) show as "ongoing"
-local function ScanExistingWars()
-	g_Conflicts = {}
+-- Restores the saved groups, keeping only enemy teams that are still at war with us.
+-- (Counters and flavour survive; ended wars and dead teams are dropped.)
+local function RestoreSaved(raw)
+	if type(raw) ~= "string" then return end
+	local ver, nextID, body = raw:match("^(%d+)|(%d+)|(.*)$")
+	if ver == nil or tonumber(ver) ~= SAVE_VERSION then return end
+
+	local me, turn = ActiveTeam(), Game.GetGameTurn()
+	local pTeam = Teams[me]
+	local claimed, n, maxID = {}, 0, 0
+
+	for rec in string.gmatch(body, "[^;]+") do
+		n = n + 1
+		if n > SAVE_MAX_RECORDS then break end
+		local id, role, t, seed, lo, lt, teams = rec:match("^(%d+),(%a),(%d+),(%d+),(%d+),(%d+),([%d%+]*)$")
+		local roleName = role and CODE_ROLE[role]
+		if roleName and tonumber(t) <= turn then
+			local c = {
+				id = tonumber(id), role = roleName, turn = tonumber(t), seed = tonumber(seed),
+				enemyTeams = {}, lossesOur = tonumber(lo), lossesTheir = tonumber(lt),
+			}
+			for ts in string.gmatch(teams, "%d+") do
+				local team = tonumber(ts)
+				if team ~= me and team >= 0 and team < MAX_TEAM_ID and not claimed[team]
+				   and Teams[team] ~= nil and pTeam:IsAtWar(team) and TeamHasMajorCiv(team) then
+					c.enemyTeams[team] = true
+					claimed[team] = true
+				end
+			end
+			if next(c.enemyTeams) ~= nil then
+				c.year   = YearString(c.turn)
+				c.flavor = FlavorText(c)
+				c.name   = PickName(c)
+				g_Conflicts[#g_Conflicts + 1] = c
+				if c.id > maxID then maxID = c.id end
+			end
+		end
+	end
+	g_NextID = math.max(tonumber(nextID) or 1, maxID + 1)
+end
+
+-- Rebuilds the war list for the active player: restores saved groups, then adds any war that
+-- is running but unknown (first load of an old save, new war during a reload) as "ongoing".
+-- deferSave = true: show wars but do not persist yet (used for the early load-time call,
+-- when the save data might not be readable yet).
+local g_Counted, g_CountedN = {}, 0
+
+local function ScanExistingWars(deferSave)
+	-- flush anything pending for the player we were tracking before replacing the state
+	if g_Loaded and g_Dirty then Try("SaveConflicts", SaveConflicts) end
+	g_Loaded, g_SaveKey, g_LastSaved = false, nil, nil
+	g_Conflicts, g_NextID = {}, 1
+	g_Counted, g_CountedN = {}, 0
+
 	if Ready() then
 		local me, pTeam, done = ActiveTeam(), Teams[ActiveTeam()], {}
+		local key = SAVE_PREFIX .. tostring(Game.GetActivePlayer())
+		local raw = ReadSaved(key)
+		Try("RestoreSaved", RestoreSaved, raw)
+
 		for pid = 0, MAX_CIV_PLAYERS - 1 do
 			local p = Players[pid]
 			if IsRealPlayer(p) then
 				local t = p:GetTeam()
 				if t ~= me and not done[t] then
 					done[t] = true
-					if pTeam:IsHasMet(t) and pTeam:IsAtWar(t) and TeamHasMajorCiv(t) then AddWar(t, "ongoing") end
+					if not FindConflictFor(t) and pTeam:IsHasMet(t) and pTeam:IsAtWar(t) and TeamHasMajorCiv(t) then
+						AddWar(t, "ongoing")
+					end
 				end
 			end
+		end
+
+		if not deferSave then
+			g_SaveKey, g_LastSaved, g_Loaded = key, raw, true
+			Try("SaveConflicts", SaveConflicts)
 		end
 	end
 	RebuildChips()
@@ -668,6 +841,12 @@ local function SideStats(pids)
 end
 
 local function Fmt(n) return tostring(math.floor(n + 0.5)) end
+
+-- Cheap label refresh for the casualty row only (used live while the popup is open)
+local function UpdateLosses(c)
+	Controls.OurLosses:SetText(FormatK((c.lossesOur or 0) * MULT.LOSS_OUR) .. "")
+	Controls.TheirLosses:SetText(FormatK((c.lossesTheir or 0) * MULT.LOSS_THEIR) .. "")
+end
 
 -- Civ icons float over the left/right edge of the panel as a vertical stack of 80px icons that
 -- overlap by 40% (48px step; later icons draw on top). If more civs are present than fit
@@ -754,36 +933,22 @@ local function PopulatePopup(c)
 		FillSide(2, MajorsOnly(theirPids), Controls.TheirMore)
 	end
 
-	-- stats: city-state allies counted unless CFG.COUNT_CITY_STATES_IN_STATS = false	.. "/"
+	-- stats: city-state allies counted unless CFG.COUNT_CITY_STATES_IN_STATS = false
 	if not CFG.COUNT_CITY_STATES_IN_STATS then
 		ourPids, theirPids = MajorsOnly(ourPids), MajorsOnly(theirPids)
 	end
 
 	local us, them = SideStats(ourPids), SideStats(theirPids)
 
-	local usarmysoldiers = (us.armies) * 9873
-	local themarmysoldiers = (them.armies) * 9874
-	local usnavytons = (us.navies) -- * 8276
-	local themnavytons = (them.navies) -- * 8275
-	local usprod = (us.prod) * 2000
-	local themprod = (them.prod) * 2000
-	local uslandarea = (us.land) * 800
-	local themlandarea = (them.land) * 800
-	local uslossesnum = (c.lossesOur) * 9873
-	local themlossesnum = (c.lossesTheir) * 9874
-
-	
-	--Controls.OurArmies:SetText(Fmt(us.armies));      Controls.TheirArmies:SetText(Fmt(them.armies))
-	--Controls.OurNavies:SetText(Fmt(us.navies));      Controls.TheirNavies:SetText(Fmt(them.navies))
-	--Controls.OurProduction:SetText(Fmt(us.prod));    Controls.TheirProduction:SetText(Fmt(them.prod))
-	--Controls.OurLand:SetText(Fmt(us.land));          Controls.TheirLand:SetText(Fmt(them.land))
-	--Controls.OurLosses:SetText(Fmt(c.lossesOur));    Controls.TheirLosses:SetText(Fmt(c.lossesTheir))
-
-	Controls.OurArmies:SetText(FormatK(usarmysoldiers) .. "");      Controls.TheirArmies:SetText(FormatK(themarmysoldiers) .. "")
-	Controls.OurNavies:SetText(FormatK(usnavytons) .. "");      Controls.TheirNavies:SetText(FormatK(themnavytons) .. "")
-	Controls.OurProduction:SetText(FormatK(usprod) .. "");    Controls.TheirProduction:SetText(FormatK(themprod) .. "")
-	Controls.OurLand:SetText(FormatK(uslandarea) .. "");          Controls.TheirLand:SetText(FormatK(themlandarea) .. "")
-	Controls.OurLosses:SetText(FormatK(uslossesnum) .. "");    Controls.TheirLosses:SetText(FormatK(themlossesnum) .. "")
+	Controls.OurArmies:SetText(FormatK(us.armies * MULT.ARMY_OUR) .. "")
+	Controls.TheirArmies:SetText(FormatK(them.armies * MULT.ARMY_THEIR) .. "")
+	Controls.OurNavies:SetText(FormatK(us.navies * MULT.NAVY_OUR) .. "")
+	Controls.TheirNavies:SetText(FormatK(them.navies * MULT.NAVY_THEIR) .. "")
+	Controls.OurProduction:SetText(FormatK(us.prod * MULT.PROD) .. "")
+	Controls.TheirProduction:SetText(FormatK(them.prod * MULT.PROD) .. "")
+	Controls.OurLand:SetText(FormatK(us.land * MULT.LAND) .. "")
+	Controls.TheirLand:SetText(FormatK(them.land * MULT.LAND) .. "")
+	UpdateLosses(c)
 
 	PopulateExhaustion(c)
 end
@@ -791,11 +956,12 @@ end
 -------------------------------------------------
 -- "War ended from exhaustion" toast + the one shared per-frame hook
 -- (ContextPtr allows a single update function, so the popup close timer, the toast timer and
--- the deferred refreshes all run through OnUpdate, which removes itself when idle)
+-- the deferred jobs all run through OnUpdate, which removes itself when idle)
 -------------------------------------------------
 local g_CloseActive    = false
 local g_PendingRefresh = false   -- re-read exhaustion on the next frame
 local g_PendingEnded   = false   -- look for a new "ended by exhaustion" notice on the next frame
+local g_PendingLosses  = false   -- refresh the casualty labels of the open popup on the next frame
 local g_Toast          = nil     -- { phase = "hold" | "out", t = seconds }
 local g_ToastQueue     = {}
 local g_ShownEnd       = {}      -- notices already shown (key = "a:d:turn")
@@ -848,10 +1014,13 @@ local function CheckEnded()
 	if g_Toast == nil and #g_ToastQueue > 0 then ShowToast(table.remove(g_ToastQueue, 1)) end
 end
 
-local function OnUpdate(dt)
-	if g_PendingRefresh then g_PendingRefresh = false; RefreshExhaustion() end
-	if g_PendingEnded   then g_PendingEnded   = false; CheckEnded() end
+local function RefreshLosses()
+	if g_OpenID == nil then return end
+	local c = FindByID(g_OpenID)
+	if c then UpdateLosses(c) end
+end
 
+local function TickTimers(dt)
 	if g_CloseActive then
 		g_CloseTimer = g_CloseTimer + dt
 		if g_CloseTimer >= CFG.CLOSE_TIME then
@@ -873,8 +1042,25 @@ local function OnUpdate(dt)
 			if #g_ToastQueue > 0 then ShowToast(table.remove(g_ToastQueue, 1)) end
 		end
 	end
+end
 
-	if not (g_CloseActive or g_Toast or g_PendingRefresh or g_PendingEnded) then
+local function OnUpdate(dt)
+	dt = dt or 0
+	-- each job clears its own flag first, so a failing job can never spin forever
+	if g_PendingRefresh then g_PendingRefresh = false; Try("RefreshExhaustion", RefreshExhaustion) end
+	if g_PendingEnded   then g_PendingEnded   = false; Try("CheckEnded", CheckEnded) end
+	if g_PendingLosses  then g_PendingLosses  = false; Try("RefreshLosses", RefreshLosses) end
+	if g_Dirty then Try("SaveConflicts", SaveConflicts) end   -- SaveConflicts clears the flag itself
+
+	if g_CloseActive or g_Toast then
+		local ok = Try("TickTimers", TickTimers, dt)
+		if not ok then   -- drop the timers rather than erroring every frame
+			g_CloseActive = false
+			if g_Toast then g_Toast = nil; Try("HideToast", function() Controls.ToastWrap:SetHide(true) end) end
+		end
+	end
+
+	if not (g_CloseActive or g_Toast or g_PendingRefresh or g_PendingEnded or g_PendingLosses or g_Dirty) then
 		ContextPtr:ClearUpdate()
 	end
 end
@@ -883,17 +1069,13 @@ function RequestUpdate()
 	ContextPtr:SetUpdate(OnUpdate)
 end
 
-Controls.ToastButton:RegisterCallback(Mouse.eLClick, function()
+Controls.ToastButton:RegisterCallback(Mouse.eLClick, Safe("ToastClick", function()
 	if g_Toast and g_Toast.phase == "hold" then g_Toast.t = CFG.TOAST_HOLD end   -- click = dismiss now
-end)
+end))
 
 -------------------------------------------------
 -- Popup open / close
 -------------------------------------------------
-local function FindByID(id)
-	for _, c in ipairs(g_Conflicts) do if c.id == id then return c end end
-end
-
 local function StopCloseTimer()
 	g_CloseActive = false   -- the shared hook idles itself when nothing is left to do
 end
@@ -928,7 +1110,10 @@ function TogglePopup(id)
 	StopCloseTimer()
 	g_OpenID = id
 	Controls.ExhWrap:SetHide(true)   -- PopulatePopup re-shows (and re-animates) it if a war is tracked
-	PopulatePopup(c)
+	if not Try("PopulatePopup", PopulatePopup, c) then
+		g_OpenID = nil   -- could not be filled in: do not leave a half-built popup open
+		return
+	end
 	Controls.BackdropWrap:SetHide(false)
 	Controls.PopupWrap:SetHide(false)
 	Controls.PopupAlpha:SetToBeginning()
@@ -937,23 +1122,84 @@ function TogglePopup(id)
 	Controls.PopupSlide:Play()
 end
 
-Controls.CloseButton:RegisterCallback(Mouse.eLClick, function() ClosePopup(false) end)
-Controls.Backdrop:RegisterCallback(Mouse.eLClick,    function() ClosePopup(false) end)
+Controls.CloseButton:RegisterCallback(Mouse.eLClick, Safe("CloseButton", function() ClosePopup(false) end))
+Controls.Backdrop:RegisterCallback(Mouse.eLClick,    Safe("Backdrop",    function() ClosePopup(false) end))
 
-ContextPtr:SetInputHandler(function(uiMsg, wParam)
+ContextPtr:SetInputHandler(Safe("Input", function(uiMsg, wParam)
 	if g_OpenID ~= nil and uiMsg == KeyEvents.KeyDown and wParam == Keys.VK_ESCAPE then
 		ClosePopup(false)
 		return true
 	end
 	return false
-end)
+end, false))
+
+-------------------------------------------------
+-- Casualty tracking
+-- Counted from combat results (Events.EndCombatSim), per conflict:
+--   lossesTheir = units of the enemy side (enemy teams + their city-state allies) killed by our
+--                 side (our team + our city-state allies)
+--   lossesOur   = units of our side killed by the enemy side
+-- Kills by or against third parties (barbarians, other AIs, civs outside both sides) and
+-- disbands/upgrades are ignored. Each dead unit is counted once (dedupe by owner:unitID, reset
+-- every turn). Counters only: no UI work per combat beyond flagging a one-frame label refresh.
+-------------------------------------------------
+local COUNTED_CAP = 2000
+
+local function Died(unitID, finalDamage, maxHP)
+	return unitID ~= nil and unitID >= 0 and maxHP ~= nil and maxHP > 0
+		and finalDamage ~= nil and finalDamage >= maxHP
+end
+
+local function TallyDeath(victim, unitID, killer)
+	if victim == nil or killer == nil or victim < 0 or killer < 0 or victim == killer then return end
+	local key = victim .. ":" .. unitID
+	if g_Counted[key] then return end
+
+	for _, c in ipairs(g_Conflicts) do
+		local vs = SideOfPlayer(c, victim)
+		if vs ~= nil then
+			local ks = SideOfPlayer(c, killer)
+			local counted = false
+			if vs == "their" and ks == "our" then
+				c.lossesTheir = (c.lossesTheir or 0) + 1
+				counted = true
+			elseif vs == "our" and ks == "their" then
+				c.lossesOur = (c.lossesOur or 0) + 1
+				counted = true
+			end
+			if counted then
+				if g_CountedN >= COUNTED_CAP then g_Counted, g_CountedN = {}, 0 end
+				g_Counted[key] = true
+				g_CountedN = g_CountedN + 1
+				if g_OpenID == c.id then g_PendingLosses = true end
+				MarkDirty()   -- also schedules the next-frame refresh/save
+				return
+			end
+		end
+	end
+end
+
+local function OnEndCombatSim(
+		attackerPlayer, attackerUnitID, attackerDamage, attackerFinalDamage, attackerMaxHP,
+		defenderPlayer, defenderUnitID, defenderDamage, defenderFinalDamage, defenderMaxHP)
+	if #g_Conflicts == 0 or not Ready() then return end
+	if attackerPlayer == nil or defenderPlayer == nil then return end
+
+	-- both sides are checked independently (a mutual kill counts both units)
+	if Died(defenderUnitID, defenderFinalDamage, defenderMaxHP) then
+		TallyDeath(defenderPlayer, defenderUnitID, attackerPlayer)
+	end
+	if Died(attackerUnitID, attackerFinalDamage, attackerMaxHP) then
+		TallyDeath(attackerPlayer, attackerUnitID, defenderPlayer)
+	end
+end
 
 -------------------------------------------------
 -- Events
 -------------------------------------------------
 -- Assumes team1 = the declaring team (how the engine raises it). If a build ever reports
 -- it the other way round, flip `weAttacked` below.
-Events.WarStateChanged.Add(function(team1, team2, isAtWar)
+Events.WarStateChanged.Add(Safe("WarStateChanged", function(team1, team2, isAtWar)
 	if not Ready() then return end
 	local me = ActiveTeam()
 	if team1 ~= me and team2 ~= me then return end
@@ -970,49 +1216,16 @@ Events.WarStateChanged.Add(function(team1, team2, isAtWar)
 	RebuildChips()
 	g_PendingRefresh = true      -- the gameplay script may not have saved its record yet: re-read next frame
 	RequestUpdate()
-end)
+end))
 
--- Unit losses since the war group was created: any destroyed unit owned by either side
--- (approximate: includes disbands and civilians). Counters only, no UI work per death.
--- Unit losses, counted only from combat that involves the active player:
---   lossesOur   = our-side units killed by the active player's enemies in this conflict
---   lossesTheir = enemy-side units killed by the active player
--- Disbands, kills by third parties (barbarians, other AIs) and kills by our allies are ignored.
--- Counters only, no UI work per combat.
-Events.EndCombatSim.Add(function(
-		attackerPlayer, attackerUnitID, attackerDamage, attackerFinalDamage, attackerMaxHP,
-		defenderPlayer, defenderUnitID, defenderDamage, defenderFinalDamage, defenderMaxHP)
-	if #g_Conflicts == 0 or not Ready() then return end
-	local me = Game.GetActivePlayer()
+Events.EndCombatSim.Add(Safe("EndCombatSim", OnEndCombatSim))
 
-	local function Died(unitID, finalDamage, maxHP)
-		return unitID ~= nil and unitID >= 0 and maxHP ~= nil and maxHP > 0
-			and finalDamage ~= nil and finalDamage >= maxHP
-	end
-
-	local victim, killer
-	if Died(defenderUnitID, defenderFinalDamage, defenderMaxHP) then
-		victim, killer = defenderPlayer, attackerPlayer
-	elseif Died(attackerUnitID, attackerFinalDamage, attackerMaxHP) then
-		victim, killer = attackerPlayer, defenderPlayer
-	else
-		return
-	end
-	if victim == nil or killer == nil or victim < 0 or killer < 0 then return end
-
-	for _, c in ipairs(g_Conflicts) do
-		local victimSide = SideOfPlayer(c, victim)
-		if victimSide == "their" and killer == me then
-			c.lossesTheir = c.lossesTheir + 1
-		elseif victimSide == "our" and SideOfPlayer(c, killer) == "their" then
-			c.lossesOur = c.lossesOur + 1
-		end
-	end
-end)
-
--- Once per turn: prune ended wars / dead teams, refresh the popup if it is open
-Events.ActivePlayerTurnStart.Add(function()
+-- Once per turn: prune ended wars / dead teams, refresh the popup if it is open, save
+Events.ActivePlayerTurnStart.Add(Safe("TurnStart", function()
 	if not Ready() then return end
+	if not g_Loaded then ScanExistingWars() return end   -- state was never restored (early load): do it now
+
+	g_Counted, g_CountedN = {}, 0
 	local me = Teams[ActiveTeam()]
 	local changed = false
 	for i = #g_Conflicts, 1, -1 do
@@ -1033,19 +1246,24 @@ Events.ActivePlayerTurnStart.Add(function()
 		local c = FindByID(g_OpenID)
 		if c then PopulatePopup(c) end
 	end
-end)
+	SaveConflicts()   -- synchronous: the autosave for this turn should already contain current data
+end))
 
 -- Hotseat / active player swap
-Events.GameplaySetActivePlayer.Add(function()
+Events.GameplaySetActivePlayer.Add(Safe("SetActivePlayer", function()
 	ClosePopup(true)
 	g_ToastQueue = {}
 	if g_Toast then g_Toast = nil; Controls.ToastWrap:SetHide(true) end
 	ScanExistingWars()
-end)
+end))
 
-Events.SequenceGameInitComplete.Add(ScanExistingWars)
+Events.SequenceGameInitComplete.Add(Safe("GameInitComplete", function() ScanExistingWars() end))
 
 -- notices that already exist at load time were seen in an earlier session: never replay them
-for _, e in ipairs(ReadEnded()) do g_ShownEnd[e.a .. ":" .. e.d .. ":" .. e.turn] = true end
+Try("SeedEnded", function()
+	for _, e in ipairs(ReadEnded()) do g_ShownEnd[e.a .. ":" .. e.d .. ":" .. e.turn] = true end
+end)
 
-ScanExistingWars()
+-- Early call: shows wars if the game is already running, but does not write to the save data
+-- until the proper restore (game init / first turn start) has happened.
+Try("InitialScan", ScanExistingWars, true)

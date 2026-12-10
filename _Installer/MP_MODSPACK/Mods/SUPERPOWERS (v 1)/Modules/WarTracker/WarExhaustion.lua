@@ -27,7 +27,7 @@
 local CFG = {
 	START_VALUE            = 100,  -- exhaustion (in points) when an offensive war is declared
 	                               --   (stored internally in tenths: 100 points = 1000)
-	BASE_DECAY             = 2.0,  -- points lost per attacker turn (before MODIFIERS)
+	BASE_DECAY             = 2.5,  -- points lost per attacker turn (before MODIFIERS)
 	MIN_DECAY              = 0.5,  -- decay never drops below this, however many slow-down bonuses stack
 	REDECLARE_COOLDOWN     = 10,   -- "war weariness memory": after an exhaustion peace, re-declaring on the
 	                               --   same civ within this many turns starts with LESS than START_VALUE
@@ -53,12 +53,13 @@ local CFG = {
 -- NOTE: values are stored in TENTHS of a point, so use at most ONE decimal place
 --       (0.25 cannot be represented and would be rounded to 0.3).
 local MODIFIERS = {
-	{ policy = "POLICY_PROFESSIONAL_ARMY", decay = -0.3 },
-	{ policy = "POLICY_MILITARY_CASTE",    decay = -0.3 },
-	{ policy = "POLICY_MOBILIZATION",      decay = -0.3 },
-	{ policy = "POLICY_FREE_SPEECH",       decay =  0.3 },
-	{ tech   = "TECH_MILITARY_SCIENCE",    decay = -0.3 },
-	{ tech   = "TECH_RADIO",               decay =  0.3 },
+	--{ policy = "POLICY_PROFESSIONAL_ARMY", decay = -0.25 },
+	--{ policy = "POLICY_MILITARY_CASTE",    decay = -0.25 },
+	--{ policy = "POLICY_MOBILIZATION",      decay = -0.25 },
+	{ policy = "POLICY_FREE_SPEECH",       decay =  0.25 },
+	{ tech   = "TECH_MILITARY_SCIENCE",    decay = -0.25 },
+	{ tech   = "TECH_RADIO",               decay =  0.25 },
+	{ tech   = "TECH_INTERNET",            decay =  0.25 },
 }
 
 -------------------------------------------------

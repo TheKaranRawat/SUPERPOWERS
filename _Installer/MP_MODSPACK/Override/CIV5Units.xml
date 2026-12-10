@@ -174112,7 +174112,7 @@
 		</Row>
 		<Row> 
 			<Name>TRADE_ROUTE_SCALING</Name> 
-			<Value>0</Value> 
+			<Value>1</Value> 
 			<Class>5</Class> 
 			<DbUpdates>1</DbUpdates> 
 		</Row>
@@ -181663,7 +181663,7 @@
 		</Row>
 		<Row> 
 			<Name>TRADE_ROUTE_SCIENCE_DIVISOR_TIMES100</Name> 
-			<Value>100</Value> 
+			<Value>10</Value> 
 		</Row>
 		<Row> 
 			<Name>TRADE_ROUTE_DIFFERENT_RESOURCE_VALUE</Name> 
@@ -190357,7 +190357,7 @@
 			<LeaguePercent>120</LeaguePercent> 
 			<PortraitIndex>0</PortraitIndex> 
 			<IconAtlas>GAMESPEED_ATLAS</IconAtlas> 
-			<TradeRouteSpeedMod>300</TradeRouteSpeedMod> 
+			<TradeRouteSpeedMod>350</TradeRouteSpeedMod> 
 		</Row>
 		<Row> 
 			<ID>1</ID> 
@@ -190396,7 +190396,7 @@
 			<LeaguePercent>100</LeaguePercent> 
 			<PortraitIndex>1</PortraitIndex> 
 			<IconAtlas>GAMESPEED_ATLAS</IconAtlas> 
-			<TradeRouteSpeedMod>150</TradeRouteSpeedMod> 
+			<TradeRouteSpeedMod>300</TradeRouteSpeedMod> 
 		</Row>
 		<Row> 
 			<ID>2</ID> 
@@ -190435,7 +190435,7 @@
 			<LeaguePercent>80</LeaguePercent> 
 			<PortraitIndex>2</PortraitIndex> 
 			<IconAtlas>GAMESPEED_ATLAS</IconAtlas> 
-			<TradeRouteSpeedMod>100</TradeRouteSpeedMod> 
+			<TradeRouteSpeedMod>250</TradeRouteSpeedMod> 
 		</Row>
 		<Row> 
 			<ID>3</ID> 
@@ -194403,12 +194403,12 @@
 			<AIWorkRateModifier>200</AIWorkRateModifier> 
 			<AIUnhappinessPercent>90</AIUnhappinessPercent> 
 			<AIGrowthPercent>90</AIGrowthPercent> 
-			<AITrainPercent>100</AITrainPercent> 
-			<AIWorldTrainPercent>100</AIWorldTrainPercent> 
-			<AIConstructPercent>80</AIConstructPercent> 
-			<AIWorldConstructPercent>90</AIWorldConstructPercent> 
-			<AICreatePercent>100</AICreatePercent> 
-			<AIWorldCreatePercent>100</AIWorldCreatePercent> 
+			<AITrainPercent>90</AITrainPercent> 
+			<AIWorldTrainPercent>90</AIWorldTrainPercent> 
+			<AIConstructPercent>70</AIConstructPercent> 
+			<AIWorldConstructPercent>75</AIWorldConstructPercent> 
+			<AICreatePercent>90</AICreatePercent> 
+			<AIWorldCreatePercent>90</AIWorldCreatePercent> 
 			<AIBuildingCostPercent>50</AIBuildingCostPercent> 
 			<AIUnitCostPercent>30</AIUnitCostPercent> 
 			<AIUnitSupplyPercent>-60</AIUnitSupplyPercent> 
@@ -194470,10 +194470,10 @@
 			<AIWorkRateModifier>250</AIWorkRateModifier> 
 			<AIUnhappinessPercent>80</AIUnhappinessPercent> 
 			<AIGrowthPercent>90</AIGrowthPercent> 
-			<AITrainPercent>65</AITrainPercent> 
+			<AITrainPercent>75</AITrainPercent> 
 			<AIWorldTrainPercent>100</AIWorldTrainPercent> 
-			<AIConstructPercent>70</AIConstructPercent> 
-			<AIWorldConstructPercent>90</AIWorldConstructPercent> 
+			<AIConstructPercent>60</AIConstructPercent> 
+			<AIWorldConstructPercent>75</AIWorldConstructPercent> 
 			<AICreatePercent>100</AICreatePercent> 
 			<AIWorldCreatePercent>100</AIWorldCreatePercent> 
 			<AIBuildingCostPercent>40</AIBuildingCostPercent> 
@@ -194539,8 +194539,8 @@
 			<AIGrowthPercent>90</AIGrowthPercent> 
 			<AITrainPercent>60</AITrainPercent> 
 			<AIWorldTrainPercent>100</AIWorldTrainPercent> 
-			<AIConstructPercent>60</AIConstructPercent> 
-			<AIWorldConstructPercent>85</AIWorldConstructPercent> 
+			<AIConstructPercent>50</AIConstructPercent> 
+			<AIWorldConstructPercent>75</AIWorldConstructPercent> 
 			<AICreatePercent>140</AICreatePercent> 
 			<AIWorldCreatePercent>140</AIWorldCreatePercent> 
 			<AIBuildingCostPercent>40</AIBuildingCostPercent> 
@@ -194602,12 +194602,12 @@
 			<AIStartingExploreUnits>1</AIStartingExploreUnits> 
 			<AIDeclareWarProb>200</AIDeclareWarProb> 
 			<AIWorkRateModifier>350</AIWorkRateModifier> 
-			<AIUnhappinessPercent>70</AIUnhappinessPercent> 
+			<AIUnhappinessPercent>75</AIUnhappinessPercent> 
 			<AIGrowthPercent>80</AIGrowthPercent> 
 			<AITrainPercent>55</AITrainPercent> 
 			<AIWorldTrainPercent>100</AIWorldTrainPercent> 
-			<AIConstructPercent>55</AIConstructPercent> 
-			<AIWorldConstructPercent>85</AIWorldConstructPercent> 
+			<AIConstructPercent>50</AIConstructPercent> 
+			<AIWorldConstructPercent>75</AIWorldConstructPercent> 
 			<AICreatePercent>100</AICreatePercent> 
 			<AIWorldCreatePercent>100</AIWorldCreatePercent> 
 			<AIBuildingCostPercent>50</AIBuildingCostPercent> 
@@ -194674,7 +194674,7 @@
 			<AITrainPercent>50</AITrainPercent> 
 			<AIWorldTrainPercent>100</AIWorldTrainPercent> 
 			<AIConstructPercent>50</AIConstructPercent> 
-			<AIWorldConstructPercent>85</AIWorldConstructPercent> 
+			<AIWorldConstructPercent>65</AIWorldConstructPercent> 
 			<AICreatePercent>100</AICreatePercent> 
 			<AIWorldCreatePercent>100</AIWorldCreatePercent> 
 			<AIBuildingCostPercent>50</AIBuildingCostPercent> 
@@ -262787,7 +262787,6 @@
 			<Description>TXT_KEY_POLICY_BRANCH_PIETY</Description> 
 			<Help>TXT_KEY_POLICY_BRANCH_PIETY_HELP</Help> 
 			<Title>TXT_KEY_PIETY_TITLE</Title> 
-			<EraPrereq>ERA_CLASSICAL</EraPrereq> 
 			<FreePolicy>POLICY_PIETY</FreePolicy> 
 			<FreeFinishingPolicy>POLICY_PIETY_FINISHER</FreeFinishingPolicy> 
 			<FirstAdopterFreePolicies>0</FirstAdopterFreePolicies> 

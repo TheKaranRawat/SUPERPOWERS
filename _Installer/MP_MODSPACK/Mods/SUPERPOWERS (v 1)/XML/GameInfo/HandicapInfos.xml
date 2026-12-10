@@ -210,12 +210,12 @@
 				<AIWorkRateModifier>200</AIWorkRateModifier>
 				<AIUnhappinessPercent>90</AIUnhappinessPercent>
 				<AIGrowthPercent>90</AIGrowthPercent>
-				<AITrainPercent>100</AITrainPercent>
-				<AIWorldTrainPercent>100</AIWorldTrainPercent>
-				<AIConstructPercent>80</AIConstructPercent>
-				<AIWorldConstructPercent>90</AIWorldConstructPercent>
-				<AICreatePercent>100</AICreatePercent>
-				<AIWorldCreatePercent>100</AIWorldCreatePercent>
+				<AITrainPercent>90</AITrainPercent>
+				<AIWorldTrainPercent>90</AIWorldTrainPercent>
+				<AIConstructPercent>70</AIConstructPercent>
+				<AIWorldConstructPercent>75</AIWorldConstructPercent>
+				<AICreatePercent>90</AICreatePercent>
+				<AIWorldCreatePercent>90</AIWorldCreatePercent>
 				<AIBuildingCostPercent>50</AIBuildingCostPercent>
 				<AIUnitCostPercent>30</AIUnitCostPercent>
 				<AIUnitSupplyPercent>-60</AIUnitSupplyPercent>
@@ -270,10 +270,10 @@
 				<AIWorkRateModifier>250</AIWorkRateModifier>
 				<AIUnhappinessPercent>80</AIUnhappinessPercent>
 				<AIGrowthPercent>90</AIGrowthPercent>
-				<AITrainPercent>65</AITrainPercent>
+				<AITrainPercent>75</AITrainPercent>
 				<AIWorldTrainPercent>100</AIWorldTrainPercent>
-				<AIConstructPercent>70</AIConstructPercent>
-				<AIWorldConstructPercent>90</AIWorldConstructPercent>
+				<AIConstructPercent>60</AIConstructPercent>
+				<AIWorldConstructPercent>75</AIWorldConstructPercent>
 				<AICreatePercent>100</AICreatePercent>
 				<AIWorldCreatePercent>100</AIWorldCreatePercent>
 				<AIBuildingCostPercent>40</AIBuildingCostPercent>
@@ -332,8 +332,8 @@
 				<AIGrowthPercent>90</AIGrowthPercent>
 				<AITrainPercent>60</AITrainPercent>
 				<AIWorldTrainPercent>100</AIWorldTrainPercent>
-				<AIConstructPercent>60</AIConstructPercent>
-				<AIWorldConstructPercent>85</AIWorldConstructPercent>
+				<AIConstructPercent>50</AIConstructPercent>
+				<AIWorldConstructPercent>75</AIWorldConstructPercent>
 				<AICreatePercent>140</AICreatePercent>
 				<AIWorldCreatePercent>140</AIWorldCreatePercent>
 				<AIBuildingCostPercent>40</AIBuildingCostPercent>
@@ -388,12 +388,12 @@
 				<AIStartingUnitMultiplier>1</AIStartingUnitMultiplier>
 				<AIDeclareWarProb>200</AIDeclareWarProb>
 				<AIWorkRateModifier>350</AIWorkRateModifier>
-				<AIUnhappinessPercent>70</AIUnhappinessPercent>
+				<AIUnhappinessPercent>75</AIUnhappinessPercent>
 				<AIGrowthPercent>80</AIGrowthPercent>
 				<AITrainPercent>55</AITrainPercent>
 				<AIWorldTrainPercent>100</AIWorldTrainPercent>
-				<AIConstructPercent>55</AIConstructPercent>
-				<AIWorldConstructPercent>85</AIWorldConstructPercent>
+				<AIConstructPercent>50</AIConstructPercent>
+				<AIWorldConstructPercent>75</AIWorldConstructPercent>
 				<AICreatePercent>100</AICreatePercent>
 				<AIWorldCreatePercent>100</AIWorldCreatePercent>
 				<AIBuildingCostPercent>50</AIBuildingCostPercent>
@@ -453,7 +453,7 @@
 				<AITrainPercent>50</AITrainPercent>
 				<AIWorldTrainPercent>100</AIWorldTrainPercent>
 				<AIConstructPercent>50</AIConstructPercent>
-				<AIWorldConstructPercent>85</AIWorldConstructPercent>
+				<AIWorldConstructPercent>65</AIWorldConstructPercent>
 				<AICreatePercent>100</AICreatePercent>
 				<AIWorldCreatePercent>100</AIWorldCreatePercent>
 				<AIBuildingCostPercent>50</AIBuildingCostPercent>
@@ -483,49 +483,49 @@
 
 	<Language_en_US>
 		<Replace Tag="TXT_KEY_HANDICAP_SETTLER" >
-			<Text>Microstates</Text>
+			<Text>County</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_HANDICAP_SETTLER_HELP" >
 			<Text>A Utopian world where differences are resolved using diplomacy, and the improvement of humanity is the ultimate goal.</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_HANDICAP_CHIEFTAIN" >
-			<Text>Small Powers</Text>
+			<Text>Duchy</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_HANDICAP_CHIEFTAIN_HELP" >
 			<Text>The world is a bright place brimming with optimism, hopefully mutual benefit and cooperation will resolve our differences.</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_HANDICAP_WARLORD" >
-			<Text>Middle Powers</Text>
+			<Text>Kingdom</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_HANDICAP_WARLORD_HELP" >
 			<Text>We tried to resolve our differences with friendship and diplomacy. Now, in peace we prepare for war.</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_HANDICAP_PRINCE" >
-			<Text>Rising Powers</Text>
+			<Text>Empire</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_HANDICAP_PRINCE_HELP" >
 			<Text>The thirst for power propels nations to conflict, only Hegemony can ensure the prosperity and wellbeing of our people.</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_HANDICAP_KING" >
-			<Text>Regional Powers</Text>
+			<Text>Suzerain</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_HANDICAP_KING_HELP" >
 			<Text>The world is a ruthless place, power is the only true currency, and the pursuit of power is the only rational objective.</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_HANDICAP_EMPEROR" >
-			<Text>Great Powers</Text>
+			<Text>Federation</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_HANDICAP_EMPEROR_HELP" >
 			<Text>There are no nations without sin. The greatest nations are forged over the graves of dead ones. </Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_HANDICAP_IMMORTAL" >
-			<Text>Potential Superpowers</Text>
+			<Text>Hegemon</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_HANDICAP_IMMORTAL_HELP" >
 			<Text>There was once hope, peace between men. Such idealism was not meant for this world. War is a continuation of politics by other means.</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_HANDICAP_DEITY" >
-			<Text>Superpowers</Text>
+			<Text>SUPERPOWERS</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_HANDICAP_DEITY_HELP" >
 			<Text>The world is a waking nightmare. Technological progress breeds more horrors, and the world teeters on the edge of total annihilation. If there is a hope, it is beyond Earth..</Text>

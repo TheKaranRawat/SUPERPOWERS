@@ -22,23 +22,25 @@
 --   * Every event handler is wrapped in pcall; an error is printed once to the
 --     log and never propagates into the game or stops other cities.
 --   * Networked commands apply a moment after they are sent. Each batch of
---     commands is recorded together with the queue it should produce, and the
---     city is left alone until that result shows up (or the turn ends), so the
---     same command is never sent twice and no wrong index is ever popped.
---   * Only the Science process is ever removed from a queue; processes and
+--     commands is recorded together with the queue states it should pass
+--     through, and the city is left alone while the queue matches one of the
+--     unfinished states, so the same command is never sent twice. Any other
+--     queue means the player changed it, and the record is discarded.
+--   * Only the Science process is ever removed from a queue; other processes and
 --     items the player queued themselves are never touched.
---   * A Science process sitting in front of a real item is removed by rebuilding
---     the queue (first push replaces the queue, the rest are appended). This
---     works for any city, selected or not. Pop commands are only used from the
---     city screen, where the stock pop message is reliable.
+--   * A Science process with anything queued behind it is removed. At turn start
+--     this is done by rebuilding the queue (first push replaces the queue, the
+--     rest are appended), which works for any city, selected or not. Pop
+--     commands are only used from the city screen, where the stock pop message
+--     is reliable.
 --
 -- PERFORMANCE
 --   * Building catalog is built once and cached in sorted priority order.
 --   * Each turn automated cities get an O(queue length) check only.
 --   * The full building scan runs every CHECK_INTERVAL_TURNS turns per city
 --     (staggered by city ID), or immediately if the queue is completely empty.
---   * The city screen refresh handler does a no-allocation scan and exits early
---     unless Science is actually blocking something.
+--   * The city screen refresh handler exits early unless commands are pending
+--     or Science is actually blocking something.
 --------------------------------------------------------------------------------
 
 -------------------------------- CONFIG ----------------------------------------
@@ -277,8 +279,8 @@ local function ReadQueue(city)
 	return info
 end
 
--- Cheap, allocation-free test used by the (frequent) city screen refresh event:
--- is there a Science process sitting in front of a real item?
+-- Is there a Science process with anything else queued behind it?
+-- Cheap, allocation-free test used by the (frequent) city screen refresh event.
 local function HasBlockingScience(city)
 	local sciID = GetScienceProcessID()
 	if not sciID then return false end
@@ -287,8 +289,8 @@ local function HasBlockingScience(city)
 	local sciFound = false
 	for i = 0, length - 1 do
 		local orderType, data1 = city:GetOrderFromQueue(i)
-		if orderType == OrderTypes.ORDER_MAINTAIN then
-			if data1 == sciID then sciFound = true end
+		if orderType == OrderTypes.ORDER_MAINTAIN and data1 == sciID then
+			sciFound = true
 		elseif sciFound then
 			return true
 		end
@@ -318,16 +320,18 @@ local function SendPop(city, index)
 end
 
 -- Networked commands apply a moment after they are sent, so a queue read right
--- afterwards is stale. pending[key] = { turn, final } remembers the queue we
--- expect once everything has landed. Until it does (or the turn changes) the
--- city is left alone, which prevents duplicate pushes and wrong-index pops.
+-- afterwards is stale. pending[key] = { turn, waiting, final } remembers the
+-- states the queue passes through while our commands land. While it matches an
+-- unfinished state the city is left alone, which prevents duplicate pushes and
+-- wrong-index pops.
 local pending = {}
 
 local function CommandsInFlight(city, q)
 	local key = CityKey(city)
 	local p = pending[key]
 	if not p then return false end
-	if p.turn ~= Game.GetGameTurn() or p.final == q.sig then
+	-- Done, expired, or changed by the player
+	if p.turn ~= Game.GetGameTurn() or q.sig == p.final or not p.waiting[q.sig] then
 		pending[key] = nil
 		return false
 	end
@@ -345,6 +349,7 @@ local function CommitBatch(city, q, ops)
 
 	local sim = {}
 	for i = 1, #q.entries do sim[i] = q.entries[i] end
+	local waiting = { [q.sig] = true }   -- queue states seen while commands apply
 
 	local ok, err = pcall(function()
 		for _, op in ipairs(ops) do
@@ -357,16 +362,15 @@ local function CommitBatch(city, q, ops)
 					Game.CityPushOrder(city, op.order, op.data, false, false, true)
 				end
 				sim[#sim + 1] = tostring(op.order) .. ":" .. tostring(op.data)
-			else
-				if SendPop(city, op.index) then
-					table.remove(sim, op.index + 1)
-				end
+			elseif SendPop(city, op.index) then
+				table.remove(sim, op.index + 1)
 			end
+			waiting[table.concat(sim, "|")] = true
 		end
 	end)
 	if not ok then ReportError("CommitBatch", err) end
 
-	pending[CityKey(city)] = { turn = Game.GetGameTurn(), final = table.concat(sim, "|") }
+	pending[CityKey(city)] = { turn = Game.GetGameTurn(), waiting = waiting, final = table.concat(sim, "|") }
 end
 
 local function FindBuildings(city, queuedSet, needed)
@@ -534,28 +538,40 @@ end
 
 local SafeRefreshButton = Guard("RefreshButton", RefreshButton)
 
--- Fires whenever the city screen refreshes (including right after the player
--- adds or reorders queue items). Only strips Science processes that are
--- blocking real items; it never adds anything.
-local function OnCityScreenDirty()
-	SafeRefreshButton()
-
+-- Strips Science processes that have something queued behind them; it never
+-- adds anything. Runs every frame while the city screen is open, because the
+-- dirty event can fire before a newly queued item has been applied.
+local function StripBlockingScience()
 	if not cityScreenOpen then return end
 	local city = UI.GetHeadSelectedCity()
 	if not CanAutomate(city) then return end
-	if not HasBlockingScience(city) then return end
 
+	-- Clear the pending record as soon as our own commands have landed
+	if pending[CityKey(city)] then CommandsInFlight(city, ReadQueue(city)) end
+
+	if not HasBlockingScience(city) then return end
 	local q = ReadQueue(city)
 	if CommandsInFlight(city, q) then return end
+
+	local sciID = GetScienceProcessID()
+	local lastOther = -1
+	for i, o in ipairs(q.orders) do
+		if not (o[1] == OrderTypes.ORDER_MAINTAIN and o[2] == sciID) then lastOther = i - 1 end
+	end
 
 	local ops = {}
 	for n = #q.scienceIndices, 1, -1 do
 		local idx = q.scienceIndices[n]
-		if idx < q.lastRealIndex then
+		if idx < lastOther then
 			ops[#ops + 1] = { kind = "pop", index = idx }
 		end
 	end
 	CommitBatch(city, q, ops)
+end
+
+local function OnCityScreenDirty()
+	SafeRefreshButton()
+	StripBlockingScience()
 end
 
 local function OnCheckChanged(bIsChecked)
@@ -614,6 +630,9 @@ if checkbox then
 else
 	print("[AutoCity] Controls.AutoCityCheckbox not found - check the XML file")
 end
+
+-- Only ticks while this context is visible (i.e. on the city screen)
+ContextPtr:SetUpdate(Guard("StripBlockingScience", StripBlockingScience))
 
 SafeAdd("SerialEventEnterCityScreen", OnEnterCityScreen)
 SafeAdd("SerialEventExitCityScreen", OnExitCityScreen)

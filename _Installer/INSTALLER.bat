@@ -53,11 +53,7 @@ set "PREREQ_OK=1"
 set "PREREQ_MSG="
 if not defined CIV5 (
     set "PREREQ_OK=0"
-    if not defined STEAM (
-        set "PREREQ_MSG=Steam is not installed. "
-    ) else (
-        set "PREREQ_MSG=Civilization V was not found in any Steam library. "
-    )
+    set "PREREQ_MSG=Civilization V was not found and no folder was entered. "
 )
 if "!SRC_OK!"=="0" (
     set "PREREQ_OK=0"
@@ -191,15 +187,17 @@ echo   ##########################################################
 echo.
 
 if not defined CIV5 (
-    call :fail "STEP 2 - Locating Civilization V" "Civilization V was not found in any Steam library. Is it installed through Steam?"
+    call :fail "STEP 2 - Locating Civilization V" "Civilization V was not found and no valid folder was entered."
     exit /b 1
 )
 if not exist "!DLC!\" (
     call :fail "STEP 2 - Locating Civilization V" "The DLC folder does not exist: !DLC!"
     exit /b 1
 )
-echo   [OK] Steam found at:
-echo        !STEAM!
+if defined STEAM (
+    echo   [OK] Steam found at:
+    echo        !STEAM!
+)
 echo   [OK] Civilization V found at:
 echo        !CIV5!
 echo   [OK] DLC folder:
@@ -381,6 +379,8 @@ if defined STEAM (
     call :checkLib "!STEAM!"
     if not defined CIV5 if exist "!STEAM!\steamapps\libraryfolders.vdf" call :scanVdf "!STEAM!\steamapps\libraryfolders.vdf"
 )
+REM --- Auto-detection failed: let the user paste the folder ---
+if not defined CIV5 call :askCiv5
 if defined CIV5 set "DLC=!CIV5!\Assets\DLC"
 
 REM --- Cache location (real My Documents, handles OneDrive redirection) ---
@@ -417,6 +417,40 @@ exit /b 0
 if defined CIV5 exit /b 0
 set "CAND=%~1\steamapps\common\Sid Meier's Civilization V"
 if exist "%CAND%\Assets\DLC\" set "CIV5=%CAND%"
+exit /b 0
+
+:askCiv5
+echo.
+echo   ----------------------------------------------------------
+if not defined STEAM (
+    echo     Steam was not detected on this PC.
+) else (
+    echo     Civilization V was not found in any Steam library.
+)
+echo.
+echo     Paste the location of your Civ 5 folder and press ENTER.
+echo     ^(Right-click to paste. Example:
+echo      D:\Games\Sid Meier's Civilization V^)
+echo.
+echo     To cancel, press ENTER without typing anything.
+echo   ----------------------------------------------------------
+
+:askCiv5Loop
+echo.
+set "MANUAL="
+set /p "MANUAL=    Civ 5 folder: "
+if not defined MANUAL exit /b 0
+REM Remove quotes (added by "Copy as path") and any trailing backslash
+set "MANUAL=!MANUAL:"=!"
+if not defined MANUAL exit /b 0
+if "!MANUAL:~-1!"=="\" set "MANUAL=!MANUAL:~0,-1!"
+if not exist "!MANUAL!\Assets\DLC\" (
+    echo.
+    echo     [XX] That is not a Civ 5 folder - Assets\DLC was not found in it.
+    echo          Please try again.
+    goto askCiv5Loop
+)
+set "CIV5=!MANUAL!"
 exit /b 0
 
 :scanVdf

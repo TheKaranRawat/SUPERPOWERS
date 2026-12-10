@@ -1047,7 +1047,7 @@
 		-->
 		
 		<Update>
-			<Set EraPrereq="ERA_CLASSICAL"/>
+			<Set EraPrereq="NULL"/>
 			<Where Type="POLICY_BRANCH_PIETY"/>
 		</Update>
 

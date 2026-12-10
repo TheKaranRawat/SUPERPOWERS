@@ -9,7 +9,7 @@ local L = CorruptionLib
 -- CONFIG
 ------------------------------------------------------------------
 L.FREE_CITIES       = 3     -- cities that cause no corruption
-L.PER_CITY          = 5     -- corruption per city beyond the free ones
+L.PER_CITY          = 10     -- corruption per city beyond the free ones
 L.STEP              = 5     -- corruption is rounded DOWN to multiples of this (min 1)
 L.MAX               = 100   -- corruption ceiling (min 1)
 
@@ -30,6 +30,7 @@ L.REDUCTION_TECHS = {
 	{ Type = "TECH_CIVIL_SERVICE", Amount = 10 },
 	{ Type = "TECH_ECONOMICS",     Amount = 10 },
 	{ Type = "TECH_COMPUTERS",     Amount = 10 },
+	{ Type = "TECH_INTERNET",     Amount = 10 },
 }
 
 -- Corruption removed per building (Amount is POSITIVE = corruption removed).
@@ -37,8 +38,8 @@ L.REDUCTION_TECHS = {
 --   Cap (optional) : maximum total this entry can remove
 L.REDUCTION_BUILDINGS = {
 	-- { Type = "BUILDING_COURTHOUSE", Amount = 2, PerCity = true, Cap = 30 },
-	{ Type = "BUILDING_KREMLIN",  Amount = 5, PerCity = false, Cap = 20 },
-	{ Type = "BUILDING_PENTAGON", Amount = 5, PerCity = false, Cap = 20 },
+	{ Type = "BUILDING_KREMLIN",  Amount = 10, PerCity = false, Cap = 20 },
+	{ Type = "BUILDING_PENTAGON", Amount = 10, PerCity = false, Cap = 20 },
 }
 
 L.MAX_REDUCTION = 100       -- cap on total reduction from all sources

@@ -5,6 +5,13 @@
 --          fewer per-update lookups, server-authoritative specialist
 --          slots and multiplayer-safe UI actions
 -- compatible with CSD, JFD's Piety & Prestige, Communitas
+--
+-- this revision:
+--   * dragging items in the production queue only refreshes the queue
+--     strip while the mouse button is held, the full refresh (selection
+--     lists, buildings, plot buttons...) runs once after the drop
+--   * every panel update is isolated, one failing panel can't blank the screen
+--   * extra nil / stale-state guards, multiplayer turn guards on all actions
 ------------------------------------------------------
 include( "EUI_tooltips" )
 
@@ -14,7 +21,7 @@ print( "Loading EUI city view", ContextPtr, os.clock() )
 -------------------------------
 -- minor lua optimizations
 -------------------------------
-local ipairs, pairs, tonumber, tostring, unpack = ipairs, pairs, tonumber, tostring, unpack
+local ipairs, pairs, tonumber, tostring, unpack, pcall = ipairs, pairs, tonumber, tostring, unpack, pcall
 local math_abs, math_ceil, math_floor, math_max, math_min = math.abs, math.ceil, math.floor, math.max, math.min
 
 local civ5_mode = InStrategicView ~= nil
@@ -26,6 +33,22 @@ local g_currencyIcon = civ5_mode and "[ICON_GOLD]" or "[ICON_ENERGY]"
 local g_maintenanceCurrency = civ5_mode and "GoldMaintenance" or "EnergyMaintenance"
 local g_yieldCurrency = civ5_mode and YieldTypes.YIELD_GOLD or YieldTypes.YIELD_ENERGY
 local g_focusCurrency = CityAIFocusTypes.CITY_AI_FOCUS_TYPE_GOLD or CityAIFocusTypes.CITY_AI_FOCUS_TYPE_ENERGY
+
+-- Runs func protected. Each distinct error is printed once, so a broken panel
+-- neither kills the rest of the screen nor floods the log every update.
+local g_errorSeen = {}
+local function Try( name, func, ... )
+	local ok, err = pcall( func, ... )
+	if not ok then
+		local msg = tostring( err )
+		local key = name .. ":" .. msg
+		if not g_errorSeen[ key ] then
+			g_errorSeen[ key ] = true
+			print( "EUI city view error in " .. name .. ": " .. msg )
+		end
+	end
+	return ok
+end
 
 local GreatPeopleIcons = {
 	SPECIALIST_CITIZEN = "[ICON_CITIZEN]",
@@ -118,6 +141,10 @@ local g_isPurchaseOnly = false	-- Venice puppet city: viewing mode, but gold pur
 local g_isDebugMode = false
 local g_BuyPlotMode = not ( g_options and g_options.GetValue and g_options.GetValue( "CityPlotPurchase" ) == 0 )
 local g_isCityViewDirty, g_isPlotButtonsDirty
+
+-- queue drag state
+local g_dragDeferred = false		-- a full refresh was postponed because a queue drag is running
+local g_skipQueueResize = false		-- true during the light queue-only refresh
 
 local g_isButtonPopupChooseProduction = false
 local g_chainVisited = {}
@@ -225,10 +252,6 @@ local function DoResizeProdQueue()
 	local wonderHeight = FitSelectionGrid( Controls.WonderButtonStack, Controls.WonderGrid, Controls.WonderBG )
 	local otherHeight = FitSelectionGrid( Controls.OtherButtonStack, Controls.OtherGrid, Controls.OtherBG )
 
-	--Controls.OtherBG:SetSizeX( 289 )
-	--Controls.OtherBG:SetSizeY( 41 )
-	--Controls.OtherBG:ReprocessAnchoring()
-
 	if not Controls.SelectionScrollPanel:IsHidden() then
 		Controls.SelectionStacks:CalculateSize()
 		local selectionPanelHeight = math_max( math_min( g_leftStackHeight - queuePanelHeight + wonderHeight + buildingHeight + unitHeight + otherHeight, Controls.SelectionStacks:GetSizeY() ), 260 )
@@ -258,6 +281,8 @@ local g_queuePending = false
 local g_rightPending = false
 
 local function ResizeProdQueue()
+	-- the queue length can't change while items are only being swapped, so a drag skips the layout pass
+	if g_skipQueueResize then return end
 	if g_batching then g_queuePending = true return end
 	return DoResizeProdQueue()
 end
@@ -271,8 +296,14 @@ local function RunBatched( func )
 	g_batching = true
 	local ok, err = pcall( func )
 	g_batching = false
-	if g_rightPending then g_rightPending = false DoResizeRightStack() end
-	if g_queuePending then g_queuePending = false DoResizeProdQueue() end
+	if g_rightPending then
+		g_rightPending = false
+		Try( "ResizeRightStack", DoResizeRightStack )
+	end
+	if g_queuePending then
+		g_queuePending = false
+		Try( "ResizeProdQueue", DoResizeProdQueue )
+	end
 	if not ok then error( err, 0 ) end
 end
 
@@ -340,9 +371,9 @@ local function ClearCityUIInfo()
 	g_ProdQueueIM.ResetInstances()
 	g_ProdQueueIM.Commit()
 	Controls.PQremove:SetHide( true )
-	Controls.PQrank:SetText()
-	Controls.PQname:SetText()
-	Controls.PQturns:SetText()
+	Controls.PQrank:SetText( "" )
+	Controls.PQname:SetText( "" )
+	Controls.PQturns:SetText( "" )
 	return Controls.ProductionPortraitButton:SetHide( true )
 end
 
@@ -351,8 +382,8 @@ end
 --------------------
 local function SellBuilding( buildingID )
 	local city = GetSelectedModifiableCity()
-	if city and city:IsBuildingSellable( buildingID ) then
-		local building = GameInfo.Buildings[ buildingID ]
+	local building = city and buildingID and GameInfo.Buildings[ buildingID ]
+	if building and city:IsBuildingSellable( buildingID ) then
 		Controls.SellBuildingPopupText:SetText( L( building.Description ) .. ": "
 			.. L( "TXT_KEY_SELL_BUILDING_INFO", city:GetSellBuildingRefund( buildingID ), building[ g_maintenanceCurrency ] or 0 ) )
 		Controls.YesButton:SetVoids( city:GetID(), buildingID )
@@ -373,6 +404,7 @@ local function ExitCityButNotScreen()
 	g_rightTipControls.Box:SetHide( true )
 	g_isButtonPopupChooseProduction = false
 	g_chainVisited = {}
+	g_queuedItemNumber = false
 	Controls.RightScrollPanel:SetScrollValue( 0 )
 	return CancelBuildingSale()
 end
@@ -438,59 +470,74 @@ end
 
 local function SafeCloseOrAdvance()
 	local ok, err = pcall( CloseOrAdvanceCityScreen )
-	if not ok then print( err ) end
+	if not ok then
+		print( "EUI city view: close failed: " .. tostring( err ) )
+		-- never leave the player stuck in the screen
+		pcall( ExitCityScreen )
+	end
 	return true
+end
+
+-- previous / next city, ignored while the arrow buttons are disabled
+local function SafeGotoCity( goNext )
+	if not ( Controls.NextCityButton:IsDisabled() or Controls.PrevCityButton:IsDisabled() ) then
+		local ok, err = pcall( goNext and GotoNextCity or GotoPrevCity )
+		if not ok then print( "EUI city view: city switch failed: " .. tostring( err ) ) end
+	end
+	return true
+end
+
+local function HandleInput( uiMsg, wParam )
+	if wParam == Keys.VK_ESCAPE then
+		if uiMsg == KeyEvents.KeyDown then
+			return true             -- swallow; act on key-up
+		elseif uiMsg == KeyEvents.KeyUp then
+			-- ESC first closes the sell confirmation, if one is open
+			if not Controls.SellBuildingConfirm:IsHidden() then
+				CancelBuildingSale()
+				return true
+			end
+			return SafeCloseOrAdvance()
+		end
+	elseif uiMsg == KeyEvents.KeyDown then
+		if wParam == Keys.VK_LEFT then
+			return SafeGotoCity( false )
+		elseif wParam == Keys.VK_RIGHT then
+			return SafeGotoCity( true )
+		end
+	elseif uiMsg == MouseEvents.RButtonUp then
+		return SafeCloseOrAdvance()
+	-- mouse side buttons (523 = WM_XBUTTONDOWN)
+	elseif uiMsg == 523 then
+		local xButton = math_floor( ( tonumber( wParam ) or 0 ) / 65536 ) % 256   -- high word
+		if xButton == 0 then xButton = wParam end            -- fallback if already unpacked
+		if xButton == 1 then
+			return SafeCloseOrAdvance()   -- same button as the other screens
+		else
+			return SafeGotoCity( true )   -- other side button keeps its old behavior
+		end
+	end
+	return false
 end
 
 ContextPtr:SetInputHandler(
 function( uiMsg, wParam )
-    -- key strokes in log
-    if uiMsg == KeyEvents.KeyDown then
-        --print("Key down: " .. tostring(wParam))
-    end
-
-    -- mouse keys
-    --print("uiMsg: " .. tostring(uiMsg) .. "  wParam: " .. tostring(wParam))
-
-    if wParam == Keys.VK_ESCAPE then
-        if uiMsg == KeyEvents.KeyDown then
-            return true             -- swallow; act on key-up
-        elseif uiMsg == KeyEvents.KeyUp then
-            return SafeCloseOrAdvance()
-        end
-    elseif uiMsg == KeyEvents.KeyDown then
-        if wParam == Keys.VK_LEFT then
-            GotoPrevCity()
-            return true
-        elseif wParam == Keys.VK_RIGHT then
-            GotoNextCity()
-            return true
-        end
-    elseif uiMsg == MouseEvents.RButtonUp then
-        return SafeCloseOrAdvance()
-    -- mouse side buttons (523 = WM_XBUTTONDOWN)
-    elseif uiMsg == 523 then
-        local xButton = math.floor( wParam / 65536 ) % 256   -- high word
-        if xButton == 0 then xButton = wParam end            -- fallback if already unpacked
-        if xButton == 1 then
-            return SafeCloseOrAdvance()   -- same button as the other screens
-        else
-            GotoNextCity()                -- other side button keeps its old behavior
-            return true
-        end
-    end
-    return false
+	local ok, result = pcall( HandleInput, uiMsg, wParam )
+	if ok then
+		return result
+	end
+	print( "EUI city view: input handler error: " .. tostring( result ) )
+	return false
 end)
 
 -------------------------------
 -- Pedia
 -------------------------------
-local function UnitClassPedia( unitClassID )
-	return Events.SearchForPediaEntry( GameInfo.UnitClasses[ unitClassID ].Description )
-end
-
 local function BuildingPedia( buildingID )
-	return Events.SearchForPediaEntry( GameInfo.Buildings[ buildingID ].Description )
+	local building = buildingID and GameInfo.Buildings[ buildingID ]
+	if building then
+		return Events.SearchForPediaEntry( building.Description )
+	end
 end
 
 local function SpecialistPedia( buildingID )
@@ -498,12 +545,14 @@ local function SpecialistPedia( buildingID )
 	local specialistType = building and building.SpecialistType
 	local specialistID = specialistType and GameInfoTypes[ specialistType ] or GameDefines.DEFAULT_SPECIALIST
 	local specialist = specialistID and GameInfo.Specialists[ specialistID ]
-	return Events.SearchForPediaEntry( specialist and tostring( specialist.Description ) )
+	if specialist then
+		return Events.SearchForPediaEntry( tostring( specialist.Description ) )
+	end
 end
 
 local function SelectionPedia( orderID, itemID )
-	local item = g_gameInfo[ orderID ]
-	item = item and item[ itemID ]
+	local item = orderID and g_gameInfo[ orderID ]
+	item = item and itemID and item[ itemID ]
 	if item then
 		return Events.SearchForPediaEntry( item.Description )
 	end
@@ -548,8 +597,11 @@ local function SpecialistTooltip( control )
 	local building = buildingID and GameInfo.Buildings[ buildingID ]
 	local specialistType = building and building.SpecialistType
 	local specialistID = specialistType and GameInfoTypes[ specialistType ] or GameDefines.DEFAULT_SPECIALIST
-	local specialist = GameInfo.Specialists[ specialistID ]
+	local specialist = specialistID and GameInfo.Specialists[ specialistID ]
 	local city = UI_GetHeadSelectedCity()
+	if not specialist then
+		return g_rightTipControls.Box:SetHide( true )
+	end
 	local strToolTip = L( specialist.Description ) .. " " .. GetSpecialistYields( city, specialist )
 	-- slot state comes straight from the city, never from local UI state
 	if building and city and control:GetVoid2() > city:GetNumSpecialistsInBuilding( buildingID ) then
@@ -563,7 +615,7 @@ end
 
 local function BuildingToolTip( control )
 	local buildingID = control:GetVoid1()
-	local building = GameInfo.Buildings[ buildingID ]
+	local building = buildingID and GameInfo.Buildings[ buildingID ]
 	local city = UI_GetHeadSelectedCity()
 	if city and building then
 		g_rightTipControls.Text:SetText( GetHelpTextForBuilding( buildingID, false, false, city:GetNumFreeBuilding( buildingID ) > 0, city ) )
@@ -627,9 +679,9 @@ local function OrderItemTooltip( city, isDisabled, purchaseYieldID, orderID, ite
 				strToolTip = "[COLOR_YIELD_FOOD]" .. L"TXT_KEY_CITYVIEW_QUEUE_PROD_TT" .. "[ENDCOLOR][NEWLINE][NEWLINE]" .. strToolTip
 			end
 		end
-		local item = itemInfo and itemInfo[ itemID ]
+		local item = itemInfo and itemID and itemInfo[ itemID ]
 		item = item and IconHookup( portraitOffset or item.PortraitIndex, g_leftTipControls.Portrait:GetSizeY(), portraitAtlas or item.IconAtlas, g_leftTipControls.Portrait )
-		g_leftTipControls.Text:SetText( strToolTip )
+		g_leftTipControls.Text:SetText( strToolTip or "" )
 		g_leftTipControls.PortraitFrame:SetHide( not item )
 		g_leftTipControls.Box:DoAutoSize()
 	end
@@ -639,6 +691,7 @@ end
 local function ProductionToolTip( control )
 	local city = UI_GetHeadSelectedCity()
 	local queuedItemNumber = control:GetVoid1()
+	-- no tooltips while an item is being dragged
 	if city and queuedItemNumber and not Controls.QueueSlider:IsTrackingLeftMouseButton() then
 		return OrderItemTooltip( city, false, false, city:GetOrderFromQueue( queuedItemNumber ) )
 	end
@@ -653,8 +706,9 @@ end
 -------------------------------
 local function OnSlackersSelected( buildingID, slotID )
 	local city = GetSelectedModifiableCity()
-	if city then
-		for i = 1, slotID <= 0 and city:GetSpecialistCount( GameDefines.DEFAULT_SPECIALIST ) or 1 do
+	local defaultSpecialist = GameDefines.DEFAULT_SPECIALIST
+	if city and defaultSpecialist then
+		for i = 1, ( slotID or 0 ) <= 0 and city:GetSpecialistCount( defaultSpecialist ) or 1 do
 			Network.SendDoTask( city:GetID(), TaskTypes.TASK_REMOVE_SLACKER, 0, -1, false )
 		end
 	end
@@ -708,10 +762,13 @@ local function YourCulturePopup()
 end
 
 local function GreatWorkTooltip( greatWorkID, greatWorkSlotID, slot )
-	if greatWorkID >= 0 then
-		return slot:SetToolTipString( Game.GetGreatWorkTooltip( greatWorkID, UI_GetHeadSelectedCity():GetOwner() ) )
+	local city = UI_GetHeadSelectedCity()
+	if greatWorkID and greatWorkID >= 0 then
+		if city then
+			return slot:SetToolTipString( Game.GetGreatWorkTooltip( greatWorkID, city:GetOwner() ) )
+		end
 	else
-		return slot:LocalizeAndSetToolTip( tostring( ( GameInfo.GreatWorkSlots[ greatWorkSlotID ] or {} ).EmptyToolTipText ) )
+		return slot:LocalizeAndSetToolTip( tostring( ( GameInfo.GreatWorkSlots[ greatWorkSlotID or -1 ] or {} ).EmptyToolTipText ) )
 	end
 end
 
@@ -737,17 +794,19 @@ end
 
 -- g_popYield[ BuildingType ][ YieldType ] = summed per-pop yield
 local g_popYield = {}
-for row in GameInfo.Building_YieldChangesPerPop() do
-	local b, y = row.BuildingType, row.YieldType
-	if b and y then
-		local t = g_popYield[ b ]
-		if not t then
-			t = {}
-			g_popYield[ b ] = t
+Try( "per-pop yield table", function()
+	for row in GameInfo.Building_YieldChangesPerPop() do
+		local b, y = row.BuildingType, row.YieldType
+		if b and y then
+			local t = g_popYield[ b ]
+			if not t then
+				t = {}
+				g_popYield[ b ] = t
+			end
+			t[ y ] = ( t[ y ] or 0 ) + ( row.Yield or 0 )
 		end
-		t[ y ] = ( t[ y ] or 0 ) + ( row.Yield or 0 )
 	end
-end
+end )
 
 -- flat lists and per-building class info
 local g_buildingList, g_buildingClass, g_isWonderBuilding = {}, {}, {}
@@ -823,6 +882,7 @@ local function SetupBuildingList( city, buildings, buildingIM )
 		local building, buildingName, greatWorkCount = unpack( buildings[i] )
 		local buildingID = building.ID
 		local buildingType = building.Type
+		local buildingClassID = GameInfoTypes[ building.BuildingClass ] or -1
 		local controls, isNewInstance = buildingIM.GetInstance()
 		local buildingButton = controls.Button
 		local textButton = controls.TextButton
@@ -835,11 +895,11 @@ local function SetupBuildingList( city, buildings, buildingIM )
 			controls.SellButton:SetHide( true )		-- the sell button is not used in this UI
 		else
 			-- recycle slot controls
-			for _, slot in pairs( controls[1] ) do
+			for _, slot in pairs( controls[1] or {} ) do
 				g_slots:insert( slot )
 				slot:ChangeParent( g_heap )
 			end
-			for _, slot in pairs( controls[2] ) do
+			for _, slot in pairs( controls[2] or {} ) do
 				g_works:insert( slot )
 				slot:ChangeParent( g_heap )
 			end
@@ -855,11 +915,9 @@ local function SetupBuildingList( city, buildings, buildingIM )
 
 		-------------------
 		-- Great Work Slots
-		if greatWorkCount > 0 then
+		if greatWorkCount > 0 and buildingClassID >= 0 then
 			local buildingGreatWorkSlot = building.GreatWorkSlotType and GameInfo.GreatWorkSlots[ building.GreatWorkSlotType ]
 			if buildingGreatWorkSlot then
-				local buildingClassID = GameInfoTypes[ building.BuildingClass ]
-
 				if city:IsThemingBonusPossible( buildingClassID ) then
 					textButton:SetText( " +" .. city:GetThemingBonus( buildingClassID ) )
 					textButton:SetVoid1( buildingClassID )
@@ -927,7 +985,6 @@ local function SetupBuildingList( city, buildings, buildingIM )
 
 		-------------------
 		-- Building stats / bonuses
-		local buildingClassID = GameInfoTypes[ building.BuildingClass ] or -1
 		local maintenanceCost = tonumber( building[ g_maintenanceCurrency ] ) or 0
 		local defenseChange = tonumber( building.Defense ) or 0
 		local hitPointChange = tonumber( building.ExtraCityHitPoints ) or 0
@@ -1022,7 +1079,8 @@ end
 local g_lastPurchaseClock = 0
 
 local function SelectionPurchase( orderID, itemID, yieldID, soundKey )
-	local city = GetSelectedCity()
+	-- own city, not in viewing mode (except Venice's purchase-only puppets), our turn in multiplayer
+	local city = GetSelectedPurchaseCity()
 	if not city then
 		return
 	end
@@ -1031,8 +1089,7 @@ local function SelectionPurchase( orderID, itemID, yieldID, soundKey )
 		return
 	end
 	local cityOwnerID = city:GetOwner()
-	if cityOwnerID == g_activePlayerID
-		and ( not city:IsPuppet() or ( IsVenicePuppet( city ) and yieldID == g_yieldCurrency ) )	-- Venice exception, gold only
+	if not city:IsPuppet() or ( IsVenicePuppet( city ) and yieldID == g_yieldCurrency )	-- Venice exception, gold only
 	then
 		local cityID = city:GetID()
 		local isPurchase
@@ -1095,7 +1152,8 @@ local function AddSelectionItem( city, item, selectionList, orderID, cityCanProd
 		end
 	end
 
-	if turnsLeft or goldCost or faithCost or ( g_isDebugMode and not ( buildingID and city:IsHasBuilding( buildingID ) ) ) then
+	local alreadyBuilt = buildingID and buildingID >= 0 and city:IsHasBuilding( buildingID )
+	if turnsLeft or goldCost or faithCost or ( g_isDebugMode and not alreadyBuilt ) then
 		turnsLeft = turnsLeft and ( cityGetProductionTurnsLeft and cityGetProductionTurnsLeft( city, itemID ) or -1 )
 		return selectionList:insert{ item, orderID, LocalName( name ), turnsLeft, canProduce, goldCost, canBuyWithGold, faithCost, canBuyWithFaith }
 	end
@@ -1126,10 +1184,6 @@ local g_SelectionListCallBacks = {
 		end,
 		-- right click buys: units (gold, or faith if only faith works) and buildings
 		-- (gold, or faith if only faith works) in all cities, except Venice puppet cities.
-		-- Failed building purchases play the fail sound and show an alert message.
-		-- Ctrl + right click and everything else opens the Pedia.
-		-- right click buys: units (gold, or faith if only faith works) and buildings
-		-- (gold, or faith if only faith works) in all cities, except Venice puppet cities.
 		-- Purchasable-but-unaffordable units and buildings play the fail sound and show an alert.
 		-- Anything that can't be purchased at all, Ctrl + right click, and everything else opens the Pedia.
 		[Mouse.eRClick] = function( orderID, itemID )
@@ -1147,17 +1201,15 @@ local g_SelectionListCallBacks = {
 								return SelectionPurchase( orderID, itemID, YieldTypes.YIELD_FAITH, "AS2D_INTERFACE_FAITH_PURCHASE" )
 							-- Trainable here, but not affordable
 							else
-								Events.AudioPlay2DSound( "AS2D_INTERFACE_COUP_FAIL" ) --  .. unitName replace with your fail sound ID
+								Events.AudioPlay2DSound( "AS2D_INTERFACE_COUP_FAIL" )
 								local unit = GameInfo.Units[ itemID ]
-								local unitName = unit and Locale.ConvertTextKey( unit.Description ) or "unit"
+								local unitName = unit and L( unit.Description ) or "unit"
 
 								-- Civilian units (Settlers, Workers, Great People, etc.) have no combat strength
 								local isCivilian = unit and ( unit.Combat or 0 ) == 0 and ( unit.RangedCombat or 0 ) == 0
 
 								if isCivilian then
 									Events.GameplayAlertMessage( "Insufficient gold to purchase " .. unitName )
-								elseif isVenicePuppet then
-									Events.GameplayAlertMessage( "Venice can only purchase units in the capital!" )
 								else
 									Events.GameplayAlertMessage( "Only Unique Units can be purchased!" )
 								end
@@ -1175,9 +1227,9 @@ local g_SelectionListCallBacks = {
 							elseif cityIsCanPurchase( city, false, false, -1, itemID, -1, g_yieldCurrency )
 								or cityIsCanPurchase( city, false, false, -1, itemID, -1, YieldTypes.YIELD_FAITH )
 							then
-								Events.AudioPlay2DSound( "AS2D_INTERFACE_COUP_FAIL" ) -- replace with your fail sound ID
+								Events.AudioPlay2DSound( "AS2D_INTERFACE_COUP_FAIL" )
 								local building = GameInfo.Buildings[ itemID ]
-								local buildingName = building and Locale.ConvertTextKey( building.Description ) or "building"
+								local buildingName = building and L( building.Description ) or "building"
 								Events.GameplayAlertMessage( "Insufficient gold to purchase " .. buildingName )
 								return
 							end
@@ -1295,7 +1347,7 @@ end
 -------------------------------
 local function RemoveQueueItem( queuedItemNumber )
 	local city = GetSelectedModifiableCity()
-	if city then
+	if city and queuedItemNumber then
 		local queueLength = city:GetOrderQueueLength()
 		if queueLength > queuedItemNumber then
 			Game.SelectedCitiesGameNetMessage( GameMessageTypes.GAMEMESSAGE_POP_ORDER, queuedItemNumber )
@@ -1308,17 +1360,24 @@ local function RemoveQueueItem( queuedItemNumber )
 	end
 end
 
+-- Dragging: entering another queue box while the left button is held swaps the dragged
+-- item with it. Indices are validated against the live queue, and nothing is predicted
+-- locally; the refresh that follows only redraws the queue strip (see UpdateStuffNow).
 local function SwapQueueItem( queuedItemNumber )
-	if g_queuedItemNumber and Controls.QueueSlider:IsTrackingLeftMouseButton()
-		and GetSelectedModifiableCity()		-- NEW: same guard as every other action
-	then
+	if g_queuedItemNumber and queuedItemNumber and Controls.QueueSlider:IsTrackingLeftMouseButton() then
 		local a, b = g_queuedItemNumber, queuedItemNumber
-		if a > b then a, b = b, a end
-		for i = a, b - 1 do
-			Game.SelectedCitiesGameNetMessage( GameMessageTypes.GAMEMESSAGE_SWAP_ORDER, i )
-		end
-		for i = b - 2, a, -1 do
-			Game.SelectedCitiesGameNetMessage( GameMessageTypes.GAMEMESSAGE_SWAP_ORDER, i )
+		if a ~= b then
+			local city = GetSelectedModifiableCity()
+			if a > b then a, b = b, a end
+			if city and a >= 0 and b < city:GetOrderQueueLength() then
+				g_leftTipControls.Box:SetHide( true )	-- no stale tooltip over the moving items
+				for i = a, b - 1 do
+					Game.SelectedCitiesGameNetMessage( GameMessageTypes.GAMEMESSAGE_SWAP_ORDER, i )
+				end
+				for i = b - 2, a, -1 do
+					Game.SelectedCitiesGameNetMessage( GameMessageTypes.GAMEMESSAGE_SWAP_ORDER, i )
+				end
+			end
 		end
 	end
 	g_queuedItemNumber = queuedItemNumber or g_queuedItemNumber
@@ -1345,11 +1404,17 @@ local g_civOnlyUnits = {
 
 local function IsUnitAllowedForCiv( item )
 	local civ = g_civOnlyUnits[ item.Type ]
-	return not civ or GameInfo.Civilizations[ g_activePlayer:GetCivilizationType() ].Type == civ
+	if not civ then
+		return true
+	end
+	local civInfo = GameInfo.Civilizations[ g_activePlayer:GetCivilizationType() ]
+	return civInfo and civInfo.Type == civ
 end
 
-local function UpdateCityProductionQueueNow( city, cityID, cityOwnerID, isVeniceException )
-	local civilianSelectList = table()
+-- Redraws the production queue strip only. This is all a drag needs, because
+-- swapping items changes neither the queue length nor which items are queued.
+-- Returns the set of queued items (for the selection lists).
+local function UpdateQueueStrip( city, cityID, cityOwnerID )
 	local queueLength = city:GetOrderQueueLength()
 	local currentProductionPerTurnTimes100 = city:GetCurrentProductionDifferenceTimes100( false, false )
 	local isGeneratingProduction = not bnw_mode or ( currentProductionPerTurnTimes100 > 0 )
@@ -1362,15 +1427,16 @@ local function UpdateCityProductionQueueNow( city, cityID, cityOwnerID, isVenice
 	local productionNeeded = 1E-99
 	if isGeneratingProduction and not isQueueEmpty and not city:IsProductionProcess() then
 		productionNeeded = city:GetProductionNeeded()
+		if not productionNeeded or productionNeeded <= 0 then
+			productionNeeded = 1E-99
+		end
 	end
 	local storedProductionPlusThisTurn = storedProduction + currentProductionPerTurnTimes100 / 100
 
-	Controls.PQmeter:SetPercents( storedProduction / productionNeeded, storedProductionPlusThisTurn / productionNeeded )
+	Controls.PQmeter:SetPercents( math_min( storedProduction / productionNeeded, 1 ), math_min( storedProductionPlusThisTurn / productionNeeded, 1 ) )
 	Controls.ProdPerTurnLabel:LocalizeAndSetText( "TXT_KEY_CITYVIEW_PERTURN_TEXT", currentProductionPerTurnTimes100 / 100 )
 	-- round to nearest (1.9 shows as 2)
-	Controls.ProdPerTurnLabel2:LocalizeAndSetText( "TXT_KEY_CITYVIEW_PERTURN_TEXT", math.floor( currentProductionPerTurnTimes100 / 100 + 0.5 ) )
-
-	--Controls.ProdPerTurnLabel2:LocalizeAndSetText( "TXT_KEY_CITYVIEW_PERTURN_TEXT", currentProductionPerTurnTimes100 / 100 )
+	Controls.ProdPerTurnLabel2:LocalizeAndSetText( "TXT_KEY_CITYVIEW_PERTURN_TEXT", math_floor( currentProductionPerTurnTimes100 / 100 + 0.5 ) )
 	Controls.ProductionPortraitButton:SetHide( false )
 
 	g_ProdQueueIM.ResetInstances()
@@ -1386,7 +1452,9 @@ local function UpdateCityProductionQueueNow( city, cityID, cityOwnerID, isVenice
 			end
 		else
 			orderID, itemID, _, isRepeat = city:GetOrderFromQueue( queuedItemNumber )
-			queueItems[ QueueKey( orderID, itemID ) ] = true
+			if orderID and itemID then
+				queueItems[ QueueKey( orderID, itemID ) ] = true
+			end
 		end
 
 		local instance, portraitSize
@@ -1394,7 +1462,7 @@ local function UpdateCityProductionQueueNow( city, cityID, cityOwnerID, isVenice
 			instance = Controls	-- callbacks for the first entry are registered once at load
 			portraitSize = g_portraitSize
 		else
-			portraitSize = 45
+			portraitSize = 64	-- was 45; 64px atlas art has about 45px visible
 			instance = g_ProdQueueIM.GetInstance()
 			if not instance.callbacksReady then
 				instance.callbacksReady = true
@@ -1428,12 +1496,12 @@ local function UpdateCityProductionQueueNow( city, cityID, cityOwnerID, isVenice
 			isMaintain = true
 			isReallyRepeat = true
 		end
-		if itemInfo then
-			local item = itemInfo[ itemID ]
+		local item = itemInfo and itemID and itemInfo[ itemID ]
+		if item then
 			IconHookup( portraitOffset or item.PortraitIndex, portraitSize, portraitAtlas or item.IconAtlas, instance.PQportrait )
 			instance.PQname:LocalizeAndSetText( item.Description )
 			if not ( isMaintain or isQueueEmpty ) then
-				if isGeneratingProduction then
+				if isGeneratingProduction and turnsRemaining then
 					instance.PQturns:LocalizeAndSetText( turnsRemaining )
 				else
 					instance.PQturns:LocalizeAndSetText( "TXT_KEY_PRODUCTION_HELP_INFINITE_TURNS" )
@@ -1442,24 +1510,26 @@ local function UpdateCityProductionQueueNow( city, cityID, cityOwnerID, isVenice
 		else
 			instance.PQname:LocalizeAndSetText( "TXT_KEY_PRODUCTION_NO_PRODUCTION" )
 		end
-		instance.PQturns:SetHide( isMaintain or isQueueEmpty or not itemInfo )
-		instance.PQportrait:SetHide( not itemInfo )
+		instance.PQturns:SetHide( isMaintain or isQueueEmpty or not item )
+		instance.PQportrait:SetHide( not item )
 		if isReallyRepeat then
 			isMaintain = true
 			instance.PQrank:SetText( "[ICON_TURNS_REMAINING]" )
 		else
-			instance.PQrank:SetText( not isMaintain and queueLength > 1 and ( queuedItemNumber + 1 ) .. "." )
+			instance.PQrank:SetText( ( not isMaintain and queueLength > 1 and ( queuedItemNumber + 1 ) .. "." ) or "" )
 		end
 	end
 
 	g_ProdQueueIM.Commit()
+	return queueItems
+end
 
-	-------------------------------------------
-	-- Update Selection List
-	-------------------------------------------
+-- Rebuilds the selection lists (units, buildings, wonders, projects, processes)
+local function UpdateSelectionLists( city, cityOwnerID, isVeniceException, queueItems )
 	local isSelectionList = not g_isViewingMode or isVeniceException or g_isDebugMode
 	Controls.SelectionScrollPanel:SetHide( not isSelectionList )
 	if isSelectionList then
+		local civilianSelectList = table()
 		local unitSelectList = table()
 		local buildingSelectList = table()
 		local wonderSelectList = table()
@@ -1479,45 +1549,41 @@ local function UpdateCityProductionQueueNow( city, cityID, cityOwnerID, isVenice
 					city.GetBuildingProductionTurnsLeft,
 					city.GetBuildingPurchaseCost,
 					city.GetBuildingFaithPurchaseCost )
-			elseif g_isDebugMode and not queueItems[ QueueKey( orderID, id ) ] then
-				-- (unreachable, kept simple) debug mode is handled by the first branch
 			end
 		end
 
-		if not g_isDebugMode then
-			-- units
-			orderID = OrderTypes.ORDER_TRAIN
-			for i = 1, #g_unitList do
-				local item = g_unitList[i]
-				if IsProjectPrereqMet( item ) and IsUnitAllowedForCiv( item ) then
-					AddSelectionItem( city, item,
-						g_isCivilianUnit[ item.ID ] and civilianSelectList or unitSelectList,
-						orderID, city.CanTrain,
-						item.ID, -1, -1,
-						city.GetUnitProductionTurnsLeft,
-						city.GetUnitPurchaseCost,
-						city.GetUnitFaithPurchaseCost )
-				end
+		-- units
+		orderID = OrderTypes.ORDER_TRAIN
+		for i = 1, #g_unitList do
+			local item = g_unitList[i]
+			if IsProjectPrereqMet( item ) and IsUnitAllowedForCiv( item ) then
+				AddSelectionItem( city, item,
+					g_isCivilianUnit[ item.ID ] and civilianSelectList or unitSelectList,
+					orderID, city.CanTrain,
+					item.ID, -1, -1,
+					city.GetUnitProductionTurnsLeft,
+					city.GetUnitPurchaseCost,
+					city.GetUnitFaithPurchaseCost )
 			end
-			-- projects
-			orderID = OrderTypes.ORDER_CREATE
-			for i = 1, #g_projectList do
-				local item = g_projectList[i]
-				if not queueItems[ QueueKey( orderID, item.ID ) ] then
-					AddSelectionItem( city, item, processSelectList, orderID, city.CanCreate,
-						-1, -1, item.ID,
-						city.GetProjectProductionTurnsLeft,
-						city.GetProjectPurchaseCost,
-						city.GetProjectFaithPurchaseCost )
-				end
+		end
+		-- projects
+		orderID = OrderTypes.ORDER_CREATE
+		for i = 1, #g_projectList do
+			local item = g_projectList[i]
+			if not queueItems[ QueueKey( orderID, item.ID ) ] then
+				AddSelectionItem( city, item, processSelectList, orderID, city.CanCreate,
+					-1, -1, item.ID,
+					city.GetProjectProductionTurnsLeft,
+					city.GetProjectPurchaseCost,
+					city.GetProjectFaithPurchaseCost )
 			end
-			-- processes
-			orderID = OrderTypes.ORDER_MAINTAIN
-			for i = 1, #g_processList do
-				local item = g_processList[i]
-				if not queueItems[ QueueKey( orderID, item.ID ) ] then
-					AddSelectionItem( city, item, processSelectList, orderID, city.CanMaintain )
-				end
+		end
+		-- processes
+		orderID = OrderTypes.ORDER_MAINTAIN
+		for i = 1, #g_processList do
+			local item = g_processList[i]
+			if not queueItems[ QueueKey( orderID, item.ID ) ] then
+				AddSelectionItem( city, item, processSelectList, orderID, city.CanMaintain )
 			end
 		end
 
@@ -1527,7 +1593,25 @@ local function UpdateCityProductionQueueNow( city, cityID, cityOwnerID, isVenice
 		SetupSelectionList( wonderSelectList, g_WonderSelectIM, nil, nil, "none" )
 		SetupSelectionList( processSelectList, g_ProcessSelectIM, nil, nil, "none" )
 	end
+end
+
+local function UpdateCityProductionQueueNow( city, cityID, cityOwnerID, isVeniceException )
+	local queueItems = UpdateQueueStrip( city, cityID, cityOwnerID )
+	Try( "selection lists", UpdateSelectionLists, city, cityOwnerID, isVeniceException, queueItems )
 	return ResizeProdQueue()
+end
+
+-- Light refresh used while an item is being dragged
+local function UpdateQueueOnly()
+	local city = UI_GetHeadSelectedCity()
+	if city then
+		g_skipQueueResize = true
+		local ok, err = pcall( UpdateQueueStrip, city, city:GetID(), city:GetOwner() )
+		g_skipQueueResize = false
+		if not ok then
+			print( "EUI city view error in queue drag refresh: " .. tostring( err ) )
+		end
+	end
 end
 
 -------------------------------------------------
@@ -1535,9 +1619,10 @@ end
 -------------------------------------------------
 local function PlotButtonClicked( plotIndex )
 	local city = GetSelectedModifiableCity()
-	local plot = city and city:GetCityIndexPlot( plotIndex )
+	local plot = city and plotIndex and city:GetCityIndexPlot( plotIndex )
 	if plot then
-		local outside = city ~= plot:GetWorkingCity()
+		local workingCity = plot:GetWorkingCity()
+		local outside = not workingCity or workingCity:GetID() ~= city:GetID() or workingCity:GetOwner() ~= city:GetOwner()
 		-- plotIndex 0 (the city center) resets all forced tiles
 		Network.SendDoTask( city:GetID(), TaskTypes.TASK_CHANGE_WORKING_PLOT, plotIndex, -1, false )
 		if outside then
@@ -1548,7 +1633,7 @@ end
 
 local function BuyPlotAnchorButtonClicked( plotIndex )
 	local city = GetSelectedModifiableCity()
-	if city then
+	if city and plotIndex then
 		local plot = city:GetCityIndexPlot( plotIndex )
 		if plot then
 			Network.SendCityBuyPlot( city:GetID(), plot:GetX(), plot:GetY() )
@@ -1672,18 +1757,22 @@ local function FormatNumber( n )
 	return string.format( "%d", math_floor( n + 0.5 ) )
 end
 
--- focus type -> radio button
-local g_focusButtons = {
-	[CityAIFocusTypes.NO_CITY_AI_FOCUS_TYPE] = Controls.BalancedFocusButton,
-	[CityAIFocusTypes.CITY_AI_FOCUS_TYPE_FOOD] = Controls.FoodFocusButton,
-	[CityAIFocusTypes.CITY_AI_FOCUS_TYPE_PRODUCTION] = Controls.ProductionFocusButton,
-	[g_focusCurrency] = Controls.GoldFocusButton,
-	[CityAIFocusTypes.CITY_AI_FOCUS_TYPE_SCIENCE] = Controls.ResearchFocusButton,
-	[CityAIFocusTypes.CITY_AI_FOCUS_TYPE_CULTURE] = Controls.CultureFocusButton,
-	[CityAIFocusTypes.CITY_AI_FOCUS_TYPE_GREAT_PEOPLE] = Controls.GPFocusButton,
-}
+-- focus type -> radio button (entries whose focus type doesn't exist in this game are skipped)
+local g_focusButtons = {}
+local function AddFocusButton( focus, button )
+	if focus ~= nil and button then
+		g_focusButtons[ focus ] = button
+	end
+end
+AddFocusButton( CityAIFocusTypes.NO_CITY_AI_FOCUS_TYPE, Controls.BalancedFocusButton )
+AddFocusButton( CityAIFocusTypes.CITY_AI_FOCUS_TYPE_FOOD, Controls.FoodFocusButton )
+AddFocusButton( CityAIFocusTypes.CITY_AI_FOCUS_TYPE_PRODUCTION, Controls.ProductionFocusButton )
+AddFocusButton( g_focusCurrency, Controls.GoldFocusButton )
+AddFocusButton( CityAIFocusTypes.CITY_AI_FOCUS_TYPE_SCIENCE, Controls.ResearchFocusButton )
+AddFocusButton( CityAIFocusTypes.CITY_AI_FOCUS_TYPE_CULTURE, Controls.CultureFocusButton )
+AddFocusButton( CityAIFocusTypes.CITY_AI_FOCUS_TYPE_GREAT_PEOPLE, Controls.GPFocusButton )
 if gk_mode then
-	g_focusButtons[ CityAIFocusTypes.CITY_AI_FOCUS_TYPE_FAITH ] = Controls.FaithFocusButton
+	AddFocusButton( CityAIFocusTypes.CITY_AI_FOCUS_TYPE_FAITH, Controls.FaithFocusButton )
 end
 for focus, button in pairs( g_focusButtons ) do
 	button:SetVoid1( focus )
@@ -1725,7 +1814,8 @@ local function UpdateBanner( city, cityOwnerID, cityOwner, isCapital )
 	-- city damage
 	local cityDamage = city:GetDamage()
 	if cityDamage > 0 then
-		local percent = 1 - cityDamage / ( gk_mode and city:GetMaxHitPoints() or GameDefines.MAX_CITY_HIT_POINTS )
+		local maxHitPoints = gk_mode and city:GetMaxHitPoints() or GameDefines.MAX_CITY_HIT_POINTS
+		local percent = maxHitPoints > 0 and ( 1 - cityDamage / maxHitPoints ) or 0
 		Controls.HealthMeter:SetPercent( percent )
 		if percent > 0.66 then
 			Controls.HealthMeter:SetTexture( "CityNamePanelHealthBarGreen.dds" )
@@ -1739,8 +1829,9 @@ local function UpdateBanner( city, cityOwnerID, cityOwner, isCapital )
 
 	-- growth meter and population
 	local population = math_floor( city:GetPopulation() )
+	local growthThreshold = city:GrowthThreshold()
 	Controls.CityPopulationLabel:SetText( tostring( population ) )
-	Controls.PeopleMeter:SetPercent( city:GetFood() / city:GrowthThreshold() )
+	Controls.PeopleMeter:SetPercent( growthThreshold > 0 and math_min( city:GetFood() / growthThreshold, 1 ) or 0 )
 	Controls.CityPopulationLabelSuffix:LocalizeAndSetText( "TXT_KEY_CITYVIEW_CITIZENS_TEXT", population )
 	Controls.CityPop:SetText( FormatNumber( math_floor( 1000 * population ^ 2.8 + 0.5 ) ) )
 	Controls.CityPopSuffix:LocalizeAndSetText( "TXT_KEY_POPS_MIL", population )
@@ -1752,8 +1843,7 @@ local function UpdateFocusAndSlackers( city )
 	local focusButton = g_focusButtons[ city:GetFocusType() ] or Controls.BalancedFocusButton
 	focusButton:SetCheck( true )
 
-	local slackerCount = city:GetSpecialistCount( GameDefines.DEFAULT_SPECIALIST )
-	-- rest unchanged
+	local slackerCount = GameDefines.DEFAULT_SPECIALIST and city:GetSpecialistCount( GameDefines.DEFAULT_SPECIALIST ) or 0
 	local showReset = city:GetNumForcedWorkingPlots() > 0 or slackerCount > 0
 	Controls.ResetButton:SetHide( not showReset )
 	Controls.ResetFooter:SetHide( not showReset )
@@ -1790,9 +1880,9 @@ local function UpdateBuildings( city )
 			local greatWorkCount = civ5bnw_mode and building.GreatWorkCount or 0
 			local areSpecialistsAllowed = city:GetNumSpecialistsAllowedByBuilding( buildingID ) > 0
 
-			if buildingClass.MaxGlobalInstances > 0
+			if buildingClass and ( buildingClass.MaxGlobalInstances > 0
 				or buildingClass.MaxTeamInstances > 0
-				or ( buildingClass.MaxPlayerInstances == 1 and not areSpecialistsAllowed )
+				or ( buildingClass.MaxPlayerInstances == 1 and not areSpecialistsAllowed ) )
 			then
 				buildings = wonders
 				if areSpecialistsAllowed then
@@ -1818,10 +1908,11 @@ local function UpdateBuildings( city )
 	Controls.SpecialistControlBox:SetHide( #specialistBuildings < 1 )
 	Controls.SpecialistControlBox2:SetHide( noWondersWithSpecialistInThisCity )
 
-	SetupBuildingList( city, specialistBuildings, g_SpecialBuildingsIM )
-	SetupBuildingList( city, wonders, g_WondersIM )
-	SetupBuildingList( city, greatWorkBuildings, g_GreatWorkIM )
-	SetupBuildingList( city, otherBuildings, g_BuildingsIM )
+	-- each list is isolated, so one bad building can't hide the others
+	Try( "specialist buildings", SetupBuildingList, city, specialistBuildings, g_SpecialBuildingsIM )
+	Try( "wonders", SetupBuildingList, city, wonders, g_WondersIM )
+	Try( "great work buildings", SetupBuildingList, city, greatWorkBuildings, g_GreatWorkIM )
+	Try( "other buildings", SetupBuildingList, city, otherBuildings, g_BuildingsIM )
 	ResizeRightStack()
 end
 
@@ -1829,15 +1920,15 @@ local function UpdateResourceDemanded( city )
 	if city:GetResourceDemanded( true ) ~= -1 then
 		local resourceInfo = GameInfo.Resources[ city:GetResourceDemanded() ]
 		local weLoveTheKingDayCounter = city:GetWeLoveTheKingDayCounter()
-		if weLoveTheKingDayCounter > 0 then
+		if resourceInfo and weLoveTheKingDayCounter > 0 then
 			Controls.ResourceDemandedString:LocalizeAndSetText( "TXT_KEY_CITYVIEW_WLTKD_COUNTER", weLoveTheKingDayCounter )
 			Controls.ResourceDemandedBox:LocalizeAndSetToolTip( "TXT_KEY_CITYVIEW_RESOURCE_FULFILLED_TT" )
-		else
+		elseif resourceInfo then
 			Controls.ResourceDemandedString:LocalizeAndSetText( "TXT_KEY_CITYVIEW_RESOURCE_DEMANDED", resourceInfo.IconString .. " " .. L( resourceInfo.Description ) )
 			Controls.ResourceDemandedBox:LocalizeAndSetToolTip( "TXT_KEY_CITYVIEW_RESOURCE_DEMANDED_TT" )
 		end
 		Controls.ResourceDemandedBox:SetSizeX( Controls.ResourceDemandedString:GetSizeX() + 10 )
-		Controls.ResourceDemandedBox:SetHide( false )
+		Controls.ResourceDemandedBox:SetHide( not resourceInfo )
 	else
 		Controls.ResourceDemandedBox:SetHide( true )
 	end
@@ -1872,24 +1963,23 @@ local function UpdateTaskButton( city, cityID, cityOwner, isActivePlayerCity )
 		end
 	end
 	local button = Controls.CityTaskButton
-	button:SetText( buttonLabel )
-	button:SetVoids( cityID, taskID )
-	button:SetToolTipString( buttonToolTip )
+	button:SetText( buttonLabel or "" )
+	button:SetVoids( cityID, taskID or -1 )
+	button:SetToolTipString( buttonToolTip or "" )
 	button:SetDisabled( not taskID )
 	button:SetHide( not buttonLabel )
 end
 
 local function UpdateYields( city )
-	--Controls.GoldPerTurnLabel:LocalizeAndSetText( "TXT_KEY_CITYVIEW_PERTURN_TEXT", city:GetYieldRateTimes100( g_yieldCurrency ) / 100 )
 	-- round to nearest (1.9 shows as 2)
 	local currentGPT = city:GetYieldRateTimes100( g_yieldCurrency ) / 100
-	Controls.GoldPerTurnLabel:LocalizeAndSetText( "TXT_KEY_CITYVIEW_PERTURN_TEXT", math.floor( currentGPT + 0.5 ) )
+	Controls.GoldPerTurnLabel:LocalizeAndSetText( "TXT_KEY_CITYVIEW_PERTURN_TEXT", math_floor( currentGPT + 0.5 ) )
 
 	if Game.IsOption( GameOptionTypes.GAMEOPTION_NO_SCIENCE ) then
 		Controls.SciencePerTurnLabel:LocalizeAndSetText( "TXT_KEY_CITYVIEW_OFF" )
-	else		
+	else
 		local currentSPT = city:GetYieldRateTimes100( YieldTypes.YIELD_SCIENCE ) / 100
-		Controls.SciencePerTurnLabel:LocalizeAndSetText( "TXT_KEY_CITYVIEW_PERTURN_TEXT", math.floor( currentSPT + 0.5 )  )
+		Controls.SciencePerTurnLabel:LocalizeAndSetText( "TXT_KEY_CITYVIEW_PERTURN_TEXT", math_floor( currentSPT + 0.5 ) )
 	end
 
 	local culturePerTurn, cultureStored, cultureNext
@@ -1907,7 +1997,7 @@ local function UpdateYields( city )
 		Controls.CultureTimeTillGrowthLabel:LocalizeAndSetText( "TXT_KEY_CITYVIEW_TURNS_TILL_TILE_TEXT", math_max( math_ceil( ( cultureNext - cultureStored ) / culturePerTurn ), 1 ) )
 	end
 	Controls.CultureTimeTillGrowthLabel:SetHide( culturePerTurn <= 0 )
-	Controls.CultureMeter:SetPercent( cultureStored / cultureNext )
+	Controls.CultureMeter:SetPercent( cultureNext > 0 and math_min( cultureStored / cultureNext, 1 ) or 0 )
 
 	if gk_mode then
 		if Game.IsOption( GameOptionTypes.GAMEOPTION_NO_RELIGION ) then
@@ -1925,10 +2015,8 @@ local function UpdateYields( city )
 	else
 		Controls.CityGrowthLabel:LocalizeAndSetText( "TXT_KEY_CITYVIEW_TURNS_TILL_CITIZEN_TEXT", city:GetFoodTurnsLeft() )
 	end
-	--Controls.FoodPerTurnLabel:LocalizeAndSetText( foodPerTurnTimes100 >= 0 and "TXT_KEY_CITYVIEW_PERTURN_TEXT" or "TXT_KEY_CITYVIEW_PERTURN_TEXT_NEGATIVE", foodPerTurnTimes100 / 100 )
 	local currentFPT = foodPerTurnTimes100 / 100
-	Controls.FoodPerTurnLabel:LocalizeAndSetText( foodPerTurnTimes100 >= 0 and "TXT_KEY_CITYVIEW_PERTURN_TEXT" or "TXT_KEY_CITYVIEW_PERTURN_TEXT_NEGATIVE", math.floor( currentFPT + 0.5 ) )
-
+	Controls.FoodPerTurnLabel:LocalizeAndSetText( foodPerTurnTimes100 >= 0 and "TXT_KEY_CITYVIEW_PERTURN_TEXT" or "TXT_KEY_CITYVIEW_PERTURN_TEXT_NEGATIVE", math_floor( currentFPT + 0.5 ) )
 end
 
 local function UpdateButtonStates( cityOwner )
@@ -1945,6 +2033,16 @@ local function UpdateButtonStates( cityOwner )
 	Controls.EditButton:SetHide( g_isViewingMode )
 end
 
+local function UpdateSpecialistCheckboxes( city )
+	local isNoAuto = city:IsNoAutoAssignSpecialists()
+	Controls.NoAutoSpecialistCheckbox:SetCheck( isNoAuto )
+	Controls.NoAutoSpecialistCheckbox:SetDisabled( g_isViewingMode )
+	if bnw_mode then
+		Controls.NoAutoSpecialistCheckbox2:SetCheck( isNoAuto )
+		Controls.NoAutoSpecialistCheckbox2:SetDisabled( g_isViewingMode )
+	end
+end
+
 local function UpdateCityViewNow()
 	g_isCityViewDirty = false
 	local city = UI_GetHeadSelectedCity()
@@ -1955,50 +2053,60 @@ local function UpdateCityViewNow()
 	local cityID = city:GetID()
 	local cityOwnerID = city:GetOwner()
 	local cityOwner = Players[ cityOwnerID ]
+	if not cityOwner then
+		return
+	end
 	local isActivePlayerCity = cityOwnerID == g_activePlayerID
 	local isCityCaptureViewingMode = UI.IsPopupTypeOpen( ButtonPopupTypes.BUTTONPOPUP_CITY_CAPTURED )
+	local isWaitingForTurn = Game.IsNetworkMultiPlayer() and not g_activePlayer:IsTurnActive()
 	g_isDebugMode = Game.IsDebugMode()
-	-- in UpdateCityViewNow, replace the g_isViewingMode line:
-	g_isViewingMode = city:IsPuppet() or not isActivePlayerCity or isCityCaptureViewingMode
-		or ( Game.IsNetworkMultiPlayer() and not g_activePlayer:IsTurnActive() )
+	g_isViewingMode = city:IsPuppet() or not isActivePlayerCity or isCityCaptureViewingMode or isWaitingForTurn
 
-	local isVenicePuppet = IsVenicePuppet( city ) and not isCityCaptureViewingMode
-	and not ( Game.IsNetworkMultiPlayer() and not g_activePlayer:IsTurnActive() )
-	g_isPurchaseOnly = isVenicePuppet
+	local isVenicePuppet = IsVenicePuppet( city ) and not isCityCaptureViewingMode and not isWaitingForTurn
+	g_isPurchaseOnly = isVenicePuppet and true or false
 
+	-- every panel is isolated: an error in one of them doesn't stop the others
 	if civ5_mode then
-		local isNoAuto = city:IsNoAutoAssignSpecialists()
-		Controls.NoAutoSpecialistCheckbox:SetCheck( isNoAuto )
-		Controls.NoAutoSpecialistCheckbox:SetDisabled( g_isViewingMode )
-		if bnw_mode then
-			Controls.NoAutoSpecialistCheckbox2:SetCheck( isNoAuto )
-			Controls.NoAutoSpecialistCheckbox2:SetDisabled( g_isViewingMode )
-		end
+		Try( "specialist checkboxes", UpdateSpecialistCheckboxes, city )
 	end
-
-	UpdateBanner( city, cityOwnerID, cityOwner, city:IsCapital() )
-	UpdateFocusAndSlackers( city )
-	UpdateBuildings( city )
-	UpdateResourceDemanded( city )
-	UpdateTaskButton( city, cityID, cityOwner, isActivePlayerCity )
-	UpdatePlotButtonsNow()
-	UpdateCityProductionQueueNow( city, cityID, cityOwnerID, isVenicePuppet )
-	UpdateYields( city )
-	UpdateButtonStates( cityOwner )
+	Try( "banner", UpdateBanner, city, cityOwnerID, cityOwner, city:IsCapital() )
+	Try( "focus and slackers", UpdateFocusAndSlackers, city )
+	Try( "buildings", UpdateBuildings, city )
+	Try( "resource demanded", UpdateResourceDemanded, city )
+	Try( "task button", UpdateTaskButton, city, cityID, cityOwner, isActivePlayerCity )
+	Try( "plot buttons", UpdatePlotButtonsNow )
+	Try( "production queue", UpdateCityProductionQueueNow, city, cityID, cityOwnerID, isVenicePuppet )
+	Try( "yields", UpdateYields, city )
+	Try( "button states", UpdateButtonStates, cityOwner )
 end
 
--- Updates are coalesced: any number of dirty events within a frame result in one refresh.
 local function UpdateStuffBody()
 	if g_isCityViewDirty then
 		UpdateCityViewNow()
 	end
 	if g_isPlotButtonsDirty then
-		UpdatePlotButtonsNow()
+		Try( "plot buttons", UpdatePlotButtonsNow )
 	end
 end
 
+-- Updates are coalesced: any number of dirty events within a frame result in one refresh.
+-- While a queue item is being dragged, only the queue strip is redrawn (every swap makes the
+-- game raise dirty events, and a full rebuild per swap is what made dragging laggy). The
+-- update callback stays registered to watch for the mouse release, then does one full refresh.
 local function UpdateStuffNow()
+	if Controls.QueueSlider:IsTrackingLeftMouseButton() then
+		if g_isCityViewDirty then
+			g_isCityViewDirty = false
+			g_dragDeferred = true
+			UpdateQueueOnly()
+		end
+		return
+	end
 	ContextPtr:ClearUpdate()
+	if g_dragDeferred then
+		g_dragDeferred = false
+		g_isCityViewDirty = true
+	end
 	return RunBatched( UpdateStuffBody )
 end
 
@@ -2038,7 +2146,11 @@ g_FocusSelectIM = StackInstanceManager( "", "", Controls.WorkerManagementBox, Co
 	end, true, false )
 
 local function SetToolTipString( toolTipFunc )
-	g_leftTipControls.Text:SetText( toolTipFunc( UI_GetHeadSelectedCity() ) )
+	local city = UI_GetHeadSelectedCity()
+	if not city then
+		return g_leftTipControls.Box:SetHide( true )
+	end
+	g_leftTipControls.Text:SetText( toolTipFunc( city ) or "" )
 	g_leftTipControls.PortraitFrame:SetHide( true )
 	return g_leftTipControls.Box:DoAutoSize()
 end
@@ -2058,8 +2170,9 @@ Controls.ProductionPortraitButton:SetVoid1( 0 )
 --------------
 -- Rename City
 local function RenameCity()
-	local city = UI_GetHeadSelectedCity()
-	if city then
+	-- only our own city, and not while waiting for our turn in multiplayer
+	local city = GetSelectedCity()
+	if city and city:GetOwner() == g_activePlayerID then
 		return Events.SerialEventGameMessagePopup{
 			Type = ButtonPopupTypes.BUTTONPOPUP_RENAME_CITY,
 			Data1 = city:GetID(),
@@ -2105,7 +2218,9 @@ local g_callBacks = {
 	CityTaskButton = {
 		[Mouse.eLClick] = function( cityID, taskID, button )
 			local city = GetSelectedCity()
-			if city and city:GetID() == cityID then
+			if city and taskID and taskID >= 0
+				and city:GetID() == cityID and city:GetOwner() == g_activePlayerID
+			then
 				return Events.SerialEventGameMessagePopup{
 					Type = ButtonPopupTypes.BUTTONPOPUP_CONFIRM_CITY_TASK,
 					Data1 = cityID,
@@ -2118,7 +2233,11 @@ local g_callBacks = {
 	YesButton = {
 		[Mouse.eLClick] = function( cityID, buildingID )
 			Controls.SellBuildingConfirm:SetHide( true )
-			if cityID and buildingID and buildingID > 0 and GetSelectedModifiableCity() then
+			-- ids are >= 0 (-1 = nothing pending), and the sale must still be valid for the selected city
+			local city = GetSelectedModifiableCity()
+			if city and cityID and buildingID and cityID >= 0 and buildingID >= 0
+				and city:GetID() == cityID and city:IsBuildingSellable( buildingID )
+			then
 				Network.SendSellBuilding( cityID, buildingID )
 				Network.SendUpdateCityCitizens( cityID )
 			end
@@ -2164,7 +2283,9 @@ SetupCallbacks( Controls, g_toolTips, "EUI_CityViewLeftTooltip", g_callBacks )
 
 Controls.BuyPlotCheckBox:RegisterCheckHandler( function( isChecked )
 	g_BuyPlotMode = isChecked
-	g_options.SetValue( "CityPlotPurchase", isChecked and 1 or 0 )
+	if g_options and g_options.SetValue then
+		g_options.SetValue( "CityPlotPurchase", isChecked and 1 or 0 )
+	end
 	return UpdateCityView()
 end )
 
@@ -2203,6 +2324,7 @@ function()
 	LuaEvents.TryQueueTutorial( "CITY_SCREEN", true )
 
 	g_queuedItemNumber = false
+	g_dragDeferred = false
 	Controls.RightScrollPanel:SetScrollValue( 0 )
 end)
 
@@ -2221,6 +2343,7 @@ function()
 	LuaEvents.TryDismissTutorial( "CITY_SCREEN" )
 
 	CancelBuildingSale()
+	g_queuedItemNumber = false
 
 	-- try and re-select the last unit selected
 	if not UI.GetHeadSelectedUnit() then
@@ -2262,6 +2385,8 @@ function( activePlayerID )
 	g_activePlayer = Players[ g_activePlayerID ]
 	g_finishedItems = {}
 	g_chainVisited = {}
+	g_queuedItemNumber = false
+	g_dragDeferred = false
 	ClearCityUIInfo()
 	if UI.IsCityScreenUp() then
 		return ExitCityScreen()
@@ -2272,6 +2397,7 @@ Events.ActivePlayerTurnEnd.Add(
 function()
 	g_finishedItems = {}
 	g_chainVisited = {}
+	g_queuedItemNumber = false
 	if Game.IsNetworkMultiPlayer() and UI.IsCityScreenUp() then
 		g_isButtonPopupChooseProduction = false	-- don't let the exit chain open another city
 		ExitCityScreen()
@@ -2292,7 +2418,7 @@ function( popupInfo )
 		local city = cityID and g_activePlayer:GetCityByID( cityID )
 
 		if city and not UI.IsCityScreenUp() then
-			if orderID >= 0 and itemID >= 0 then
+			if orderID and itemID and orderID >= 0 and itemID >= 0 then
 				g_finishedItems[ cityID ] = { orderID, itemID }
 			end
 			g_isButtonPopupChooseProduction = true
@@ -2307,7 +2433,7 @@ function( notificationID, notificationType, toolTip, strSummary, data1, data2, p
 		-- find the city this notification belongs to
 		for city in g_activePlayer:Cities() do
 			if strSummary == L( "TXT_KEY_NOTIFICATION_NEW_CONSTRUCTION", city:GetNameKey() ) then
-				if data1 >= 0 and data2 >= 0 then
+				if data1 and data2 and data1 >= 0 and data2 >= 0 then
 					g_finishedItems[ city:GetID() ] = { data1, data2 }
 				end
 				if city:GetGameTurnFounded() == Game.GetGameTurn() and not UI.IsCityScreenUp() then

@@ -8,7 +8,7 @@ local POP_COST            = 1      -- population removed per military unit (whol
 local MIN_CITY_POP        = 1      -- a city never drops below this size (minimum 1)
 local BLOCK_IF_TOO_SMALL  = true   -- hide units from the build list if the city can't afford the pop
 local APPLY_TO_PURCHASED  = true   -- also charge when the unit is bought with gold/faith
-local SHOW_NOTIFICATION   = true   -- tell the player when pop is deducted
+local SHOW_NOTIFICATION   = true   -- show a short on-screen alert when pop is deducted
 
 -- NOTE: BLOCK_IF_TOO_SMALL also blocks *purchases* in small cities, because the
 -- CityCanTrain event cannot tell production from purchase. If you set
@@ -114,17 +114,23 @@ do
 end
 
 ---------------------------------------------------------------
--- Notification (isolated so a display problem can never touch
--- gameplay logic; text is local UI only and not game state)
+-- Alert message (short banner at the top of the screen).
+-- Isolated so a display problem can never touch gameplay logic;
+-- text is local UI only and not game state.
 ---------------------------------------------------------------
 local function Notify(player, city, unitType, deduct)
+    -- Only show the alert on the machine of the player who lost the pop
+    if Game.GetActivePlayer() ~= player:GetID() then return end
+
+    local unitName = "unit"
     local unitInfo = GameInfo.Units[unitType]
-    local unitName = unitInfo and Locale.ConvertTextKey(unitInfo.Description) or "unit"
+    if unitInfo and unitInfo.Description then
+        unitName = Locale.ConvertTextKey(unitInfo.Description)
+    end
+
     local text = string.format("%s lost %d population from training a %s.",
                                city:GetName(), deduct, unitName)
-    player:AddNotification(NotificationTypes.NOTIFICATION_GENERIC,
-                           text, "Population lost",
-                           city:GetX(), city:GetY(), -1)
+    Events.GameplayAlertMessage(text)
 end
 
 ---------------------------------------------------------------

@@ -1142,7 +1142,8 @@
     <File md5="225BD26AFA2FBB06BCA8DACE7C22F055" import="1">UI/GameSetup/BG_vignette.dds</File>
     <File md5="501D5471B70DD9E19DCA7552D8305E4D" import="1">UI/GameSetup/SP_Logo.dds</File>
     <File md5="F1B211F7B12C0D761778B22DB41436C0" import="1">UI/GameSetup/UniqueBonuses.lua</File>
-    <File md5="AC28BB06F7F3119C10DC673ACA73CAB7" import="1">UI/Override/AnnexCityPopup.lua</File>
+    <File md5="AC28BB06F7F3119C10DC673ACA73CAB7" import="1">UI/Override/AnnexCityPopup.lua</File>\
+    <File md5="AC28BB06F7F3119C10DC673ACA73CAB7" import="1">UI/Override/AnnexCity_Gameplay.lua</File>
     <File md5="10DAED5E04C8A1CB0D22C39C15D7361E" import="1">UI/Override/CityBannerManager.lua</File>
     <File md5="72E40F2A5549C343989EA69A95A9451D" import="1">UI/Override/CityBannerManager.xml</File>
     <File md5="CE2F426E3B53940A8FA574BA7FDA8642" import="1">UI/Override/CityView.lua</File>
@@ -3133,7 +3134,14 @@
       <Name>CrisisRevolt</Name>
       <Description>CrisisRevolt</Description>
     </EntryPoint>
-	
+
+     <EntryPoint type="InGameUIAddin" file="UI/Override/AnnexCity_Gameplay.lua">
+      <Name>AnnexCity_Gameplay</Name>
+      <Description>AnnexCity Gameplay</Description>
+    </EntryPoint>
+
+  
+
 	<!-- END MODULE -->
     <EntryPoint type="InGameUIAddin" file="Lua/Maps/Terra.lua">
       <Name>Terra</Name>
