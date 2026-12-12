@@ -3,6 +3,10 @@
 <GameData>
 	<IconFontTextures>
 		<Row>
+			<IconFontTexture>ICON_FONT_ATLAS_ITGSG</IconFontTexture>
+			<IconFontTextureFile>FontITGIconsAtlas</IconFontTextureFile>
+		</Row>
+		<Row>
 			<IconFontTexture>ICON_FONT_ATLAS_ITGSG_TWO</IconFontTexture>
 			<IconFontTextureFile>FontITGIconsAtlas_2</IconFontTextureFile>
 		</Row>
@@ -12,6 +16,29 @@
 		</Row>
 	</IconFontTextures>
 	<IconFontMapping>
+
+		<!-- custom icons -->
+		
+		<Row>
+			<IconName>ICON_CART</IconName>
+			<IconFontTexture>ICON_FONT_ATLAS_ITGSG</IconFontTexture>
+			<IconMapping>1</IconMapping>
+		</Row>
+		<Row>
+			<IconName>ICON_BRIBE</IconName>
+			<IconFontTexture>ICON_FONT_ATLAS_ITGSG</IconFontTexture>
+			<IconMapping>5</IconMapping>
+		</Row>
+		<Row>
+			<IconName>ICON_BIBLE</IconName>
+			<IconFontTexture>ICON_FONT_ATLAS_ITGSG</IconFontTexture>
+			<IconMapping>4</IconMapping>
+		</Row>
+		<Row>
+			<IconName>ICON_BELL</IconName>
+			<IconFontTexture>ICON_FONT_ATLAS_ITGSG</IconFontTexture>
+			<IconMapping>3</IconMapping>
+		</Row>
 
 		<!-- custom icons -->
 		

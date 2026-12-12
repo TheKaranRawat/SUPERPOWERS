@@ -66,9 +66,18 @@
 
 
   <!-- Background -->
+  <!-- Background shadow: largest and faintest first -->
+  <Grid Anchor="L,B" Offset="-37,-39" Size="508,246" Padding="0,0" Style="Grid9DetailFive140" Color="0,0,0,8" />
+<Grid Anchor="L,B" Offset="-37,-39" Size="507,245" Padding="0,0" Style="Grid9DetailFive140" Color="0,0,0,11" />
+<Grid Anchor="L,B" Offset="-37,-39" Size="506,244" Padding="0,0" Style="Grid9DetailFive140" Color="0,0,0,14" />
+<Grid Anchor="L,B" Offset="-37,-39" Size="505,243" Padding="0,0" Style="Grid9DetailFive140" Color="0,0,0,17" />
+<Grid Anchor="L,B" Offset="-37,-39" Size="504,242" Padding="0,0" Style="Grid9DetailFive140" Color="0,0,0,20" />
+<Grid Anchor="L,B" Offset="-37,-39" Size="503,241" Padding="0,0" Style="Grid9DetailFive140" Color="0,0,0,23" />
+<Grid Anchor="L,B" Offset="-37,-39" Size="502,240" Padding="0,0" Style="Grid9DetailFive140" Color="0,0,0,26" />
+<Grid Anchor="L,B" Offset="-37,-39" Size="501,239" Padding="0,0" Style="Grid9DetailFive140" Color="0,0,0,29" />
 
-  <Grid Anchor="L,B" Offset="-37,-39" Size="500,238" Padding="0,0" Style="Grid9DetailFive140" Color="255,255,255,220"  Hidden="0"  ConsumeMouse="1">
-	
+  <!-- Original background (unchanged, keep its children and </Grid>) -->
+  <Grid Anchor="L,B" Offset="-37,-39" Size="500,238" Padding="0,0" Style="Grid9DetailFive140" Color="255,255,255,220" Hidden="0" ConsumeMouse="1">
 	<!-- civ icon -->
 	<Image Anchor="L,B" Offset="250,119	" Size="32,32" Color="White.0" Texture="IconFrame64.dds"  Hidden="1" ID="BackgroundCivFrame">
 		<Image Anchor="C,C" Offset="0,0" Size="128,128" Color="White.128" Texture="CivSymbolsColor.dds"  ID="BackgroundCivSymbol"/>
@@ -166,9 +175,29 @@
   <!-- Unit Portrait  -->
 
   <Image Anchor="L,B" Offset="-6.6" Size="128,128" Texture="CitizenFrame128.dds" />
+  
+  <!-- Frame shadow -->
+  <Image Anchor="L,B" Offset="18,12" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,3" />
+  <Image Anchor="L,B" Offset="17,11" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,3" />
+  <Image Anchor="L,B" Offset="16,11" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,4" />
+  <Image Anchor="L,B" Offset="15,10" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,4" />
+  <Image Anchor="L,B" Offset="14,9" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,5" />
+  <Image Anchor="L,B" Offset="13,9" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,5" />
+  <Image Anchor="L,B" Offset="12,8" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,6" />
+  <Image Anchor="L,B" Offset="11,7" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,6" />
+  <Image Anchor="L,B" Offset="10,7" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,7" />
+  <Image Anchor="L,B" Offset="9,6" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,7" />
+  <Image Anchor="L,B" Offset="8,5" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,8" />
+  <Image Anchor="L,B" Offset="7,5" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,8" />
+  <Image Anchor="L,B" Offset="6,4" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,9" />
+  <Image Anchor="L,B" Offset="5,3" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,9" />
+  <Image Anchor="L,B" Offset="4,3" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,10" />
+  <Image Anchor="L,B" Offset="3,2" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,10" />
+  <Image Anchor="L,B" Offset="2,1" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,11" />
+  <Image Anchor="L,B" Offset="1,1" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,11" />
 
-
-  <Image Anchor="L,B" Offset="0,0" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550.256" />
+  <!-- Original frame -->
+  <Image Anchor="L,B" Offset="0,0" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" />
     <Image Anchor="L,B" Offset="-26,-23" Size="256,256" Texture="UnitPortraitsAncientMedieval.dds" ID="UnitPortrait" Hidden="0" Disabled="1" ToolTip="TXT_KEY_CURRENTLY_SELECTED_UNIT" />
     <Button Anchor="L,B" Offset="-28,-23" Size="256,225" ID="UnitPortraitButton" Hidden="0" Disabled="0"/>
     <Image Size="54,54" Offset="0,0" Anchor="L,B"  Texture="Assets/UI/Art/UnitPanel/UnitTypeFrame.dds" ID="UnitTypeFrame">

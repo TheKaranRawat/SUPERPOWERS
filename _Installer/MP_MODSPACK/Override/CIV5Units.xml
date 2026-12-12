@@ -196522,6 +196522,26 @@
 			<IconFontTexture>ICON_FONT_TEXTURE_ITG_SUPPLY</IconFontTexture> 
 		</Row>
 		<Row> 
+			<IconName>ICON_CART</IconName> 
+			<IconMapping>1</IconMapping> 
+			<IconFontTexture>ICON_FONT_ATLAS_ITGSG</IconFontTexture> 
+		</Row>
+		<Row> 
+			<IconName>ICON_BRIBE</IconName> 
+			<IconMapping>5</IconMapping> 
+			<IconFontTexture>ICON_FONT_ATLAS_ITGSG</IconFontTexture> 
+		</Row>
+		<Row> 
+			<IconName>ICON_BIBLE</IconName> 
+			<IconMapping>4</IconMapping> 
+			<IconFontTexture>ICON_FONT_ATLAS_ITGSG</IconFontTexture> 
+		</Row>
+		<Row> 
+			<IconName>ICON_BELL</IconName> 
+			<IconMapping>3</IconMapping> 
+			<IconFontTexture>ICON_FONT_ATLAS_ITGSG</IconFontTexture> 
+		</Row>
+		<Row> 
 			<IconName>ICON_KNIGHT</IconName> 
 			<IconMapping>1</IconMapping> 
 			<IconFontTexture>ICON_FONT_ATLAS_ITGSG_TWO</IconFontTexture> 
@@ -196766,6 +196786,10 @@
 		<Row> 
 			<IconFontTexture>ICON_FONT_TEXTURE_ITG_SATELLITE</IconFontTexture> 
 			<IconFontTextureFile>FontITGSatellite</IconFontTextureFile> 
+		</Row>
+		<Row> 
+			<IconFontTexture>ICON_FONT_ATLAS_ITGSG</IconFontTexture> 
+			<IconFontTextureFile>FontITGIconsAtlas</IconFontTextureFile> 
 		</Row>
 		<Row> 
 			<IconFontTexture>ICON_FONT_ATLAS_ITGSG_TWO</IconFontTexture> 

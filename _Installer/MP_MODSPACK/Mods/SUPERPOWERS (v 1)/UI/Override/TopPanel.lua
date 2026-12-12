@@ -175,14 +175,14 @@ local function UpdateCorruption( activePlayer )
 	end
 	local corruption = CorruptionLib.GetCorruptionForPlayer( activePlayer )
 	local color
-	if corruption <= 0 then
-		color = "[COLOR:60:255:60:255]"		-- green
-	elseif corruption < 50 then
-		color = "[COLOR:255:220:60:255]"	-- yellow
+	if corruption == 0 then
+    color = "[COLOR:60:255:60:255]"     -- green
+	elseif corruption <= 50 then
+		color = "[COLOR:255:220:60:255]"    -- yellow
 	else
-		color = "[COLOR:255:60:60:255]"		-- red
+		color = "[COLOR:255:60:60:255]"     -- red
 	end
-	Controls.CorruptionString:SetText( format( "%s%i%%[ENDCOLOR][ICON_WONDER]", color, corruption ) )
+	Controls.CorruptionString:SetText( format( "%s%i%%[ENDCOLOR][ICON_BRIBE]", color, corruption ) )
 
 	-- Tooltip: plain string tooltip (same mechanism WarningString uses), refreshed with the panel
 	local ok, tip = pcall( CorruptionLib.BuildTooltip, activePlayer )

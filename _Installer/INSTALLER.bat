@@ -219,7 +219,7 @@ echo       #    #    #      #               #        #              #
 echo   ####     #    #####  #           ####        #           ####
 echo.
 echo   ##########################################################
-echo   #   REMOVING OLD INSTALLATION FOLDERS                    #
+echo   #   REMOVING OLD INSTALLATION FILES AND FOLDERS          #
 echo   ##########################################################
 echo.
 echo   Target: !DLC!
@@ -234,6 +234,23 @@ for %%F in (MP_MODSPACK UI_MainMenu) do (
             exit /b 1
         )
         echo   [OK] Deleted old %%F
+    ) else (
+        echo   [OK] No existing %%F - nothing to delete
+    )
+)
+echo.
+echo   Target: !CIV5!
+echo.
+
+for %%F in (d3d11.dll d3d9.dll dxgi.dll dxgi_real.dll dxvk.conf) do (
+    if exist "!CIV5!\%%F" (
+        echo   Found %%F - deleting...
+        del /f /q /a "!CIV5!\%%F" >nul 2>&1
+        if exist "!CIV5!\%%F" (
+            call :fail "STEP 3 - Removing old files" "Could not delete !CIV5!\%%F. Close Civ 5 and try again."
+            exit /b 1
+        )
+        echo   [OK] Deleted %%F
     ) else (
         echo   [OK] No existing %%F - nothing to delete
     )
@@ -337,7 +354,7 @@ echo   ==========================================================
 echo.
 echo     [OK] Step 1 - Installation files found
 echo     [OK] Step 2 - Civilization V located
-echo     [OK] Step 3 - Old folders removed
+echo     [OK] Step 3 - Old folders and files removed
 echo     [OK] Step 4 - New folders and plugin files installed
 echo     [OK] Step 5 - Cache cleared
 echo.

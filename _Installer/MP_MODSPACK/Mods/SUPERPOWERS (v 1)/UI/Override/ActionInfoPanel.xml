@@ -1,5 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Context ColorSet="Beige_Black_Alpha" FontStyle="SoftShadow" Font="TwCenMT16" >
+	
+	<!-- EndTurnButton shadow: 12px fade above the button -->
+<!-- EndTurnButton diagonal shadow, short and soft -->
+<Grid Anchor="R,B" Offset="13,199" Size="324,40" Style="Grid9DarkBlue8Button" Color="0,0,0,18" />
+<Grid Anchor="R,B" Offset="12,200" Size="324,40" Style="Grid9DarkBlue8Button" Color="0,0,0,18" />
+<Grid Anchor="R,B" Offset="11,201" Size="324,40" Style="Grid9DarkBlue8Button" Color="0,0,0,18" />
+<Grid Anchor="R,B" Offset="10,202" Size="324,40" Style="Grid9DarkBlue8Button" Color="0,0,0,18" />
+<Grid Anchor="R,B" Offset="9,203"  Size="324,40" Style="Grid9DarkBlue8Button" Color="0,0,0,18" />
+<Grid Anchor="R,B" Offset="8,204"  Size="324,40" Style="Grid9DarkBlue8Button" Color="0,0,0,18" />
 
 	<GridButton ID="EndTurnButton" Size="320,36" Anchor="R,B" Offset="16,200" ConsumeMouse="1" >
 		<GridData Style="Grid9DarkBlue8Button" />
@@ -27,7 +36,7 @@
 			<Grid Size="320,36" Anchor="C,C" Style="Grid9Highlight8" />
 		</AlphaAnim>
 
-		<Label ID="EndTurnText" Anchor="C,C" Offset="0,-2" String="END TURN" Color0="255.255.200.255" Color1="0.0.0.128" Color2="255.255.200.255" Font="TwCenMT24" FontStyle="SoftShadow" />
+		<Label ID="EndTurnText" Anchor="C,C" Offset="0,0" String="END TURN" Color0="255.255.200.255" Color1="0.0.0.128" Color2="255.255.200.255" Font="InstrumentItalic20" FontStyle="SoftShadow" />
 		<Grid Anchor="C,C" Size="324,40" Style="Grid9Frame" />
 
 		<ShowOnMouseOver>
