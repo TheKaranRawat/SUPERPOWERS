@@ -10,36 +10,8 @@ local CONFIG = {
     SlideFrom            = "LEFT",  -- "LEFT", "RIGHT", "UP" or "DOWN"
     FadeDuration         = 1.0,     -- how long the fade takes
     CloseSpeedMultiplier = 1.0,     -- closing speed relative to opening (2.0 = twice as fast)
-    SupplyUsesAllUnits   = true,    -- true: "used" = every unit (GetNumUnits); false: GetNumUnitsToSupply if the game has it
-    LandIncludesNavy     = true,    -- true: the Land counter shows land + naval units (original behaviour)
     DebugLog             = false,   -- print events to Lua.log
 }
-
---------------------------------------------------------------------------------
--- CONTROLS (looked up once). Without the main panel there is nothing to drive,
--- so bail out quietly instead of erroring on every event.
---------------------------------------------------------------------------------
-local C = {
-    Panel = Controls.Panel,   Title = Controls.Title,     Rank = Controls.Rank,
-    CivIcon = Controls.CivIcon, CivIconBG = Controls.CivIconBG, CivIconShadow = Controls.CivIconShadow,
-    Land = Controls.Land,     Naval = Controls.Naval,     Air = Controls.Air,  -- Air is optional
-    Supply = Controls.Supply, Power = Controls.Power,
-    Gold = Controls.Gold,     Sci = Controls.Sci,         Prod = Controls.Prod, Pop = Controls.Pop,
-    Wonders = Controls.Wonders, Cities = Controls.Cities,
-    Culture = Controls.Culture, Happy = Controls.Happy,
-}
-
-if not C.Panel then
-    print("[LeaderStatsPanel] Controls.Panel not found - script disabled")
-    return
-end
-
--- Controls that show private numbers (all become "?" when intel is hidden).
--- Built with a loop so a missing control can never leave holes in the array.
-local PRIVATE = {}
-for _, key in ipairs({ "Land", "Naval", "Air", "Supply", "Power", "Gold", "Sci", "Prod", "Pop", "Culture", "Happy" }) do
-    if C[key] then PRIVATE[#PRIVATE + 1] = C[key] end
-end
 
 --------------------------------------------------------------------------------
 -- STATE (UI-only: nothing here touches game state, so it can't desync MP)
@@ -53,13 +25,27 @@ local g_fadeP        = 0       -- fade progress,  0 (invisible) .. 1 (opaque)
 local g_closeSpeed   = 1       -- effective closing speed (set per close)
 local g_textCache    = {}      -- last text written per control, avoids redundant SetText
 local g_alphaOK      = true    -- flips to false if the Panel doesn't support SetAlpha
-local g_rankCache    = {}      -- [iPlayer] = { turn = n, rank = r }  (score rank is per-turn data)
+
+-- Cache control lookups once
+local C = {
+    Panel = Controls.Panel,   Title = Controls.Title,     Rank = Controls.Rank,
+    CivIcon = Controls.CivIcon, CivIconBG = Controls.CivIconBG, CivIconShadow = Controls.CivIconShadow,
+    Land = Controls.Land,     Naval = Controls.Naval,     Air = Controls.Air,  -- Air is optional
+    Supply = Controls.Supply, Power = Controls.Power,
+    Gold = Controls.Gold,     Sci = Controls.Sci,         Prod = Controls.Prod, Pop = Controls.Pop,
+    Wonders = Controls.Wonders, Cities = Controls.Cities,
+    Culture = Controls.Culture, Happy = Controls.Happy,
+}
+
+-- Controls that show private numbers (all become "?" when intel is hidden)
+local PRIVATE = { C.Land, C.Naval, C.Supply, C.Power, C.Gold, C.Sci, C.Prod, C.Pop, C.Culture, C.Happy }
+if C.Air then PRIVATE[#PRIVATE + 1] = C.Air end
 
 -- Resting position comes from the XML so layout stays editable there
 local g_baseX, g_baseY = 40, 160
 do
     local ok, x, y = pcall(function() return C.Panel:GetOffsetVal() end)
-    if ok and type(x) == "number" and type(y) == "number" then g_baseX, g_baseY = x, y end
+    if ok and x and y then g_baseX, g_baseY = x, y end
 end
 
 local SLIDE_VECTORS = {
@@ -68,10 +54,13 @@ local SLIDE_VECTORS = {
     UP    = {  0, -1 },
     DOWN  = {  0,  1 },
 }
-local g_slideDX, g_slideDY = 0, 0
+local g_slideDX, g_slideDY = unpack(SLIDE_VECTORS[string.upper(CONFIG.SlideFrom)] or SLIDE_VECTORS.LEFT)
+
+-- Not every game version exposes GetNumUnitsToSupply; detect once.
+local g_hasToSupply = false
 do
-    local v = SLIDE_VECTORS[string.upper(tostring(CONFIG.SlideFrom))] or SLIDE_VECTORS.LEFT
-    g_slideDX, g_slideDY = v[1], v[2]
+    local ok, fn = pcall(function() return Players[0].GetNumUnitsToSupply end)
+    g_hasToSupply = ok and fn ~= nil
 end
 
 --------------------------------------------------------------------------------
@@ -81,11 +70,10 @@ local function Log(msg)
     if CONFIG.DebugLog then print("[LeaderStatsPanel] " .. msg) end
 end
 
--- Run a call safely: a failing call is logged once per label and never breaks anything.
--- Varargs version so per-frame calls don't allocate a closure.
+-- Run a UI call safely: a failing call is logged once and can never break the animation.
 local g_logged = {}
-local function TryCall(label, fn, ...)
-    local ok, err = pcall(fn, ...)
+local function Try(label, fn)
+    local ok, err = pcall(fn)
     if not ok and not g_logged[label] then
         g_logged[label] = true
         print("[LeaderStatsPanel] " .. label .. " failed: " .. tostring(err))
@@ -93,23 +81,7 @@ local function TryCall(label, fn, ...)
     return ok
 end
 
-local function Try(label, fn)
-    return TryCall(label, fn)
-end
-
--- Safe numeric getter: pl:Method(...) -> number, or nil if the method is missing,
--- errors, or returns something that isn't a real number (nil / NaN).
-local function Num(obj, method, ...)
-    if not obj then return nil end
-    local ok, f = pcall(function() return obj[method] end)
-    if not ok or type(f) ~= "function" then return nil end
-    local ok2, v = pcall(f, obj, ...)
-    if ok2 and type(v) == "number" and v == v then return v end
-    return nil
-end
-
 local function FormatK(n, signed)
-    n = tonumber(n) or 0
     local neg = n < 0
     n = math.floor(math.abs(n) + 0.5)
 
@@ -134,7 +106,6 @@ local function FormatK(n, signed)
 end
 
 local function FormatPopulationTotal(total)
-    total = tonumber(total) or 0
     if total >= 1000000 then
         return string.format("%.2fM", total / 1000000)
     elseif total >= 1000 then
@@ -144,9 +115,25 @@ local function FormatPopulationTotal(total)
     end
 end
 
--- Only write to a control when its text actually changed (and tolerate missing controls)
+local function GetScoreRank(iPlayer)
+    local me = Players[iPlayer]
+    if not me then return 1 end
+    local myScore = me:GetScore()
+    local rank = 1
+    for i = 0, GameDefines.MAX_MAJOR_CIVS - 1 do
+        if i ~= iPlayer then
+            local p = Players[i]
+            if p and p:IsAlive() and not p:IsMinorCiv() and not p:IsBarbarian()
+               and p:GetScore() > myScore then
+                rank = rank + 1
+            end
+        end
+    end
+    return rank
+end
+
+-- Only write to a control when its text actually changed
 local function SetText(control, text)
-    if not control then return end
     text = tostring(text)
     if g_textCache[control] ~= text then
         g_textCache[control] = text
@@ -154,52 +141,16 @@ local function SetText(control, text)
     end
 end
 
-local function ShowK(control, v, signed)
-    SetText(control, v and FormatK(v, signed) or "?")
-end
-
-local function GetScoreRank(iPlayer)
-    local me = Players[iPlayer]
-    if not me then return 1 end
-
-    -- Score only changes at turn boundaries, so one calculation per player per turn is enough.
-    local turn = Game.GetGameTurn()
-    local cached = g_rankCache[iPlayer]
-    if cached and cached.turn == turn then return cached.rank end
-
-    local myScore = Num(me, "GetScore") or 0
-    local maxMajor = (GameDefines and GameDefines.MAX_MAJOR_CIVS) or 22
-    local rank = 1
-    for i = 0, maxMajor - 1 do
-        if i ~= iPlayer then
-            local p = Players[i]
-            if p and p:IsAlive() and not p:IsMinorCiv() and not p:IsBarbarian()
-               and (Num(p, "GetScore") or 0) > myScore then
-                rank = rank + 1
-            end
-        end
-    end
-
-    g_rankCache[iPlayer] = { turn = turn, rank = rank }
-    return rank
-end
-
 -- Multiplayer / hotseat: never reveal another human's private numbers
--- (teammates are allowed to see each other). Fails SAFE: on any error, hide.
-local function IsInfoHiddenUnsafe(iPlayer, pl)
+-- (teammates are allowed to see each other).
+local function IsInfoHidden(iPlayer, pl)
     if not pl:IsHuman() then return false end
     local active = Game.GetActivePlayer()
     if iPlayer == active then return false end
     if not (Game.IsNetworkMultiPlayer() or Game.IsHotSeat()) then return false end
-    local me = (active ~= nil and active >= 0) and Players[active] or nil
+    local me = Players[active]
     if me and me:GetTeam() == pl:GetTeam() then return false end
     return true
-end
-
-local function IsInfoHidden(iPlayer, pl)
-    local ok, result = pcall(IsInfoHiddenUnsafe, iPlayer, pl)
-    if not ok then return true end
-    return result
 end
 
 --------------------------------------------------------------------------------
@@ -224,14 +175,11 @@ local function ApplyVisual()
     local dist = CONFIG.SlideDistance
     local x = g_baseX + g_slideDX * s * dist
     local y = g_baseY + g_slideDY * s * dist
-    TryCall("SetOffsetVal", C.Panel.SetOffsetVal, C.Panel, x, y)
+    Try("SetOffsetVal", function() C.Panel:SetOffsetVal(x, y) end)
     if g_alphaOK then
-        g_alphaOK = TryCall("SetAlpha", C.Panel.SetAlpha, C.Panel, Smooth(g_fadeP))
+        local a = Smooth(g_fadeP)
+        g_alphaOK = Try("SetAlpha", function() C.Panel:SetAlpha(a) end)
     end
-end
-
-local function SetPanelHidden(hide)
-    TryCall("SetHide", C.Panel.SetHide, C.Panel, hide)
 end
 
 -- This script shares its context with LeaderHeadRoot, and a context has only one update
@@ -243,8 +191,7 @@ end
 local function OnUpdate(fDTime)
     if not g_bAnimating then return end
 
-    local dt = tonumber(fDTime) or 0.016
-    if dt < 0 then dt = 0 end
+    local dt = fDTime or 0.016
     if dt > 0.1 then dt = 0.1 end   -- avoid jumps after a hitch / load
 
     local dir, speed = 1, 1
@@ -266,19 +213,19 @@ local function OnUpdate(fDTime)
         Log("animation finished, open=" .. tostring(g_bOpen))
         StopAnimating()
         if not g_bOpen then
-            SetPanelHidden(true)
+            Try("SetHide", function() C.Panel:SetHide(true) end)
         end
     end
 end
 
 local function StartAnimating()
     g_bAnimating = true
-    TryCall("SetUpdate", ContextPtr.SetUpdate, ContextPtr, OnUpdate)   -- harmless if already registered; self-heals stale state
+    ContextPtr:SetUpdate(OnUpdate)   -- harmless if already registered; self-heals stale state
 end
 
 local function OpenPanel()
     g_bOpen = true
-    SetPanelHidden(false)
+    C.Panel:SetHide(false)
     if CONFIG.AnimationsEnabled then
         StartAnimating()
     else
@@ -293,55 +240,21 @@ end
 local function ClosePanel(budgetSeconds)
     g_bOpen = false
 
-    local speed   = math.max(tonumber(CONFIG.CloseSpeedMultiplier) or 1, 0.01)
+    local speed   = math.max(CONFIG.CloseSpeedMultiplier, 0.01)
     local longest = math.max(CONFIG.SlideDuration, CONFIG.FadeDuration)
-    if type(budgetSeconds) == "number" and budgetSeconds > 0 and longest / speed > budgetSeconds then
+    if budgetSeconds and budgetSeconds > 0 and longest / speed > budgetSeconds then
         speed = longest / budgetSeconds
     end
     g_closeSpeed = speed
 
-    local panelHidden = true            -- if we can't tell, snap closed (safe)
-    pcall(function() panelHidden = C.Panel:IsHidden() end)
-
-    if CONFIG.AnimationsEnabled and not panelHidden then
+    if CONFIG.AnimationsEnabled and not C.Panel:IsHidden() then
         StartAnimating()
     else
         StopAnimating()
         g_slideP, g_fadeP = 0, 0
         ApplyVisual()
-        SetPanelHidden(true)
+        C.Panel:SetHide(true)
     end
-end
-
---------------------------------------------------------------------------------
--- DATA GATHERING (each scan is pcall-wrapped by the caller)
---------------------------------------------------------------------------------
-local function ScanCities(pl, wantPrivate)
-    local prod, wonders, popTotal = 0, 0, 0
-    local YIELD_PRODUCTION = YieldTypes.YIELD_PRODUCTION
-    for city in pl:Cities() do
-        wonders = wonders + (city:GetNumWorldWonders() or 0)
-        if wantPrivate then
-            prod = prod + (city:GetYieldRate(YIELD_PRODUCTION) or 0)
-            popTotal = popTotal + ((city:GetPopulation() or 0) ^ 2.8) * 1000
-        end
-    end
-    return wonders, prod, popTotal
-end
-
--- Military (land, sea and air; ranged-only units such as missiles count too)
-local function ScanUnits(pl)
-    local DOMAIN_LAND, DOMAIN_SEA, DOMAIN_AIR = DomainTypes.DOMAIN_LAND, DomainTypes.DOMAIN_SEA, DomainTypes.DOMAIN_AIR
-    local land, navy, air = 0, 0, 0
-    for unit in pl:Units() do
-        if unit:IsCombatUnit() or unit:GetBaseRangedCombatStrength() > 0 then
-            local d = unit:GetDomainType()
-            if d == DOMAIN_LAND then land = land + 1
-            elseif d == DOMAIN_SEA then navy = navy + 1
-            elseif d == DOMAIN_AIR then air = air + 1 end
-        end
-    end
-    return land, navy, air
 end
 
 --------------------------------------------------------------------------------
@@ -354,31 +267,28 @@ local function Refresh()
 
     local hidden = IsInfoHidden(g_iPlayer, pl)
 
-    -- Header (rebuilt only when the displayed player changes; retried if it failed)
+    -- Header (rebuilt only when the displayed player changes)
     if g_iIconPlayer ~= g_iPlayer then
-        local iPlayer = g_iPlayer
-        local ok = Try("Header", function()
-            if C.Title then
-                C.Title:SetText(Locale.ConvertTextKey(pl:GetCivilizationShortDescriptionKey()))
-            end
-            if C.CivIcon and C.CivIconBG and C.CivIconShadow then
-                CivIconHookup(iPlayer, 128, C.CivIcon, C.CivIconBG, C.CivIconShadow)
-            end
-        end)
-        if ok then g_iIconPlayer = iPlayer end
+        g_iIconPlayer = g_iPlayer
+        C.Title:SetText(Locale.ConvertTextKey(pl:GetCivilizationShortDescriptionKey()))
+        CivIconHookup(g_iPlayer, 128, C.CivIcon, C.CivIconBG, C.CivIconShadow)
     end
     SetText(C.Rank, "#" .. GetScoreRank(g_iPlayer))
 
     -- Single pass over cities
-    local okC, wonders, prod, popTotal = pcall(ScanCities, pl, not hidden)
-    if not okC then
-        print("[LeaderStatsPanel] city scan failed: " .. tostring(wonders))
-        wonders, prod, popTotal = nil, nil, nil
+    local prod, wonders, popTotal = 0, 0, 0
+    local YIELD_PRODUCTION = YieldTypes.YIELD_PRODUCTION
+    for city in pl:Cities() do
+        wonders = wonders + city:GetNumWorldWonders()
+        if not hidden then
+            prod = prod + city:GetYieldRate(YIELD_PRODUCTION)
+            popTotal = popTotal + (city:GetPopulation() ^ 2.8) * 1000
+        end
     end
 
     -- Public info
-    SetText(C.Wonders, wonders or "?")
-    SetText(C.Cities, Num(pl, "GetNumCities") or "?")
+    SetText(C.Wonders, wonders)
+    SetText(C.Cities, pl:GetNumCities())
 
     if hidden then
         -- Skip the unit loop and all private lookups entirely
@@ -386,84 +296,66 @@ local function Refresh()
         return
     end
 
-    -- Military
-    local okU, land, navy, air = pcall(ScanUnits, pl)
-    if not okU then
-        print("[LeaderStatsPanel] unit scan failed: " .. tostring(land))
-        land, navy, air = nil, nil, nil
+    -- Military (land, sea and air; ranged-only units such as missiles count too)
+    local DOMAIN_LAND, DOMAIN_SEA, DOMAIN_AIR = DomainTypes.DOMAIN_LAND, DomainTypes.DOMAIN_SEA, DomainTypes.DOMAIN_AIR
+    local land, navy, air = 0, 0, 0
+    for unit in pl:Units() do
+        if unit:IsCombatUnit() or unit:GetBaseRangedCombatStrength() > 0 then
+            local d = unit:GetDomainType()
+            if d == DOMAIN_LAND then land = land + 1
+            elseif d == DOMAIN_SEA then navy = navy + 1
+            elseif d == DOMAIN_AIR then air = air + 1 end
+        end
     end
 
-    if land then
-        SetText(C.Land,  CONFIG.LandIncludesNavy and (land + navy) or land)
-        SetText(C.Naval, navy)
-        SetText(C.Air,   air)
-    else
-        SetText(C.Land, "?"); SetText(C.Naval, "?"); SetText(C.Air, "?")
-    end
+    -- Supply: use units that actually cost supply (workers, scouts, etc. don't)
+    local supplied = pl:GetNumUnitsSupplied()
+    --local used     = g_hasToSupply and pl:GetNumUnitsToSupply() or (land + navy + air)
+    local used     = pl:GetNumUnits()
+    local landfull = land + navy
 
-    -- Supply
-    local supplied = Num(pl, "GetNumUnitsSupplied")
-    local used
-    if CONFIG.SupplyUsesAllUnits then
-        used = Num(pl, "GetNumUnits")
-    else
-        used = Num(pl, "GetNumUnitsToSupply") or Num(pl, "GetNumUnits")
-    end
-    if used and supplied then
-        SetText(C.Supply, math.floor(used) .. "/" .. math.floor(supplied))
-    else
-        SetText(C.Supply, "?")
-    end
-    ShowK(C.Power, Num(pl, "GetMilitaryMight"))
+
+    SetText(C.Land,   landfull)
+    SetText(C.Naval,  navy)
+    if C.Air then SetText(C.Air, air) end
+    SetText(C.Supply, used .. "/" .. supplied)
+    SetText(C.Power,  FormatK(pl:GetMilitaryMight()))
 
     -- Economy
-    ShowK(C.Gold, Num(pl, "GetGold"))
-    ShowK(C.Sci,  Num(pl, "GetScience"), true)
-    ShowK(C.Prod, prod)
-    SetText(C.Pop, popTotal and FormatPopulationTotal(popTotal) or "?")
+    --SetText(C.Gold, FormatK(pl:GetGold()) .. " (" .. FormatK(pl:CalculateGoldRate(), true) .. ")")
+    SetText(C.Gold, FormatK(pl:GetGold()))
+    SetText(C.Sci,  FormatK(pl:GetScience(), true))
+    SetText(C.Prod, FormatK(prod))
+    SetText(C.Pop,  FormatPopulationTotal(popTotal))
 
     -- Culture / happiness
-    local culture = Num(pl, "GetTotalJONSCulturePerTurn")
-    SetText(C.Culture, culture and string.format("%+d", math.floor(culture)) or "?")
-    local happy = Num(pl, "GetExcessHappiness")
-    SetText(C.Happy, happy and tostring(math.floor(happy)) or "?")
+    SetText(C.Culture, string.format("%+d", math.floor(pl:GetTotalJONSCulturePerTurn())))
+    SetText(C.Happy,   pl:GetExcessHappiness())
 end
 
 --------------------------------------------------------------------------------
--- EVENTS (every handler is pcall-wrapped so an error can never leak into the host screen)
+-- EVENTS
 --------------------------------------------------------------------------------
-local function Guarded(label, fn)
-    return function(...)
-        local ok, err = pcall(fn, ...)
-        if not ok then print("[LeaderStatsPanel] " .. label .. " error: " .. tostring(err)) end
-    end
-end
-
-LuaEvents.LeaderStatsSetPlayer.Add(Guarded("SetPlayer", function(iPlayer)
+LuaEvents.LeaderStatsSetPlayer.Add(function(iPlayer)
     Log("SetPlayer " .. tostring(iPlayer))
-    if type(iPlayer) ~= "number" or iPlayer < 0 or not Players[iPlayer] then return end
     g_iPlayer = iPlayer
-
-    -- A failing refresh must never stop the panel from opening
-    local ok, err = pcall(Refresh)
-    if not ok then print("[LeaderStatsPanel] Refresh error: " .. tostring(err)) end
-
+    Refresh()
     -- Always start a fresh open from zero. Updates stop while the leader screen is hidden,
     -- so a previous fade/slide may have been frozen half-way; never trust old progress.
     g_slideP, g_fadeP = 0, 0
     ApplyVisual()
     OpenPanel()
-end))
+end)
 
 -- Fired by LeaderHeadRoot at the START of its fade-out, while the screen is still visible,
 -- so this is where the slide-out can actually be seen.
-LuaEvents.LeaderStatsClose.Add(Guarded("Close", function(fFadeOutSeconds)
+LuaEvents.LeaderStatsClose.Add(function(fFadeOutSeconds)
     Log("LeaderStatsClose " .. tostring(fFadeOutSeconds))
     g_iPlayer = -1          -- stop refreshing; keep showing the last values while leaving
     ClosePanel(fFadeOutSeconds)
-end))
+end)
 
-LuaEvents.LeaderStatsHide.Add(Guarded("Hide", function()
+LuaEvents.LeaderStatsHide.Add(function()
     Log("LeaderStatsHide")
     g_iPlayer = -1
     g_iIconPlayer = -1
@@ -476,15 +368,15 @@ LuaEvents.LeaderStatsHide.Add(Guarded("Hide", function()
         g_bOpen = false
         g_slideP, g_fadeP = 0, 0
         ApplyVisual()
-        SetPanelHidden(true)
+        C.Panel:SetHide(true)
     else
         ClosePanel()
     end
-end))
+end)
 
 -- No ContextPtr:SetShowHideHandler here on purpose: this context belongs to LeaderHeadRoot,
 -- which has its own handler, and registering ours would replace it.
 
 -- Initial state: invisible and parked at the slide-start position
 ApplyVisual()
-SetPanelHidden(true)
+C.Panel:SetHide(true)

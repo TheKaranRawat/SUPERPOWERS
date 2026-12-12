@@ -12,12 +12,10 @@ local COLOR = Vector4(1, 0.3, 0.3, 1)
 local HIGHLIGHT_OWN_TILE = true    -- extra highlight on the unit's own tile (land/sea ranged)
 local INCLUDE_NONCOMBAT = true     -- count workers/settlers etc. as targets
 local DEBUG = false
-local MAX_RANGE = 24               -- sanity clamp for range loops (real ranges are far smaller)
 
 -- Re-check for targets after a unit has moved
 local ENTER_AFTER_MOVE = true
 local MOVE_SETTLE_DELAY = 3        -- frames of "no further movement" before checking
-local MOVE_MAX_WAITS = 600         -- give up waiting for a "moving" unit after this many settle cycles
 local ENTER_AFTER_SETUP = true     -- siege units: enter range mode once set up
 
 -- Aircraft
@@ -53,16 +51,9 @@ local AIR_ORDER_PRIORITY = { "MISSION_HEAL", "MISSION_SLEEP" }
 -- (anything else is skipped, so the aircraft is left awake if none apply):
 local AIR_ORDER_WITH_ENEMY = { MISSION_HEAL = true }
 
--- Engine enums: looked up defensively so a missing name disables a feature
--- instead of erroring while the file loads.
-local IMT = InterfaceModeTypes or {}
-local RANGE_MODE = IMT.INTERFACEMODE_RANGE_ATTACK
-local SELECT_MODE = IMT.INTERFACEMODE_SELECTION
-local AIR_MODE = IMT.INTERFACEMODE_AIRSTRIKE
-local MODES_OK = RANGE_MODE ~= nil and SELECT_MODE ~= nil
-if not MODES_OK then
-    print("RangeDisplay: interface mode enums missing; land/sea range mode and auto orders are disabled")
-end
+local RANGE_MODE = InterfaceModeTypes.INTERFACEMODE_RANGE_ATTACK
+local SELECT_MODE = InterfaceModeTypes.INTERFACEMODE_SELECTION
+local AIR_MODE = InterfaceModeTypes.INTERFACEMODE_AIRSTRIKE
 
 local HAVE_UPDATE = ContextPtr ~= nil and ContextPtr.SetUpdate ~= nil
 
@@ -72,7 +63,6 @@ local HAVE_UPDATE = ContextPtr ~= nil and ContextPtr.SetUpdate ~= nil
 local g_weSetMode = false
 local g_ownTileShown = false
 local g_gameCheckBroken = false
-local g_checkFails = 0              -- consecutive CanRangeStrikeAt failures
 
 -- Air display
 local g_airShown = false
@@ -105,7 +95,6 @@ local g_orderOnSelect = false   -- pending order came from a start-of-turn selec
 local g_hadID = nil             -- aircraft whose attack state we are tracking
 local g_hadAttacks = false      -- that aircraft still had attacks left last time we looked
 local g_orderActions = nil      -- cached action IDs, in priority order
-local g_orderActionFails = 0    -- failed attempts to read the action table
 
 -- Cached range geometry (rebuilt only when unit/position/range changes)
 local g_cID, g_cX, g_cY, g_cRange = nil, nil, nil, nil
@@ -119,7 +108,6 @@ local g_sigTX, g_sigTY, g_sigN = {}, {}, 0
 
 -- Post-move tracking (land/sea ranged units)
 local g_moveWait = 0
-local g_moveWaits = 0
 local g_trackID, g_trackX, g_trackY = nil, nil, nil
 local g_trackedSetUp = nil
 
@@ -138,44 +126,17 @@ local function Run(name, fn)
     if not ok then print("RangeDisplay: error in " .. name .. ": " .. tostring(err)) end
 end
 
--- Registers an event handler only if the event exists in this build.
-local function Hook(eventName, name, fn)
-    local ev = Events and Events[eventName]
-    if not ev or not ev.Add then
-        print("RangeDisplay: event not available: " .. eventName)
-        return false
-    end
-    local ok, err = pcall(ev.Add, Safe(name, fn))
-    if not ok then
-        print("RangeDisplay: could not register " .. eventName .. ": " .. tostring(err))
-        return false
-    end
-    return true
-end
-
-local function ClearStyle(style)
-    local f = Events and Events.ClearHexHighlightStyle
-    if f then
-        local ok, err = pcall(f, style)
-        if not ok then print("RangeDisplay: ClearHexHighlightStyle failed: " .. tostring(err)) end
-    end
-end
-
 ------------------------------------------------------------
 -- Helpers
 ------------------------------------------------------------
 local function GetUnitRange(unit)
-    local fn = unit.Range or unit.GetRange
-    if not fn then return 0 end
-    local ok, r = pcall(fn, unit)
-    if not ok or type(r) ~= "number" or r ~= r then return 0 end
-    if r < 0 then return 0 end
-    if r > MAX_RANGE then return MAX_RANGE end
-    return math.floor(r)
+    if unit.Range then return unit:Range() end
+    if unit.GetRange then return unit:GetRange() end
+    return 0
 end
 
 local function IsAirUnit(unit)
-    return unit ~= nil and DomainTypes ~= nil and unit.GetDomainType ~= nil
+    return unit ~= nil and unit.GetDomainType ~= nil
         and unit:GetDomainType() == DomainTypes.DOMAIN_AIR
 end
 
@@ -207,9 +168,7 @@ end
 -- the start-of-turn window) is purely local and never influences what other
 -- machines see; only the resulting HandleAction is sent over the network.
 local function IsLocalOwnedUnit(unit)
-    if unit == nil then return false end
-    local pid = Game.GetActivePlayer()
-    return pid ~= nil and pid >= 0 and unit:GetOwner() == pid
+    return unit ~= nil and unit:GetOwner() == Game.GetActivePlayer()
 end
 
 local function IsMyTurn()
@@ -251,32 +210,18 @@ end
 ------------------------------------------------------------
 -- Target detection
 ------------------------------------------------------------
-
--- Asks the game whether the unit can range-strike the tile.
--- Returns true/false, or nil if the check is unavailable (caller uses the fallback).
--- A single failure no longer disables the check for the rest of the session;
--- only three failures in a row do.
-local function GameCanStrike(unit, px, py)
-    if not unit.CanRangeStrikeAt or g_gameCheckBroken then return nil end
-    local ok, res = pcall(unit.CanRangeStrikeAt, unit, px, py, true, INCLUDE_NONCOMBAT)
-    if ok then
-        g_checkFails = 0
-        return res and true or false
-    end
-    g_checkFails = g_checkFails + 1
-    if g_checkFails >= 3 then
-        g_gameCheckBroken = true
-        print("RangeDisplay: CanRangeStrikeAt keeps failing, using fallback: " .. tostring(res))
-    end
-    return nil
-end
-
 local function TileHasTarget(unit, plot)
     local px, py = plot:GetX(), plot:GetY()
 
     -- Preferred: the game's own check
-    local r = GameCanStrike(unit, px, py)
-    if r ~= nil then return r end
+    if unit.CanRangeStrikeAt and not g_gameCheckBroken then
+        local ok, res = pcall(unit.CanRangeStrikeAt, unit, px, py, true, INCLUDE_NONCOMBAT)
+        if ok then
+            return res and true or false
+        end
+        g_gameCheckBroken = true
+        print("RangeDisplay: CanRangeStrikeAt failed, using fallback: " .. tostring(res))
+    end
 
     -- Fallback: visible enemy unit or enemy city
     if plot.IsVisibleEnemyUnit and plot:IsVisibleEnemyUnit(unit:GetOwner()) then
@@ -291,7 +236,6 @@ end
 -- Land/sea ranged units (small range, early exit on the first target)
 local function HasTargetInRange(unit)
     local x, y, range = unit:GetX(), unit:GetY(), GetUnitRange(unit)
-    if range <= 0 then return false end
     local team = Game.GetActiveTeam()
 
     for dx = -range, range do
@@ -366,9 +310,11 @@ end
 local function ClearAirRange(force)
     if g_airShown or force then
         g_airShown = false
-        ClearStyle(AIR_STYLE)
-        if AIR_TARGET_STYLE ~= AIR_STYLE then
-            ClearStyle(AIR_TARGET_STYLE)
+        if Events.ClearHexHighlightStyle then
+            Events.ClearHexHighlightStyle(AIR_STYLE)
+            if AIR_TARGET_STYLE ~= AIR_STYLE then
+                Events.ClearHexHighlightStyle(AIR_TARGET_STYLE)
+            end
         end
     end
 end
@@ -424,17 +370,16 @@ end
 local function LeaveAirMode()
     if g_weSetAirMode then
         g_weSetAirMode = false
-        if AIR_MODE and SELECT_MODE and UI.GetInterfaceMode() == AIR_MODE then
+        if AIR_MODE and UI.GetInterfaceMode() == AIR_MODE then
             g_leavingAir = true   -- the mode-changed handler must not react to this
-            local ok, err = pcall(UI.SetInterfaceMode, SELECT_MODE)
-            g_leavingAir = false  -- always restored, even if the call failed
-            if not ok then print("RangeDisplay: leaving air mode failed: " .. tostring(err)) end
+            UI.SetInterfaceMode(SELECT_MODE)
+            g_leavingAir = false
         end
     end
 end
 
 local function CanAutoEnterAir(unit)
-    if not AUTO_AIRSTRIKE or not AIR_MODE or not SELECT_MODE then return false end
+    if not AUTO_AIRSTRIKE or not AIR_MODE then return false end
     if not IsLocalOwnedUnit(unit) or not IsMyTurn() then return false end
     if UI.GetInterfaceMode() ~= SELECT_MODE then return false end   -- don't hijack other modes
     if not IsRangedUnit(unit) then return false end
@@ -551,10 +496,9 @@ end
 
 -- Look up the game's action IDs once. Using the game's own action list means
 -- availability checks and the command itself match the unit panel buttons.
--- A failed lookup is not cached forever: it is retried a few times.
 local function GetOrderActions()
     if g_orderActions then return g_orderActions end
-    local result = {}
+    g_orderActions = {}
 
     local idByName = {}
     local ok, err = pcall(function()
@@ -570,22 +514,19 @@ local function GetOrderActions()
         end
     end)
     if not ok then
-        g_orderActionFails = g_orderActionFails + 1
         print("RangeDisplay: could not read GameInfoActions: " .. tostring(err))
-        if g_orderActionFails >= 3 then g_orderActions = result end  -- stop retrying
-        return result
+        return g_orderActions
     end
 
     for _, name in ipairs(AIR_ORDER_PRIORITY) do
         local id = idByName[name]
         if id ~= nil then
-            result[#result + 1] = { id = id, name = name }
+            g_orderActions[#g_orderActions + 1] = { id = id, name = name }
         elseif DEBUG then
             print("RangeDisplay: no game action found for " .. name)
         end
     end
-    g_orderActions = result
-    return result
+    return g_orderActions
 end
 
 local function ClearOrder()
@@ -598,7 +539,6 @@ end
 local function QueueOrderRetry(id)
     if g_orderRetries >= AIR_ORDER_MAX_RETRIES then
         if DEBUG then print("RangeDisplay: gave up waiting to order aircraft") end
-        g_orderOnSelect = false
         return
     end
     g_orderRetries = g_orderRetries + 1
@@ -614,13 +554,17 @@ local function EnemyInRange(unit)
     local x, y, range = unit:GetX(), unit:GetY(), GetUnitRange(unit)
     if range <= 0 then return false end
     local team, owner = Game.GetActiveTeam(), unit:GetOwner()
+    local canStrike = unit.CanRangeStrikeAt and not g_gameCheckBroken
 
     for dx = -range, range do
         for dy = -range, range do
             local plot = Map.PlotXYWithRangeCheck(x, y, dx, dy, range)
             if plot and not (plot:GetX() == x and plot:GetY() == y)
                and MayHaveTarget(plot) and plot:IsVisible(team, false) then
-                if GameCanStrike(unit, plot:GetX(), plot:GetY()) then return true end
+                if canStrike then
+                    local ok, res = pcall(unit.CanRangeStrikeAt, unit, plot:GetX(), plot:GetY(), true, INCLUDE_NONCOMBAT)
+                    if ok and res then return true end
+                end
                 if plot.IsVisibleEnemyUnit and plot:IsVisibleEnemyUnit(owner) then return true end
                 if plot.IsEnemyCity and plot:IsEnemyCity(unit) then return true end
             end
@@ -633,7 +577,7 @@ local function ProcessAirOrder()
     local id = g_orderID
     g_orderID = nil
     if id == nil then return end
-    if not AUTO_AIR_ORDER or not MODES_OK then return end   -- master switch: never issue an order
+    if not AUTO_AIR_ORDER then return end   -- master switch: never issue an order
 
     -- Re-validate everything: this runs a few frames after the trigger.
     if not IsMyTurn() then return end
@@ -721,17 +665,16 @@ end
 local function ClearOwnTile()
     if g_ownTileShown then
         g_ownTileShown = false
-        ClearStyle(STYLE)
+        if Events.ClearHexHighlightStyle then
+            Events.ClearHexHighlightStyle(STYLE)
+        end
     end
 end
 
 local function ShowOwnTile(unit)
     if not HIGHLIGHT_OWN_TILE then return end
-    -- Everything (including ToHexFromGrid) runs inside the pcall.
-    local ok, err = pcall(function()
-        local hex = ToHexFromGrid(Vector2(unit:GetX(), unit:GetY()))
-        Events.SerialEventHexHighlight(hex, true, COLOR, STYLE)
-    end)
+    local hex = ToHexFromGrid(Vector2(unit:GetX(), unit:GetY()))
+    local ok, err = pcall(Events.SerialEventHexHighlight, hex, true, COLOR, STYLE)
     if ok then
         g_ownTileShown = true
     else
@@ -757,16 +700,14 @@ local function LeaveRangeMode()
     ClearOwnTile()
     if g_weSetMode then
         g_weSetMode = false
-        if MODES_OK and UI.GetInterfaceMode() == RANGE_MODE then
-            local ok, err = pcall(UI.SetInterfaceMode, SELECT_MODE)
-            if not ok then print("RangeDisplay: leaving range mode failed: " .. tostring(err)) end
+        if UI.GetInterfaceMode() == RANGE_MODE then
+            UI.SetInterfaceMode(SELECT_MODE)
         end
     end
 end
 
 -- Shared by "just selected" and "just moved". Returns true if range mode was entered.
 local function TryEnterRangeMode(unit)
-    if not MODES_OK then return false end
     if not unit or not IsLocalOwnedUnit(unit) then return false end
     if IsAirUnit(unit) then return false end
     if not IsMyTurn() then return false end
@@ -787,16 +728,11 @@ local function ProcessMoveCheck()
     local unit = UI.GetHeadSelectedUnit()
     if not unit or IsAirUnit(unit) or not IsLocalOwnedUnit(unit) then return end
 
-    -- Still travelling along a multi-turn/multi-tile path? Wait for it to finish
-    -- (bounded, so a unit that reports "moving" forever cannot keep this alive).
+    -- Still travelling along a multi-turn/multi-tile path? Wait for it to finish.
     if unit.IsMoving and unit:IsMoving() then
-        g_moveWaits = g_moveWaits + 1
-        if g_moveWaits <= MOVE_MAX_WAITS then
-            g_moveWait = MOVE_SETTLE_DELAY
-        end
+        g_moveWait = MOVE_SETTLE_DELAY
         return
     end
-    g_moveWaits = 0
 
     -- Don't hijack other modes (build, move-to, ranged mode we already set, etc.)
     if UI.GetInterfaceMode() ~= SELECT_MODE then return end
@@ -818,7 +754,6 @@ end
 -- Debounced: every new position pushes the check back, so it runs once after movement stops.
 local function RequestMoveCheck()
     if HAVE_UPDATE then
-        g_moveWaits = 0
         g_moveWait = MOVE_SETTLE_DELAY
     else
         Run("move check", ProcessMoveCheck)
@@ -826,7 +761,7 @@ local function RequestMoveCheck()
 end
 
 if HAVE_UPDATE then
-    local ok, err = pcall(ContextPtr.SetUpdate, ContextPtr, function()
+    ContextPtr:SetUpdate(function()
         g_frame = g_frame + 1
 
         -- Idle fast path: nothing pending, nothing to do.
@@ -855,10 +790,6 @@ if HAVE_UPDATE then
             if g_orderWait == 0 then Run("air order", ProcessAirOrder) end
         end
     end)
-    if not ok then
-        print("RangeDisplay: SetUpdate failed: " .. tostring(err))
-        HAVE_UPDATE = false   -- fall back to the immediate (non-deferred) code paths
-    end
 end
 
 ------------------------------------------------------------
@@ -879,17 +810,13 @@ local function ResetPending()
     g_madeID, g_madeNum = nil, nil
     g_airID, g_airX, g_airY = nil, nil, nil
     g_moveWait = 0
-    g_moveWaits = 0
     g_trackID, g_trackX, g_trackY = nil, nil, nil
     g_trackedSetUp = nil
 end
 
--- force = true also wipes the highlight styles even if we don't think we drew them
--- (turn end / player change). A plain selection change only clears what we drew,
--- so the game's own highlights that share a style name are left alone.
-local function ResetAll(force)
+local function ResetAll()
     ResetPending()
-    ClearAirRange(force and true or false)
+    ClearAirRange(true)
     LeaveAirMode()
     LeaveRangeMode()
 end
@@ -899,21 +826,19 @@ local function ResetEverything()
     g_hadID, g_hadAttacks = nil, false
     g_turnStartFrame = -100000     -- no start-of-turn window until the next turn starts
     g_turnStartPending = false
-    ResetAll(true)
+    ResetAll()
 end
 
 ------------------------------------------------------------
 -- Events
 ------------------------------------------------------------
-Hook("UnitSelectionChanged", "selection", function(playerID, unitID, i, j, k, isSelected)
-    ResetAll(false)
+Events.UnitSelectionChanged.Add(Safe("selection", function(playerID, unitID, i, j, k, isSelected)
+    ResetAll()
     g_hadID = nil   -- re-evaluate the aircraft's attack state on the next dirty event
     if not isSelected then return end
     if playerID ~= Game.GetActivePlayer() then return end
 
-    local player = Players[playerID]
-    if not player then return end
-    local unit = player:GetUnitByID(unitID)
+    local unit = Players[playerID]:GetUnitByID(unitID)
     if not unit then return end
 
     g_trackID, g_trackX, g_trackY = unit:GetID(), unit:GetX(), unit:GetY()
@@ -937,18 +862,14 @@ Hook("UnitSelectionChanged", "selection", function(playerID, unitID, i, j, k, is
     end
 
     TryEnterRangeMode(unit)
-end)
+end))
 
 -- Keep the aircraft display in sync (rebase, enemy moves into/out of range),
 -- and detect when a selected ranged unit has changed tile. This event fires
 -- often, so everything before the actual work is a few cheap number compares.
-Hook("SerialEventUnitInfoDirty", "unit dirty", function()
+Events.SerialEventUnitInfoDirty.Add(Safe("unit dirty", function()
     local unit = UI.GetHeadSelectedUnit()
-    if unit == nil then
-        -- Nothing selected any more (unit died / was deselected): don't leave a circle behind.
-        if g_airShown then ClearAirRange(false) end
-        return
-    end
+    if unit == nil then return end
 
     if IsAirUnit(unit) then
         if not IsLocalOwnedUnit(unit) then
@@ -997,22 +918,22 @@ Hook("SerialEventUnitInfoDirty", "unit dirty", function()
             end
         end
     end
-end)
+end))
 
 -- Fires when a unit's queued movement changes/finishes; makes the post-move
 -- check snappier. Guarded because not every build exposes this event.
-if ENTER_AFTER_MOVE and Events and Events.UnitMoveQueueChanged then
-    Hook("UnitMoveQueueChanged", "move queue", function(playerID, unitID, hasRemainingMoves)
+if ENTER_AFTER_MOVE and Events.UnitMoveQueueChanged then
+    Events.UnitMoveQueueChanged.Add(Safe("move queue", function(playerID, unitID, hasRemainingMoves)
         if hasRemainingMoves then return end
         if playerID ~= Game.GetActivePlayer() then return end
         local sel = UI.GetHeadSelectedUnit()
         if sel and sel:GetID() == unitID and IsRangedUnit(sel) and not IsAirUnit(sel) then
             RequestMoveCheck()
         end
-    end)
+    end))
 end
 
-Hook("InterfaceModeChanged", "mode changed", function(oldMode, newMode)
+Events.InterfaceModeChanged.Add(Safe("mode changed", function(oldMode, newMode)
     if newMode ~= RANGE_MODE then
         ClearOwnTile()
         g_weSetMode = false
@@ -1035,32 +956,29 @@ Hook("InterfaceModeChanged", "mode changed", function(oldMode, newMode)
             end
         end
     end
-end)
+end))
 
 -- Passive input watcher: only notes WHEN the player right-clicked or pressed Escape
 -- (so a cancelled air strike stays cancelled). It never consumes input.
--- Wrapped so an unexpected argument can never throw into the engine's input path.
 if ContextPtr ~= nil and ContextPtr.SetInputHandler ~= nil and MouseEvents ~= nil then
-    local ok, err = pcall(ContextPtr.SetInputHandler, ContextPtr, function(uiMsg, wParam)
-        local hit = false
-        if uiMsg == MouseEvents.RButtonDown or uiMsg == MouseEvents.RButtonUp then
-            hit = true
-        elseif KeyEvents ~= nil and Keys ~= nil and uiMsg == KeyEvents.KeyDown and wParam == Keys.VK_ESCAPE then
-            hit = true
+    ContextPtr:SetInputHandler(function(uiMsg, wParam)
+        if uiMsg == MouseEvents.RButtonDown or uiMsg == MouseEvents.RButtonUp
+           or (KeyEvents ~= nil and uiMsg == KeyEvents.KeyDown and Keys ~= nil and wParam == Keys.VK_ESCAPE) then
+            g_cancelFrame = g_frame
         end
-        if hit then g_cancelFrame = g_frame end
         return false
     end)
-    if not ok then print("RangeDisplay: SetInputHandler failed: " .. tostring(err)) end
 end
 
 -- Second way to detect that the selected aircraft actually struck (in case the
 -- attack-count getter isn't available). Guarded: not every build exposes it.
-Hook("EndCombatSim", "combat end", function(attackerPlayerID, attackerUnitID)
-    if attackerPlayerID == Game.GetActivePlayer() and g_airID ~= nil and attackerUnitID == g_airID then
-        g_airStruck = true
-    end
-end)
+if Events.EndCombatSim then
+    Events.EndCombatSim.Add(Safe("combat end", function(attackerPlayerID, attackerUnitID)
+        if attackerPlayerID == Game.GetActivePlayer() and g_airID ~= nil and attackerUnitID == g_airID then
+            g_airStruck = true
+        end
+    end))
+end
 
 -- Remember when the local player's turn started, so only the unit the game selects
 -- automatically at that moment can be ordered on selection. Local UI state only.
@@ -1069,11 +987,17 @@ local function MarkTurnStart()
     g_turnStartFrame = g_frame
     g_turnStartPending = true
 end
-Hook("ActivePlayerTurnStart", "turn start", MarkTurnStart)
+if Events.ActivePlayerTurnStart then
+    Events.ActivePlayerTurnStart.Add(Safe("turn start", MarkTurnStart))
+end
 
 -- Don't leave stale modes/highlights/pending orders behind when the turn ends or
 -- the active player changes (hotseat). Guarded because not every build exposes these.
-Hook("ActivePlayerTurnEnd", "turn end", ResetEverything)
-Hook("GameplaySetActivePlayer", "active player", ResetEverything)
+if Events.ActivePlayerTurnEnd then
+    Events.ActivePlayerTurnEnd.Add(Safe("turn end", ResetEverything))
+end
+if Events.GameplaySetActivePlayer then
+    Events.GameplaySetActivePlayer.Add(Safe("active player", ResetEverything))
+end
 
 print("RangeDisplay: file loaded")

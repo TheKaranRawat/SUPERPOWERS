@@ -190325,7 +190325,7 @@
 			<Type>GAMESPEED_MARATHON</Type> 
 			<Description>TXT_KEY_GAMESPEED_MARATHON</Description> 
 			<Help>TXT_KEY_GAMESPEED_MARATHON_HELP</Help> 
-			<DealDuration>30</DealDuration> 
+			<DealDuration>50</DealDuration> 
 			<GrowthPercent>150</GrowthPercent> 
 			<TrainPercent>250</TrainPercent> 
 			<ConstructPercent>300</ConstructPercent> 
@@ -190351,8 +190351,8 @@
 			<VictoryDelayPercent>300</VictoryDelayPercent> 
 			<MinorCivElectionFreqMod>120</MinorCivElectionFreqMod> 
 			<OpinionDurationPercent>50</OpinionDurationPercent> 
-			<SpyRatePercent>125</SpyRatePercent> 
-			<PeaceDealDuration>20</PeaceDealDuration> 
+			<SpyRatePercent>150</SpyRatePercent> 
+			<PeaceDealDuration>30</PeaceDealDuration> 
 			<RelationshipDuration>50</RelationshipDuration> 
 			<LeaguePercent>120</LeaguePercent> 
 			<PortraitIndex>0</PortraitIndex> 
@@ -190364,7 +190364,7 @@
 			<Type>GAMESPEED_EPIC</Type> 
 			<Description>TXT_KEY_GAMESPEED_EPIC</Description> 
 			<Help>TXT_KEY_GAMESPEED_EPIC_HELP</Help> 
-			<DealDuration>30</DealDuration> 
+			<DealDuration>50</DealDuration> 
 			<GrowthPercent>120</GrowthPercent> 
 			<TrainPercent>250</TrainPercent> 
 			<ConstructPercent>300</ConstructPercent> 
@@ -190390,8 +190390,8 @@
 			<VictoryDelayPercent>150</VictoryDelayPercent> 
 			<MinorCivElectionFreqMod>80</MinorCivElectionFreqMod> 
 			<OpinionDurationPercent>50</OpinionDurationPercent> 
-			<SpyRatePercent>100</SpyRatePercent> 
-			<PeaceDealDuration>20</PeaceDealDuration> 
+			<SpyRatePercent>150</SpyRatePercent> 
+			<PeaceDealDuration>30</PeaceDealDuration> 
 			<RelationshipDuration>50</RelationshipDuration> 
 			<LeaguePercent>100</LeaguePercent> 
 			<PortraitIndex>1</PortraitIndex> 
@@ -190403,12 +190403,12 @@
 			<Type>GAMESPEED_STANDARD</Type> 
 			<Description>TXT_KEY_GAMESPEED_STANDARD</Description> 
 			<Help>TXT_KEY_GAMESPEED_STANDARD_HELP</Help> 
-			<DealDuration>30</DealDuration> 
+			<DealDuration>50</DealDuration> 
 			<GrowthPercent>100</GrowthPercent> 
 			<TrainPercent>200</TrainPercent> 
 			<ConstructPercent>300</ConstructPercent> 
 			<CreatePercent>100</CreatePercent> 
-			<ResearchPercent>150</ResearchPercent> 
+			<ResearchPercent>180</ResearchPercent> 
 			<GoldPercent>100</GoldPercent> 
 			<GoldGiftMod>25</GoldGiftMod> 
 			<BuildPercent>100</BuildPercent> 
@@ -190429,10 +190429,10 @@
 			<VictoryDelayPercent>100</VictoryDelayPercent> 
 			<MinorCivElectionFreqMod>80</MinorCivElectionFreqMod> 
 			<OpinionDurationPercent>50</OpinionDurationPercent> 
-			<SpyRatePercent>100</SpyRatePercent> 
-			<PeaceDealDuration>20</PeaceDealDuration> 
+			<SpyRatePercent>150</SpyRatePercent> 
+			<PeaceDealDuration>30</PeaceDealDuration> 
 			<RelationshipDuration>50</RelationshipDuration> 
-			<LeaguePercent>80</LeaguePercent> 
+			<LeaguePercent>100</LeaguePercent> 
 			<PortraitIndex>2</PortraitIndex> 
 			<IconAtlas>GAMESPEED_ATLAS</IconAtlas> 
 			<TradeRouteSpeedMod>250</TradeRouteSpeedMod> 
@@ -190442,12 +190442,12 @@
 			<Type>GAMESPEED_QUICK</Type> 
 			<Description>TXT_KEY_GAMESPEED_QUICK</Description> 
 			<Help>TXT_KEY_GAMESPEED_QUICK_HELP</Help> 
-			<DealDuration>20</DealDuration> 
+			<DealDuration>50</DealDuration> 
 			<GrowthPercent>80</GrowthPercent> 
 			<TrainPercent>150</TrainPercent> 
 			<ConstructPercent>200</ConstructPercent> 
 			<CreatePercent>66</CreatePercent> 
-			<ResearchPercent>90</ResearchPercent> 
+			<ResearchPercent>120</ResearchPercent> 
 			<GoldPercent>80</GoldPercent> 
 			<GoldGiftMod>10</GoldGiftMod> 
 			<BuildPercent>67</BuildPercent> 
@@ -190468,8 +190468,8 @@
 			<VictoryDelayPercent>67</VictoryDelayPercent> 
 			<MinorCivElectionFreqMod>66</MinorCivElectionFreqMod> 
 			<OpinionDurationPercent>50</OpinionDurationPercent> 
-			<SpyRatePercent>66</SpyRatePercent> 
-			<PeaceDealDuration>20</PeaceDealDuration> 
+			<SpyRatePercent>100</SpyRatePercent> 
+			<PeaceDealDuration>30</PeaceDealDuration> 
 			<RelationshipDuration>50</RelationshipDuration> 
 			<LeaguePercent>66</LeaguePercent> 
 			<PortraitIndex>3</PortraitIndex> 
@@ -274433,7 +274433,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_WHALE</ArtDefineTag> 
 			<TechCityTrade>TECH_FISHERY</TechCityTrade> 
-			<Happiness>5</Happiness> 
+			<Happiness>4</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -274473,7 +274473,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_PEARLS</ArtDefineTag> 
 			<TechCityTrade>TECH_FISHERY</TechCityTrade> 
-			<Happiness>5</Happiness> 
+			<Happiness>12</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -274514,7 +274514,7 @@
 			<ArtDefineTag>ART_DEF_RESOURCE_GOLD</ArtDefineTag> 
 			<AltArtDefineTag>ART_DEF_RESOURCE_GOLD</AltArtDefineTag> 
 			<TechCityTrade>TECH_BRONZE_WORKING</TechCityTrade> 
-			<Happiness>5</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -274554,7 +274554,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_SILVER</ArtDefineTag> 
 			<TechCityTrade>TECH_BRONZE_WORKING</TechCityTrade> 
-			<Happiness>5</Happiness> 
+			<Happiness>12</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -274595,7 +274595,7 @@
 			<ArtDefineTag>ART_DEF_RESOURCE_GEMS</ArtDefineTag> 
 			<AltArtDefineTag>ART_DEF_RESOURCE_GEMS</AltArtDefineTag> 
 			<TechCityTrade>TECH_BRONZE_WORKING</TechCityTrade> 
-			<Happiness>4</Happiness> 
+			<Happiness>12</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -274636,7 +274636,7 @@
 			<ArtDefineTag>ART_DEF_RESOURCE_MARBLE</ArtDefineTag> 
 			<AltArtDefineTag>ART_DEF_RESOURCE_MARBLE</AltArtDefineTag> 
 			<TechCityTrade>TECH_BRONZE_WORKING</TechCityTrade> 
-			<Happiness>6</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>15</WonderProductionMod> 
 			<WonderProductionModObsoleteEra>ERA_MEDIEVAL</WonderProductionModObsoleteEra> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
@@ -274677,7 +274677,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_IVORY</ArtDefineTag> 
 			<TechCityTrade>TECH_HUNTING</TechCityTrade> 
-			<Happiness>5</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -274718,7 +274718,7 @@
 			<ArtDefineTag>ART_DEF_RESOURCE_FURS</ArtDefineTag> 
 			<AltArtDefineTag>ART_DEF_RESOURCE_FURS_HILL</AltArtDefineTag> 
 			<TechCityTrade>TECH_HUNTING</TechCityTrade> 
-			<Happiness>5</Happiness> 
+			<Happiness>12</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -274758,7 +274758,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_DYE</ArtDefineTag> 
 			<TechCityTrade>TECH_CALENDAR</TechCityTrade> 
-			<Happiness>5</Happiness> 
+			<Happiness>12</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -274798,7 +274798,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_SPICE</ArtDefineTag> 
 			<TechCityTrade>TECH_CALENDAR</TechCityTrade> 
-			<Happiness>5</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -274838,7 +274838,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_SILK</ArtDefineTag> 
 			<TechCityTrade>TECH_CALENDAR</TechCityTrade> 
-			<Happiness>5</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -274878,7 +274878,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_SUGAR</ArtDefineTag> 
 			<TechCityTrade>TECH_CALENDAR</TechCityTrade> 
-			<Happiness>5</Happiness> 
+			<Happiness>12</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -274918,7 +274918,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_COTTON</ArtDefineTag> 
 			<TechCityTrade>TECH_CALENDAR</TechCityTrade> 
-			<Happiness>5</Happiness> 
+			<Happiness>12</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -274958,7 +274958,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_WINE</ArtDefineTag> 
 			<TechCityTrade>TECH_CALENDAR</TechCityTrade> 
-			<Happiness>5</Happiness> 
+			<Happiness>12</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -274998,7 +274998,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_INCENSE</ArtDefineTag> 
 			<TechCityTrade>TECH_CALENDAR</TechCityTrade> 
-			<Happiness>5</Happiness> 
+			<Happiness>12</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -275038,7 +275038,7 @@
 			<Help>TXT_KEY_RESOURCE_JEWELRY_HELP</Help> 
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_MARBLE</ArtDefineTag> 
-			<Happiness>4</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -275078,7 +275078,7 @@
 			<Help>TXT_KEY_RESOURCE_PORCELAIN_HELP</Help> 
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_MARBLE</ArtDefineTag> 
-			<Happiness>4</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -275118,7 +275118,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_COPPER</ArtDefineTag> 
 			<TechCityTrade>TECH_BRONZE_WORKING</TechCityTrade> 
-			<Happiness>4</Happiness> 
+			<Happiness>12</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -275158,7 +275158,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_SALT</ArtDefineTag> 
 			<TechCityTrade>TECH_BRONZE_WORKING</TechCityTrade> 
-			<Happiness>4</Happiness> 
+			<Happiness>12</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -275198,7 +275198,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_CRAB</ArtDefineTag> 
 			<TechCityTrade>TECH_FISHERY</TechCityTrade> 
-			<Happiness>6</Happiness> 
+			<Happiness>12</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -275238,7 +275238,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_TRUFFLES</ArtDefineTag> 
 			<TechCityTrade>TECH_HUNTING</TechCityTrade> 
-			<Happiness>5</Happiness> 
+			<Happiness>12</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -275278,7 +275278,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_CITRUS</ArtDefineTag> 
 			<TechCityTrade>TECH_CALENDAR</TechCityTrade> 
-			<Happiness>5</Happiness> 
+			<Happiness>12</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -275563,7 +275563,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_COCOA</ArtDefineTag> 
 			<TechCityTrade>TECH_CALENDAR</TechCityTrade> 
-			<Happiness>5</Happiness> 
+			<Happiness>4</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -275807,7 +275807,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_COFFEE</ArtDefineTag> 
 			<TechCityTrade>TECH_CALENDAR</TechCityTrade> 
-			<Happiness>10</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -275847,7 +275847,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_TEA</ArtDefineTag> 
 			<TechCityTrade>TECH_CALENDAR</TechCityTrade> 
-			<Happiness>8</Happiness> 
+			<Happiness>12</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -275887,7 +275887,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_TOBACCO</ArtDefineTag> 
 			<TechCityTrade>TECH_CALENDAR</TechCityTrade> 
-			<Happiness>8</Happiness> 
+			<Happiness>12</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -275927,7 +275927,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_AMBER</ArtDefineTag> 
 			<TechCityTrade>TECH_BRONZE_WORKING</TechCityTrade> 
-			<Happiness>6</Happiness> 
+			<Happiness>12</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -275967,7 +275967,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_JADE</ArtDefineTag> 
 			<TechCityTrade>TECH_BRONZE_WORKING</TechCityTrade> 
-			<Happiness>6</Happiness> 
+			<Happiness>12</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -276007,7 +276007,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_OLIVE</ArtDefineTag> 
 			<TechCityTrade>TECH_CALENDAR</TechCityTrade> 
-			<Happiness>6</Happiness> 
+			<Happiness>12</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -276047,7 +276047,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_PERFUME</ArtDefineTag> 
 			<TechCityTrade>TECH_CALENDAR</TechCityTrade> 
-			<Happiness>10</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -276087,7 +276087,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_CORAL</ArtDefineTag> 
 			<TechCityTrade>TECH_FISHERY</TechCityTrade> 
-			<Happiness>6</Happiness> 
+			<Happiness>12</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -276127,7 +276127,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_LAPIS</ArtDefineTag> 
 			<TechCityTrade>TECH_BRONZE_WORKING</TechCityTrade> 
-			<Happiness>6</Happiness> 
+			<Happiness>12</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -276167,7 +276167,7 @@
 			<Help>TXT_KEY_RESOURCE_GLASS_HELP</Help> 
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_MARBLE</ArtDefineTag> 
-			<Happiness>8</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -312019,7 +312019,7 @@
 			<InterceptChanceChange>0</InterceptChanceChange> 
 			<NumInterceptionChange>0</NumInterceptionChange> 
 			<EvasionChange>0</EvasionChange> 
-			<CargoChange>4</CargoChange> 
+			<CargoChange>3</CargoChange> 
 			<EnemyHealChange>0</EnemyHealChange> 
 			<NeutralHealChange>0</NeutralHealChange> 
 			<FriendlyHealChange>0</FriendlyHealChange> 
@@ -312167,7 +312167,7 @@
 			<InterceptChanceChange>0</InterceptChanceChange> 
 			<NumInterceptionChange>0</NumInterceptionChange> 
 			<EvasionChange>0</EvasionChange> 
-			<CargoChange>6</CargoChange> 
+			<CargoChange>4</CargoChange> 
 			<EnemyHealChange>0</EnemyHealChange> 
 			<NeutralHealChange>0</NeutralHealChange> 
 			<FriendlyHealChange>0</FriendlyHealChange> 
@@ -312315,7 +312315,7 @@
 			<InterceptChanceChange>0</InterceptChanceChange> 
 			<NumInterceptionChange>0</NumInterceptionChange> 
 			<EvasionChange>0</EvasionChange> 
-			<CargoChange>9</CargoChange> 
+			<CargoChange>2</CargoChange> 
 			<EnemyHealChange>0</EnemyHealChange> 
 			<NeutralHealChange>0</NeutralHealChange> 
 			<FriendlyHealChange>0</FriendlyHealChange> 
@@ -312463,7 +312463,7 @@
 			<InterceptChanceChange>0</InterceptChanceChange> 
 			<NumInterceptionChange>0</NumInterceptionChange> 
 			<EvasionChange>0</EvasionChange> 
-			<CargoChange>2</CargoChange> 
+			<CargoChange>1</CargoChange> 
 			<EnemyHealChange>0</EnemyHealChange> 
 			<NeutralHealChange>0</NeutralHealChange> 
 			<FriendlyHealChange>0</FriendlyHealChange> 
@@ -391552,7 +391552,7 @@
 			<SpecialCargo>SPECIALUNIT_FIGHTER</SpecialCargo> 
 			<DomainCargo>DOMAIN_AIR</DomainCargo> 
 			<Conscription>0</Conscription> 
-			<ExtraMaintenanceCost>1000</ExtraMaintenanceCost> 
+			<ExtraMaintenanceCost>2000</ExtraMaintenanceCost> 
 			<NoMaintenance>false</NoMaintenance> 
 			<Unhappiness>0</Unhappiness> 
 			<UnitArtInfo>ART_DEF_UNIT_AMERICAN_NIMITZ</UnitArtInfo> 

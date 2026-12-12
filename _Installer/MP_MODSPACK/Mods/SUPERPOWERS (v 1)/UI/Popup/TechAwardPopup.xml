@@ -3,7 +3,8 @@
 
   <!--=======================================================================================================================-->
   <!--   Finished Researching a Tech...compact notification  -->
-  <!--   Panel size, icon overlaps, resting position, animation and auto-close are controlled from TechAwardPopup.lua        -->
+  <!--   Panel size, icon overlaps, icon spacing, resting position, animation and auto-close are controlled from          -->
+  <!--   TechAwardPopup.lua                                                                                                 -->
   <!--=======================================================================================================================-->
 
   <!-- Invisible full-screen layer so right click / side button are received from anywhere (no visible dimming).
@@ -13,7 +14,7 @@
   <Grid Size="300,100" Anchor="C,B" Offset="0,100" Padding="0,0" Style="Grid9Frame" ConsumeMouse="0" ID="OuterGrid" >
 
     <!-- Dark, slightly translucent background (last number = opacity, 0-255). Sized in Lua to sit just inside the frame. -->
-    <Box Anchor="C,C" Offset="0,0" Size="296,96" Color="0,0,0,200" ID="PanelBG" />
+    <Box Anchor="C,C" Offset="0,0" Size="296,96" Color="0,0,0,225" ID="PanelBG" />
 
     <!-- Invisible click area covering the panel (resized to the panel in Lua). Click anywhere on it to dismiss. -->
     <Button Anchor="L,T" Offset="0,0" Size="300,100" ID="ContinueButton" />
@@ -23,10 +24,18 @@
 
     <!--=======================================================================================================================-->
 
+    <!-- Big tech icon with its background frame behind it. The frame sits above the panel and overlaps its top edge.
+         Frame size/position and the icon size/offset inside the frame are set in Lua
+         (kTechFrameW, kTechFrameH, kFrameBelowTitle, kTechIconSize, kTechIconOffsetY).
+         Declared before the text so the title draws on top of the frame. -->
+    <Image Anchor="C,T" Offset="0,-150" Size="300,200" Texture="Assets/UI/Art/Controls/TechPopupTop300.dds" ID="TechFrame" >
+      <Image Anchor="C,C" Offset="0,14" Size="256,256" Texture="TechnologyAtlas1024.dds" ID="TechIcon" />
+    </Image>
+
     <!-- Title + quote only. Its top offset is set in Lua (kPanelPadTop). -->
     <Stack Anchor="C,T" Offset="0,4" Size="0,0" StackGrowth="Bottom" Padding="0" ID="TextStack" >
 
-      <Label Anchor="C,C" Offset="0,0" Font="TwCenMT24" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="Technology Name" ID="TechName" />
+      <Label Anchor="C,C" Offset="0,0" Font="InstrumentSerif24" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="Technology Name" ID="TechName" />
       <Box Anchor="C,C" Offset="0,0" Size="260,4" Color="White.0" />
 
       <Label Anchor="C,C" Offset="0,0" WrapWidth="260" Font="TwCenMT14" LeadingOffset="-2" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="." ID="TechQuote" />
@@ -36,16 +45,15 @@
 
     </Stack>
 
-    <!-- Big tech icon: sits above the panel and overlaps its top edge (position set in Lua: kIconOverlapPct) -->
-    <Image Anchor="C,T" Offset="0,-215" Size="256,256" Texture="TechnologyAtlas1024.dds" ID="TechIcon" />
-
-    <!-- Unlocked item icons: hang below the panel and overlap its bottom edge (position set in Lua: kBonusOverlap) -->
-    <Stack Anchor="C,B" Offset="0,-48" Size="0,0" StackGrowth="Right" Padding="0" ID="BonusStack" >
-      <Button NoStateChange="1" Anchor="C,C" Size="45,45" Texture="TechnologyAtlas512.dds" ID="B1" Hidden="0"/>
-      <Button NoStateChange="1" Anchor="C,C" Size="45,45" Texture="TechnologyAtlas512.dds" ID="B2" Hidden="0"/>
-      <Button NoStateChange="1" Anchor="C,C" Size="45,45" Texture="TechnologyAtlas512.dds" ID="B3" Hidden="0"/>
-      <Button NoStateChange="1" Anchor="C,C" Size="45,45" Texture="TechnologyAtlas512.dds" ID="B4" Hidden="0"/>
-    </Stack>
+    <!-- Unlocked item icons: hang below the panel and overlap its bottom edge.
+         Laid out manually in Lua (not a Stack) so the spacing can be configured, including negative spacing.
+         Overlap and spacing are set in Lua: kBonusOverlapPct, kBonusSpacing. -->
+    <Container Anchor="C,B" Offset="0,-22" Size="180,45" ID="BonusRow" >
+      <Button NoStateChange="1" Anchor="L,C" Offset="0,0"   Size="45,45" Texture="TechnologyAtlas512.dds" ID="B1" Hidden="0"/>
+      <Button NoStateChange="1" Anchor="L,C" Offset="45,0"  Size="45,45" Texture="TechnologyAtlas512.dds" ID="B2" Hidden="0"/>
+      <Button NoStateChange="1" Anchor="L,C" Offset="90,0"  Size="45,45" Texture="TechnologyAtlas512.dds" ID="B3" Hidden="0"/>
+      <Button NoStateChange="1" Anchor="L,C" Offset="135,0" Size="45,45" Texture="TechnologyAtlas512.dds" ID="B4" Hidden="0"/>
+    </Container>
 
   </Grid>
 </Context>

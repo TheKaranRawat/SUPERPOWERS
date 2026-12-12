@@ -31,7 +31,7 @@
 				<Image Anchor="L,C" AnchorSide="O,I" Color="PlayerColor2,180" Size="32,32" Texture="Assets/UI/Art/Icons/CityBannerLeftBackground.dds" ID="CityBannerRightBackground" ToolTip="">
 					<Image Anchor="C,C" Size="32,32" Texture="Assets/UI/Art/Icons/CityBannerLeftBackgroundHL.dds" Hidden="0"/>
 					<!-- CityPopulation  -->
-					<Label Anchor="C,C" Offset="0,-1" Font="TwCenMT20" Color0="255,255,200,255" Color1="Black,255" FontStyle="Stroke" ID="CityPopulation" Hidden="0" ForceNonIME="1"/>
+					<Label Anchor="C,C" Offset="0,0" Font="InstrumentItalic20" Color0="White,235" Color1="Black,185" FontStyle="Stroke" ID="CityPopulation" Hidden="0" ForceNonIME="1"/>
 				</Image>
 			</Image>
 			<!-- CityBannerBackgroundHL -->
@@ -58,7 +58,7 @@
 			<Box Color="0,0,0,0" Size="160,40" Anchor="C,C">
 				<!-- CityName -->
 				<Stack ID="NameStack" Anchor="C,C" Offset="0,0" StackGrowth="Right" Padding="2">
-					<Label Anchor="L,C" Offset="0,-1" Font="TwCenMT18" FontStyle="Shadow" ID="CityName" Hidden="0"/>
+					<Label Anchor="L,C" Offset="0,-1" Font="Worldstar20" FontStyle="Shadow" ID="CityName" Hidden="0"/>
 					<Container Size="32,32" Hidden="0" ID="ReligiousIconContainer">
 						<Image Anchor="L,C" ID="ReligiousIconShadow" Offset="1,1" Color="0,0,0,255" Size="32,32" Texture="assets\DLC\Expansion\UI\Art\Icons\ReligiousSymbolsWhite32_Expansion.dds"/>
 						<Image Anchor="L,C" ID="ReligiousIcon" Offset="0,0" Color="255,255,255,255" Size="32,32" Texture="assets\DLC\Expansion\UI\Art\Icons\ReligiousSymbolsWhite32_Expansion.dds"/>
@@ -82,7 +82,7 @@
 				<Image Anchor="C,C" Offset="0,0" Size="128,48" Texture="Assets/UI/Art/Icons/CityBannerStrengthFrame.dds" Hidden="0" ID="CityBannerStrengthFrame" ConsumeMouse="0"/>
 				<Box Anchor="C,C" Offset="0,6" Size="64,24" Color="0,0,0,0" Hidden="0" ConsumeMouse="0" ToolTip="TXT_KEY_CITYVIEW_CITY_COMB_STRENGTH_TT"/>
 				<!--  CityStrength -->
-				<Label Anchor="C,C" Offset="6,4" Font="TwCenMT16" ColorSet="Beige_Black_Alpha" FontStyle="Stroke" ForceNonIME="1" ID="CityStrength" Hidden="0"/>
+				<Label Anchor="C,C" Offset="4,5" Font="InstrumentItalic16"  ForceNonIME="1" ID="CityStrength" Hidden="0"/>
 				<!--  CityRangeStrikeButton -->
 				<Button Anchor="C,C" Offset="0,64" Size="64,64" Texture="Assets/UI/Art/Icons/CityBombard.dds" ID="CityRangeStrikeButton" Hidden="0" ToolTip="TXT_KEY_CITY_MAKE_RANGED_ATTACK">
 					<AlphaAnim Anchor="C,C" Size="64,64" Texture="Assets/UI/Art/Icons/CityBannerStrengthAlpha.dds" Pause="0" Cycle="Bounce" Speed="2" AlphaStart="1" AlphaEnd="0"/>
@@ -147,7 +147,7 @@
 					<Image Anchor="C,C" Size="32,32" Texture="Assets/UI/Art/Icons/CityBannerLeftBackgroundHL.dds"/>
 					<Image Anchor="C,C" Size="32,32" Texture="Assets/UI/Art/Icons/CityBannerFrameLeft.dds"/>
 					<!-- OtherCityBanner CityPopulation -->
-					<Label Anchor="C,C" Offset="0,-2" Font="TwCenMT20" Color0="255,255,200,255" Color1="0,0,0,200" FontStyle="Stroke" ID="CityPopulation" ForceNonIME="1" Hidden="0"/>
+					<Label Anchor="C,C" Offset="6,1" Font="InstrumentItalic20" Color0="White,235" Color1="Black,185" FontStyle="Stroke" ID="CityPopulation" ForceNonIME="1" Hidden="0"/>
 				</Image>
 				<Image Anchor="R,C" AnchorSide="O,I" Size="32,32" Color="Black.180" Texture="Assets/UI/Art/Icons/CityBannerRightBackground.dds" ID="RightBackground">
 					<Image Anchor="C,C" Size="32,32" Texture="Assets/UI/Art/Icons/CityBannerRightBackgroundHL.dds"/>
@@ -169,7 +169,7 @@
 				</Image>
 				<Stack ID="NameStack" Anchor="C,C" Offset="0,1" StackGrowth="Right" Padding="2">
           <Image Anchor="L,C" Offset="0,0" Size="32,32" Texture="Assets/UI/Art/Icons/CivSymbolAtlas32.dds" Color="201,248,255,255" ID="MinorIndicator"/>
-          <Label Anchor="L,C" Offset="0,-1" Font="TwCenMT18" FontStyle="Shadow" ID="CityName" Hidden="0"/>
+          <Label Anchor="L,C" Offset="0,-1" Font="Worldstar20" FontStyle="Shadow" ID="CityName" Hidden="0"/>
           <!-- Ally of this city-state (only shown for allied city-states) -->
           <Container Anchor="L,C" Size="32,32" Hidden="1" ID="AllyIconContainer">
             <Image Anchor="L,C" ID="AllyIconBG" Offset="0,0" Color="255,255,255,255" Size="32,32" Texture="Assets/UI/Art/Notification/CityStateMeterBlack32.dds"/>
@@ -189,10 +189,10 @@
 				<!-- CityBannerStrengthFrame  -->
 				<Image Anchor="C,C" Offset="0,-29" Size="128,48" Texture="Assets/UI/Art/Icons/CityBannerStrengthFrameOther.dds" Hidden="0"/>
 				<!--  CityStrength -->
-				<Label Anchor="C,C" Offset="6,-24" Font="TwCenMT16" Color0="255,255,200,255" Color1="0,0,0,200" ForceNonIME="1" FontStyle="Stroke" ID="CityStrength" Hidden="0"/>
+				<Label Anchor="C,C" Offset="2,-23" Font="InstrumentItalic16" Color0="255,255,200,255" Color1="0,0,0,200" ForceNonIME="1" ID="CityStrength" Hidden="0"/>
 				<!-- STUFF NOT USED -->
 				<Label Anchor="C,C" Offset="0,5" Font="TwCenMT14" FontStyle="Base" ID="CityProductionName" Hidden="1"/>
-				<Label Anchor="C,C" Offset="0,-22" Color0="219,110,38,255" Color1="0,0,0,200" Font="TwCenMT14" FontStyle="Stroke" ID="BuildGrowth" Hidden="1"/>
+				<Label Anchor="C,C" Offset="0,-23" Color0="219,110,38,255" Color1="0,0,0,200" Font="TwCenMT14" FontStyle="Stroke" ID="BuildGrowth" Hidden="1"/>
 			</Button>
 			<!-- List of Icons -->
 			<Stack ID="IconsStack" Anchor="C,C" Offset="0,30" StackGrowth="Right" Padding="3">

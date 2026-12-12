@@ -25,13 +25,9 @@
 --
 -- Caveat: metatables and environments aren't saved; this might or might not
 --         be what you want.
---
--- Local changes: numbers are written with full precision (and inf/nan are
--- emitted as valid expressions); unpack falls back to table.unpack.
 --------------------------------------------------------------------------------
 
 local no_identity = { number=1, boolean=1, string=1, ['nil']=1 }
-local unpack = unpack or table.unpack
 
 function serialize (x)
    
@@ -138,12 +134,7 @@ function serialize (x)
    function dump_val(x)
       local  t = type(x)
       if     x==nil        then return 'nil'
-      elseif t=="number"   then
-         -- tostring() loses precision and emits invalid source for inf/nan
-         if x ~= x then return "(0/0)"
-         elseif x == math.huge then return "(1/0)"
-         elseif x == -math.huge then return "(-1/0)"
-         else return string.format("%.17g", x) end
+      elseif t=="number"   then return tostring(x)
       elseif t=="string"   then return string.format("%q", x)
       elseif t=="boolean"  then return x and "true" or "false"
       elseif t=="function" then

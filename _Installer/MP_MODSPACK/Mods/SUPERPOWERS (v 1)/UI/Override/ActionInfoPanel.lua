@@ -1047,73 +1047,6 @@ function( Id )
 end)
 
 --==========================================================
--- Additional Notifications 
--- !!! GameEvents is bugged and must go through pcall !!!
---==========================================================
-local function onSetPopulation( x, y, oldPopulation, newPopulation )
---print( "GameEvents.SetPopulation", x, y, oldPopulation, newPopulation )
-	if newPopulation > 5			-- game engine already does up to 5 pop
-		and newPopulation > oldPopulation	-- growth only
-		and g_activePlayer
-	then
-		local plot = GetPlot( x, y )
-		local city = plot and plot:GetPlotCity()
-		local playerID = city and city:GetOwner()
-		--print("Player#", playerID, "City:", city and city:GetName(), x, y, plot)
-		if playerID
-			and playerID == g_activePlayerID	-- active player only
-			and not city:IsPuppet()			-- who cares ? nothing to be done
-			and not city:IsResistance()		-- who cares ? nothing to be done
-			and Game.GetGameTurn() > city:GetGameTurnAcquired() -- inhibit upon city creation & capture
-		then
-			g_activePlayer:AddNotification( NotificationTypes.NOTIFICATION_CITY_GROWTH,
-				L("TXT_KEY_NOTIFICATION_CITY_GROWTH", city:GetName(), newPopulation ),
-				L("TXT_KEY_NOTIFICATION_SUMMARY_CITY_GROWTH", city:GetName() ),
-				x, y, plot:GetPlotIndex() )	--iGameDataIndex, int iExtraGameData
-			--print( "Notification sent:", NotificationTypes.NOTIFICATION_CITY_GROWTH, sTip, sTitle, x, y )
-		end
-	end
-end
-local function OnSetPopulation( x, y, oldPopulation, newPopulation )
-	return pcall( onSetPopulation, x, y, oldPopulation, newPopulation )
-end
-
-
---[[
-local function onCityBoughtPlot( playerID, cityID, x, y, isWithGold, isWithFaithOrCulture )
---print( "GameEvents.CityBoughtPlot", playerID, cityID, x, y, isWithGold, isWithFaithOrCulture )
-	if isWithFaithOrCulture and playerID == g_activePlayerID and g_activePlayer then
---print( "Border growth at coordinates: ", x, y, "playerID:", playerID, "isWithGold", isWithGold, "isWithFaithOrCulture", isWithFaithOrCulture )
-		local plot = GetPlot( x, y )
-		local city = g_activePlayer:GetCityByID( cityID )
---print( "CityTileNotification:", city and city:GetName(), x, y, plot, city and city:GetCityPlotIndex(plot) )
-
-		if plot and city and ( ( plot:GetWorkingCity() and not city:IsPuppet() ) or Game.GetResourceUsageType( plot:GetResourceType( g_activeTeamID ) ) > 0 )
-		-- valid plot, either worked by city which is not a puppet, or has some kind of resource we can use
-		then
-			g_activePlayer:AddNotification( NotificationTypes.NOTIFICATION_CITY_TILE,
-				L( "TXT_KEY_NOTIFICATION_CITY_CULTURE_ACQUIRED_NEW_PLOT", city:GetName() ),
-				L( "TXT_KEY_NOTIFICATION_SUMMARY_CITY_CULTURE_ACQUIRED_NEW_PLOT", city:GetName() ),
-				x, y, plot:GetPlotIndex() )	--iGameDataIndex, int iExtraGameData
-			--print( "CityTileNotification sent:", NotificationTypes.NOTIFICATION_CITY_TILE, city:GetName(), x, y )
-		end
-	end
-end
-local function OnCityBoughtPlot( playerID, cityID, x, y, isWithGold, isWithFaithOrCulture )
-	return pcall( onCityBoughtPlot, playerID, cityID, x, y, isWithGold, isWithFaithOrCulture )
-end
-]]--
-
-
-local function HookupNewNotifications()
---print("HookupNewNotifications")
-	GameEvents.SetPopulation.Add( OnSetPopulation )
-	--[[
-	GameEvents.CityBoughtPlot.Add( OnCityBoughtPlot )
-	]]--
-end
-
---==========================================================
 -- Utility Functions
 --==========================================================
 
@@ -1551,7 +1484,6 @@ local function OnSetActivePlayer( ... )	--activePlayerID, prevActivePlayerID )
 		RemoveNotificationID( Id )
 	end
 	UI.RebroadcastNotifications()
-	HookupNewNotifications()
 
 	-- update the civ list
 	return UpdateCivList()
@@ -1754,14 +1686,8 @@ Events.AIProcessingStartedForPlayer.Add( function( playerID )
 	return HighlightAndUpdateCivList( playerID, true )
 end)
 Events.AIProcessingEndedForPlayer.Add( function( playerID )
---print("AIProcessingEndedForPlayer", playerID )
-	if playerID == 63 then
-		HookupNewNotifications()
-	elseif playerID == g_activePlayerID then
---print("RemoveNewNotifications")
-		g_alertMessages = {g_alertMessages[1]} 
-		GameEvents.SetPopulation.RemoveAll()
-		GameEvents.CityBoughtPlot.RemoveAll()
+	if playerID == g_activePlayerID then
+		g_alertMessages = {g_alertMessages[1]}
 	end
 	return HighlightAndUpdateCivList( playerID, false )
 end)

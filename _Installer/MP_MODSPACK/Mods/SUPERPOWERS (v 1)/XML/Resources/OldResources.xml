@@ -610,91 +610,91 @@
 	<!-- ************************Resource Happiness Change********************************************-->
 
 	<Resources>
+		
 		<Update>
-			<Set Happiness="5"/>
-			<Where Type="RESOURCE_WHALE"/>
-		</Update>
-		<Update>
-			<Set Happiness="5"/>
-			<Where Type="RESOURCE_PEARLS"/>
-		</Update>
-		<Update>
-			<Set Happiness="5"/>
-			<Where Type="RESOURCE_GOLD"/>
-		</Update>
-		<Update>
-			<Set Happiness="5"/>
-			<Where Type="RESOURCE_SILVER"/>
-		</Update>
-		<Update>
-			<Set Happiness="5"/>
-			<Where Type="RESOURCE_TRUFFLES"/>
-		</Update>
-		<Update>
-			<Set Happiness="5"/>
-			<Where Type="RESOURCE_FUR"/>
-		</Update>
-		<Update>
-			<Set Happiness="4"/>
-			<Where Type="RESOURCE_GEMS"/>
-		</Update>
-		<Update>
-			<Set Happiness="5"/>
-			<Where Type="RESOURCE_IVORY"/>
-		</Update>
-		<Update>
-			<Set Happiness="5"/>
-			<Where Type="RESOURCE_DYE"/>
-		</Update>
-		<Update>
-			<Set Happiness="5"/>
-			<Where Type="RESOURCE_SPICES"/>
-		</Update>
-		<Update>
-			<Set Happiness="5"/>
-			<Where Type="RESOURCE_SILK"/>
-		</Update>
-		<Update>
-			<Set Happiness="6"/>
-			<Where Type="RESOURCE_CRAB"/>
-		</Update>
-		<Update>
-			<Set Happiness="4"/>
-			<Where Type="RESOURCE_COPPER"/>
-		</Update>
-		<Update>
-			<Set Happiness="6"/>
-			<Where Type="RESOURCE_MARBLE"/>
-		</Update>
-		<Update>
-			<Set Happiness="5"/>
-			<Where Type="RESOURCE_SUGAR"/>
-		</Update>
-		<Update>
-			<Set Happiness="5"/>
-			<Where Type="RESOURCE_COTTON"/>
-		</Update>
-		<Update>
-			<Set Happiness="5"/>
-			<Where Type="RESOURCE_WINE"/>
-		</Update>
-		<Update>
-			<Set Happiness="5"/>
-			<Where Type="RESOURCE_INCENSE"/>
-		</Update>
-		<Update>
-			<Set Happiness="4"/>
-			<Where Type="RESOURCE_SALT"/>
-		</Update>
-		<Update>
-			<Set Happiness="5"/>
 			<Where Type="RESOURCE_CITRUS"/>
+			<Set Happiness="12"/>
 		</Update>
 		<Update>
-			<Set Happiness="5"/>
-			<Where Type="RESOURCE_COCOA"/>
+			<Where Type="RESOURCE_TRUFFLES"/>
+			<Set Happiness="12"/>
 		</Update>
-
+		<Update>
+			<Where Type="RESOURCE_CRAB"/>
+			<Set Happiness="12"/>
+		</Update>
+		<Update>
+			<Where Type="RESOURCE_SALT"/>
+			<Set Happiness="12"/>
+		</Update>
+		<Update>
+			<Where Type="RESOURCE_COPPER"/>
+			<Set Happiness="12"/>
+		</Update>
+		<Update>
+			<Where Type="RESOURCE_PORCELAIN"/>
+			<Set Happiness="16"/>
+		</Update>
+		<Update>
+			<Where Type="RESOURCE_JEWELRY"/>
+			<Set Happiness="16"/>
+		</Update>
+		<Update>
+			<Where Type="RESOURCE_INCENSE"/>
+			<Set Happiness="12"/>
+		</Update>
+		<Update>
+			<Where Type="RESOURCE_WINE"/>
+			<Set Happiness="12"/>
+		</Update>
+		<Update>
+			<Where Type="RESOURCE_COTTON"/>
+			<Set Happiness="12"/>
+		</Update>
+		<Update>
+			<Where Type="RESOURCE_SUGAR"/>
+			<Set Happiness="12"/>
+		</Update>
+		<Update>
+			<Where Type="RESOURCE_SILK"/>
+			<Set Happiness="16"/>
+		</Update>
+		<Update>
+			<Where Type="RESOURCE_SPICES"/>
+			<Set Happiness="16"/>
+		</Update>
+		<Update>
+			<Where Type="RESOURCE_DYE"/>
+			<Set Happiness="12"/>
+		</Update>
+		<Update>
+			<Where Type="RESOURCE_FUR"/>
+			<Set Happiness="12"/>
+		</Update>
+		<Update>
+			<Where Type="RESOURCE_IVORY"/>
+			<Set Happiness="16"/>
+		</Update>
+		<Update>
+			<Where Type="RESOURCE_MARBLE"/>
+			<Set Happiness="16"/>
+		</Update>
+		<Update>
+			<Where Type="RESOURCE_GEMS"/>
+			<Set Happiness="12"/>
+		</Update>
+		<Update>
+			<Where Type="RESOURCE_SILVER"/>
+			<Set Happiness="12"/>
+		</Update>
+		<Update>
+			<Where Type="RESOURCE_GOLD"/>
+			<Set Happiness="16"/>
+		</Update>
+		<Update>
+			<Where Type="RESOURCE_PEARLS"/>
+			<Set Happiness="12"/>
+		</Update>
 
 
 		<!-- ************************Resource Tech Change********************************************-->

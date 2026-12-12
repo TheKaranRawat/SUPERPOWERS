@@ -5,29 +5,47 @@ include( "InstanceManager" );
 include( "TechButtonInclude" );
 
 local maxSmallButtons = 4;     -- number of unlocked-item icons shown
-local kTechIconSize   = 256;   -- atlas art size requested for the tech icon (256 is the largest the game has)
-local kTechIconDisplay = 256;   -- size the tech icon is shown at on screen (must match TechIcon Size in the XML; the art is natively 256)
 local kBonusIconSize  = 45;    -- atlas size used for the unlocked-item icons (must match B1..B4 Size in the XML; 45 / 64 / 128 are available)
+
+-------------------------------------------------
+-- Big tech icon + its background frame
+-------------------------------------------------
+-- Civ 5 does not scale icon art, so the icon is shown at the atlas size it is requested at.
+-- Use a size the tech atlas has (e.g. 45 / 64 / 80 / 128 / 214 / 256) and make sure it fits inside the frame.
+local kTechIconSize    = 256;   -- size of the tech icon (atlas size = on-screen size)
+local kTechIconOffsetY = -22;   -- moves the icon relative to the centre of the frame (negative = up, positive = down).
+                                -- -45 keeps the round art clear of the title; lower it further (e.g. -60) to raise the icon more.
+local kTechFrameW      = 300;   -- size of the TechPopupTop300.dds frame behind the icon
+local kTechFrameH      = 200;
+local kFrameBelowTitle = 38;    -- how far the bottom of the frame extends below the top of the title.
+                                -- Increase to lower the frame (towards the title), decrease to raise it.
+                                -- The frame keeps this position relative to the title however small the panel is.
+
+-------------------------------------------------
+-- Unlock icons (bottom row)
+-------------------------------------------------
+local kBonusOverlapPct = 0.6;   -- fraction of each unlock icon that sits inside the panel (0.5 = half in, half hanging below)
+local kBonusSpacing    = -12;    -- pixels between neighbouring unlock icons. 0 = touching, negative = overlapping, positive = gaps
 
 -------------------------------------------------
 -- Position + animation settings
 -- (seconds / pixels). Set a duration to 0 to
 -- disable that animation entirely.
 -------------------------------------------------
--- Resting position: how many pixels the notification sits above the bottom edge of the screen
-local kBottomMargin     = 100;   -- (the unlock icons hang below the panel by kBonusIconSize - kBonusOverlap, so keep this above that)
+-- Resting position: how many pixels the panel's bottom edge sits above the bottom edge of the screen
+local kBottomMargin     = 100;   -- (the unlock icons hang below the panel by about kBonusIconSize * (1 - kBonusOverlapPct), so keep this above that)
 
 -- Panel layout
 local kPanelPadX        = 20;    -- horizontal padding around the title/quote
 local kPanelPadTop      = 4;     -- space between the top of the panel and the title (the text box has a little built-in space too)
-local kPanelPadBottom   = -2;    -- space between the quote and the bottom of the panel (can be negative; the text box has built-in space)
-local kPanelMinWidth    = 300;   -- minimum panel width
-local kIconBelowTitle    = 37;    -- how far the bottom of the big icon image extends below the top of the title.
-                                 -- Increase to lower the icon (towards the title), decrease to raise it.
-                                 -- The icon keeps this position relative to the title however small the panel is.
-local kBonusOverlap     = 16;    -- how many pixels the unlock icons overlap the bottom of the panel
-local kPanelExtraTop    = 8;     -- extra panel height added at the top (the title, big icon and unlock icons do NOT move)
-local kPanelExtraBottom = 8;     -- extra panel height added at the bottom (the title, big icon and unlock icons do NOT move)
+local kPanelPadBottom   = 2;     -- space between the bottom of the quote and the top of the unlock icons
+                                 -- (if a tech unlocks nothing, the space between the quote and the bottom of the panel)
+local kPanelWidth       = 286;   -- fixed panel width, so it lines up with the header frame (TechPopupTop300.dds).
+                                 -- Lower it to pull the panel in from both sides, raise it to widen it.
+                                 -- The quote wraps to fit (panel width minus 2 * kPanelPadX).
+                                 -- Set to 0 to size the panel to the text instead (never narrower than kPanelMinWidth).
+local kPanelMinWidth    = 300;   -- minimum panel width (only used when kPanelWidth = 0)
+local kPanelExtraTop    = 8;     -- extra panel height added at the top (the title and frame move down with it)
 
 -- Full-screen invisible layer behind the popup (like the original popup's background block).
 -- true  = right click / mouse side button / Esc / Enter close the popup from anywhere, but clicks don't reach the game while it is shown
@@ -69,7 +87,7 @@ local m_PopupInfo = nil;
 -------------------------------------------------------------------------------
 -- Animation state
 -------------------------------------------------------------------------------
-local baseX, baseY = 0, kBottomMargin - kPanelExtraBottom;  -- resting offset (anchored bottom-center; for a bottom anchor, POSITIVE Y = up)
+local baseX, baseY = 0, kBottomMargin;  -- resting offset (anchored bottom-center; for a bottom anchor, POSITIVE Y = up)
 local animProgress = 1;     -- 0 = hidden, 1 = fully shown
 local animDir      = 0;     -- 1 = opening, -1 = closing, 0 = idle
 local isClosing    = false;
@@ -213,6 +231,36 @@ local function StartCloseAnim()
 end
 
 -------------------------------------------------------------------------------
+-- Lays out the visible unlock icons in a row using kBonusSpacing.
+-- Returns how many icons are shown.
+-------------------------------------------------------------------------------
+local function LayoutBonusRow()
+	local visible = {};
+	for i = 1, maxSmallButtons do
+		local button = Controls["B" .. i];
+		if button and not button:IsHidden() then
+			table.insert( visible, button );
+		end
+	end
+
+	local count = #visible;
+	local step = kBonusIconSize + kBonusSpacing;
+	for i, button in ipairs( visible ) do
+		button:SetSizeVal( kBonusIconSize, kBonusIconSize );
+		button:SetOffsetVal( (i - 1) * step, 0 );
+	end
+
+	local rowW = 1;
+	if count > 0 then
+		rowW = count * kBonusIconSize + (count - 1) * kBonusSpacing;
+	end
+	Controls.BonusRow:SetSizeVal( math.max( rowW, 1 ), kBonusIconSize );
+	Controls.BonusRow:SetHide( count == 0 );
+
+	return count;
+end
+
+-------------------------------------------------------------------------------
 -------------------------------------------------------------------------------
 function OnPopup( popupInfo )
 
@@ -254,7 +302,8 @@ function RefreshDisplay( pTechInfo )
 		-- Tech Quote
 		Controls.TechQuote:SetText( Locale.ConvertTextKey( pTechInfo.Quote ) );
 		
-		-- if we have one, update the tech picture
+		-- if we have one, update the tech picture (the frame behind it is always shown)
+		Controls.TechIcon:SetSizeVal( kTechIconSize, kTechIconSize );
 		if IconHookup( pTechInfo.PortraitIndex, kTechIconSize, pTechInfo.IconAtlas, Controls.TechIcon ) then
 			Controls.TechIcon:SetHide( false );
 		else
@@ -264,34 +313,52 @@ function RefreshDisplay( pTechInfo )
 		-- Update the little icons
 		techPediaSearchStrings = {};
 		AddSmallButtonsToTechButton( Controls, pTechInfo, maxSmallButtons, kBonusIconSize );
-		Controls.BonusStack:CalculateSize();
-		Controls.BonusStack:ReprocessAnchoring();
+		local bonusCount = LayoutBonusRow();
 		-- if the code ever supports first place awards add a handler here
 		
 		-- Tech Info
 		Controls.TechHelp:SetText( Locale.ConvertTextKey( pTechInfo.Help ) );
 		
-		-- Size the panel to the title + quote only (the icons overlap its edges)
+		-- How much of each unlock icon sits inside the panel (reserved below the quote so they never cover the text)
+		local bonusInside = 0;
+		if bonusCount > 0 then
+			bonusInside = math.floor( kBonusIconSize * kBonusOverlapPct + 0.5 );
+		end
+
+		-- Size the panel to the title + quote, plus room for the top half of the unlock icons
+		-- With a fixed width, wrap the quote so it fits inside the panel
+		if kPanelWidth > 0 then
+			local wrapW = math.max( kPanelWidth - 2 * kPanelPadX, 50 );
+			Controls.TechQuote:SetWrapWidth( wrapW );
+			Controls.TechHelp:SetWrapWidth( wrapW );
+		end
+
 		Controls.TextStack:SetOffsetVal( 0, kPanelPadTop + kPanelExtraTop );
 		Controls.TextStack:CalculateSize();
 		Controls.TextStack:ReprocessAnchoring();
 		local stackSize = Controls.TextStack:GetSize();
-		local panelW = math.max( stackSize.x + 2 * kPanelPadX, kPanelMinWidth );
-		local panelH = stackSize.y + kPanelPadTop + kPanelPadBottom + kPanelExtraTop + kPanelExtraBottom;
+		local panelW;
+		if kPanelWidth > 0 then
+			panelW = kPanelWidth;
+		else
+			panelW = math.max( stackSize.x + 2 * kPanelPadX, kPanelMinWidth );
+		end
+		local panelH = kPanelExtraTop + kPanelPadTop + stackSize.y + kPanelPadBottom + bonusInside;
 
 		Controls.OuterGrid:SetSizeVal( panelW, panelH );
-		Controls.PanelBG:SetSizeVal( panelW - 4, panelH - 4 );     -- sits just inside the frame border
+		Controls.PanelBG:SetSizeVal( panelW - 6, panelH - 8 );     -- sits just inside the frame border
 		Controls.ContinueButton:SetSizeVal( panelW, panelH );      -- click anywhere on the panel to dismiss
 
-		-- Big tech icon: overlapping the top edge
-		Controls.TechIcon:SetSizeVal( kTechIconDisplay, kTechIconDisplay );
+		-- Big tech icon frame: overlapping the top edge
 		-- (anchored inside the top edge: negative Y moves it up)
-		local iconOverlap = kPanelPadTop + kIconBelowTitle + kPanelExtraTop;  -- how much of the icon image is below the panel's top edge
-		Controls.TechIcon:SetOffsetVal( 0, -(kTechIconDisplay - iconOverlap) );
+		Controls.TechFrame:SetSizeVal( kTechFrameW, kTechFrameH );
+		local frameOverlap = kPanelPadTop + kPanelExtraTop + kFrameBelowTitle;  -- how much of the frame is below the panel's top edge
+		Controls.TechFrame:SetOffsetVal( 0, -(kTechFrameH - frameOverlap) );
+		Controls.TechIcon:SetOffsetVal( 0, kTechIconOffsetY );                  -- centered in the frame, nudged by kTechIconOffsetY
 
 		-- Unlock icons: overlapping the bottom edge
-		-- (anchored inside the bottom edge: negative Y moves it down, so only kBonusOverlap stays inside the panel)
-		Controls.BonusStack:SetOffsetVal( 0, kBonusOverlap + kPanelExtraBottom - kBonusIconSize );
+		-- (anchored inside the bottom edge: negative Y moves it down, so only bonusInside stays inside the panel)
+		Controls.BonusRow:SetOffsetVal( 0, bonusInside - kBonusIconSize );
 
 		Controls.OuterGrid:ReprocessAnchoring();
 	end	

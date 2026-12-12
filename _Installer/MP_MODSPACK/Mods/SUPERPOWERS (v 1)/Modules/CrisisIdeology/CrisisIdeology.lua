@@ -73,8 +73,8 @@ local CONFIG = {
 	MAP_W        = 700,
 	MAP_H        = 320,        -- taller area = higher resolution (was 216)
 	MIN_CELL_PX  = 4,          -- smallest allowed hex width; below ~4px hexes stop looking like hexes
-	MAX_CELLS    = 5000,       -- hard cap on drawn hexes (keeps huge maps fast to build)
-	HEX_FILL     = 1.35,      -- >1.0 = hexes overlap their neighbours (no gaps); 1.0 = touching; <1.0 = gaps
+	MAX_CELLS    = 4500,       -- hard cap on drawn hexes (keeps huge maps fast to build)
+	HEX_FILL     = 1.0,
 
 	-- Region names drawn on the map over big groups of one ideology
 	SHOW_MAP_LABELS    = false, -- true = draw the ideology names on the map
@@ -457,7 +457,7 @@ local function ScanMap()
 	local mapW = cols * cw + cw * 0.5
 	local mapH = (rows - 1) * ch + cw * HEX_ASPECT
 	local bw   = math.max(2, math.floor(cw * CONFIG.HEX_FILL + 0.5))
-	local bh   = bw  -- square footprint: same width and height (grid spacing is unchanged)
+	local bh   = math.max(2, math.floor(bw * HEX_ASPECT + 0.5))
 	g_Layout = {
 		cw = cw, ch = ch, rows = rows, cols = cols,
 		bw = bw, bh = bh,
@@ -521,12 +521,6 @@ local function BuildMap()
 		local y = L.oy + math.floor((L.rows - 1 - c.cy) * L.ch + padY + 0.5)
 		inst.Root:SetSizeVal(L.bw, L.bh)
 		inst.Root:SetOffsetVal(x, y)
-		-- hexagon built from three bands: narrow top cap, full-width middle, narrow bottom cap
-		local capH = math.max(1, math.floor(L.bh * 0.25 + 0.5))
-		local capW = math.max(1, math.floor(L.bw * 0.5 + 0.5))
-		inst.Top:SetSizeVal(capW, capH)
-		inst.Mid:SetSizeVal(L.bw, math.max(1, L.bh - capH * 2))
-		inst.Bot:SetSizeVal(capW, capH)
 
 		if type(kind) == "number" then
 			kindAt[Key(c.cx, c.cy)] = kind

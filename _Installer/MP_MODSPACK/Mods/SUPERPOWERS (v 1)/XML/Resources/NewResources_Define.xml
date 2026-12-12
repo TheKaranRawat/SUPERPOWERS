@@ -146,9 +146,48 @@
 		<Delete Type="RESOURCE_LAPIS"/>
 		<Delete Type="RESOURCE_LAPISLAZULI"/>
 		<Delete Type="RESOURCE_LAPIS_LAZULI"/>
+
+		
+
+		<!-- turn resources into luxuries
+
+		<Update>
+			<Where ResourceType="RESOURCE_STONE"/>
+			<Set Happiness="4"/>
+		</Update>
+		<Update>
+			<Where ResourceType="RESOURCE_FISH"/>
+			<Set Happiness="4"/>
+		</Update>
+		<Update>
+			<Where ResourceType="RESOURCE_BANANA"/>
+			<Set Happiness="4"/>
+		</Update>
+		<Update>
+			<Where ResourceType="RESOURCE_DEER"/>
+			<Set Happiness="4"/>
+		</Update>
+		<Update>
+			<Where ResourceType="RESOURCE_SHEEP"/>
+			<Set Happiness="4"/>
+		</Update>
+		<Update>
+			<Where ResourceType="RESOURCE_COW"/>
+			<Set Happiness="4"/>
+		</Update>
+		<Update>
+			<Where ResourceType="RESOURCE_WHEAT"/>
+			<Set Happiness="4"/>
+		</Update>
+		<Update>
+			<Where ResourceType="RESOURCE_HORSE"/>
+			<Set Happiness="4"/>
+		</Update>
+		 -->
+
 		<Row>
 			<Type>RESOURCE_COFFEE</Type>
-			<Happiness>10</Happiness>
+			<Happiness>16</Happiness>
 			<TechCityTrade>TECH_CALENDAR</TechCityTrade>
 			<Description>TXT_KEY_RESOURCE_COFFEE</Description>
 			<Civilopedia>TXT_KEY_CIV5_RESOURCE_COFFEE_TEXT</Civilopedia>
@@ -170,7 +209,7 @@
 		</Row>
 		<Row>
 			<Type>RESOURCE_TEA</Type>
-			<Happiness>8</Happiness>
+			<Happiness>12</Happiness>
 			<TechCityTrade>TECH_CALENDAR</TechCityTrade>
 			<Description>TXT_KEY_RESOURCE_TEA</Description>
 			<Civilopedia>TXT_KEY_CIV5_RESOURCE_TEA_TEXT</Civilopedia>
@@ -192,7 +231,7 @@
 		</Row>
 		<Row>
 			<Type>RESOURCE_TOBACCO</Type>
-			<Happiness>8</Happiness>
+			<Happiness>12</Happiness>
 			<TechCityTrade>TECH_CALENDAR</TechCityTrade>
 			<Description>TXT_KEY_RESOURCE_TOBACCO</Description>
 			<Civilopedia>TXT_KEY_CIV5_RESOURCE_TOBACCO_TEXT</Civilopedia>
@@ -215,7 +254,7 @@
 		<Row>
 			<Type>RESOURCE_AMBER</Type>
 			<TechCityTrade>TECH_BRONZE_WORKING</TechCityTrade>
-			<Happiness>6</Happiness>
+			<Happiness>12</Happiness>
 			<Description>TXT_KEY_RESOURCE_AMBER</Description>
 			<Civilopedia>TXT_KEY_CIV5_RESOURCE_AMBER_TEXT</Civilopedia>
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType>
@@ -237,7 +276,7 @@
 		<Row>
 			<Type>RESOURCE_JADE</Type>
 			<TechCityTrade>TECH_BRONZE_WORKING</TechCityTrade>
-			<Happiness>6</Happiness>
+			<Happiness>12</Happiness>
 			<Description>TXT_KEY_RESOURCE_JADE</Description>
 			<Civilopedia>TXT_KEY_CIV5_RESOURCE_JADE_TEXT</Civilopedia>
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType>
@@ -259,7 +298,7 @@
 		<Row>
 			<Type>RESOURCE_OLIVE</Type>
 			<TechCityTrade>TECH_CALENDAR</TechCityTrade>
-			<Happiness>6</Happiness>
+			<Happiness>12</Happiness>
 			<Description>TXT_KEY_RESOURCE_OLIVE</Description>
 			<Civilopedia>TXT_KEY_CIV5_RESOURCE_OLIVE_TEXT</Civilopedia>
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType>
@@ -280,7 +319,7 @@
 		</Row>
 		<Row>
 			<Type>RESOURCE_PERFUME</Type>
-			<Happiness>10</Happiness>
+			<Happiness>16</Happiness>
 			<TechCityTrade>TECH_CALENDAR</TechCityTrade>
 			<Description>TXT_KEY_RESOURCE_PERFUME</Description>
 			<Civilopedia>TXT_KEY_CIV5_RESOURCE_PERFUME_TEXT</Civilopedia>
@@ -302,7 +341,7 @@
 		</Row>
 		<Row>
 			<Type>RESOURCE_CORAL</Type>
-			<Happiness>6</Happiness>
+			<Happiness>12</Happiness>
 			<TechCityTrade>TECH_FISHERY</TechCityTrade>
 			<Description>TXT_KEY_RESOURCE_CORAL</Description>
 			<Civilopedia>TXT_KEY_CIV5_RESOURCE_CORAL_TEXT</Civilopedia>
@@ -323,7 +362,7 @@
 		</Row>
 		<Row>
 			<Type>RESOURCE_LAPIS</Type>
-			<Happiness>6</Happiness>
+			<Happiness>12</Happiness>
 			<TechCityTrade>TECH_BRONZE_WORKING</TechCityTrade>
 			<Description>TXT_KEY_RESOURCE_LAPIS</Description>
 			<Civilopedia>TXT_KEY_CIV5_RESOURCE_LAPIS_TEXT</Civilopedia>
@@ -345,7 +384,7 @@
 		<!-- City-State -->
 		<Row>
 			<Type>RESOURCE_GLASS</Type>
-			<Happiness>8</Happiness>
+			<Happiness>16</Happiness>
 			<Description>TXT_KEY_RESOURCE_GLASS</Description>
 			<Civilopedia>TXT_KEY_CIV5_RESOURCE_GLASS_TEXT</Civilopedia>
 			<Help>TXT_KEY_RESOURCE_GLASS_HELP</Help>

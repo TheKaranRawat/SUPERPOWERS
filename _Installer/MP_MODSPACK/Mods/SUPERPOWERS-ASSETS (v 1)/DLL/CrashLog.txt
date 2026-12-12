@@ -1,0 +1,538 @@
+
+==========================================================================
+CIV5 CRASH  Wed Dec 09 20:03:44 2026
+==========================================================================
+Game DLL:  D:\Users\Documents\My Games\Sid Meier's Civilization 5\MODS\SUPERPOWERS Assets\DLL\CvGameCore_Expansion2.dll
+Thread:    21000
+Caught by: vectored exception handler (first chance - the game may or may not have handled it)
+
+--- What happened ---
+Exception: 0xC0000005  ACCESS_VIOLATION
+Address:   0x43577DD8   [CvGameCore_Expansion2.dll+0x177DD8]
+Cause:     tried to READ from address 0x00000010
+Likely:    NULL pointer dereference. The number above is the offset of the member that was accessed.
+
+--- Registers ---
+EAX=00000000 EBX=952AA620 ECX=3FCDCEA8 EDX=00000000
+ESI=42A1C600 EDI=089905D0 EBP=4E451EC0 ESP=06CFE52C
+EIP=43577DD8 EFLAGS=00210202
+(A register holding 0 or a tiny number is often the NULL pointer that was dereferenced)
+
+--- Game state ---
+Game turn:      402
+Active player:  0
+
+--- Recent activity (newest first, 48 of 663 recorded) ---
+  - 203 ms  [thr 5768]  CvUnit::doTurn : CvUnit::doTurn  (0, 73736, -1)
+  - 203 ms  [thr 5768]  CvUnit::doTurn : CvUnit::doTurn  (0, 65543, -1)
+  - 203 ms  [thr 5768]  CvUnit::doTurn : CvUnit::doTurn  (0, 57350, -1)
+  - 203 ms  [thr 5768]  CvUnit::PushMission : Unit::PushMission  (0, 49157, 7)
+  - 203 ms  [thr 5768]  CvUnit::doTurn : CvUnit::doTurn  (0, 49157, -1)
+  - 203 ms  [thr 5768]  CvUnit::PushMission : Unit::PushMission  (0, 40964, 7)
+  - 203 ms  [thr 5768]  CvUnit::doTurn : CvUnit::doTurn  (0, 40964, -1)
+  - 203 ms  [thr 5768]  CvUnit::PushMission : Unit::PushMission  (0, 32771, 7)
+  - 203 ms  [thr 5768]  CvUnit::doTurn : CvUnit::doTurn  (0, 32771, -1)
+  - 203 ms  [thr 5768]  CvUnit::doTurn : CvUnit::doTurn  (0, 24578, -1)
+  - 203 ms  [thr 5768]  CvUnit::doTurn : CvUnit::doTurn  (0, 8192, -1)
+  - 219 ms  [thr 5768]  CvCityStrategyAI::DoTurn : CityStrategyAI::DoTurn  (0, 8192, -1)
+  - 219 ms  [thr 5768]  CvCity::doTurn : CvCity::doTurn  (0, 8192, -1)
+  - 219 ms  [thr 5768]  CvMilitaryAI::DoTurn : MilitaryAI::DoTurn  (0, -1, -1)
+  - 219 ms  [thr 5768]  CvEconomicAI::DoTurn : EconomicAI::DoTurn  (0, -1, -1)
+  - 219 ms  [thr 5768]  CvDiplomacyAI::DoTurn : DiplomacyAI::DoTurn  (0, -1, -1)
+  - 219 ms  [thr 5768]  CvPlayer::doTurn : CvPlayer::doTurn  (0, -1, -1)
+  -1235 ms  [thr 5768]  CvTacticalAI::Update : TacticalAI::Update  (63, -1, -1)
+  -1266 ms  [thr 5768]  CvPlayer::doTurn : CvPlayer::doTurn  (63, -1, -1)
+  -1266 ms  [thr 5768]  CvHomelandAI::Update : HomelandAI::Update  (62, -1, -1)
+  -1266 ms  [thr 5768]  CvTacticalAI::Update : TacticalAI::Update  (62, -1, -1)
+  -1266 ms  [thr 5768]  CvCityStrategyAI::DoTurn : CityStrategyAI::DoTurn  (62, 8192, -1)
+  -1266 ms  [thr 5768]  CvCity::doTurn : CvCity::doTurn  (62, 8192, -1)
+  -1266 ms  [thr 5768]  CvMilitaryAI::DoTurn : MilitaryAI::DoTurn  (62, -1, -1)
+  -1266 ms  [thr 5768]  CvEconomicAI::DoTurn : EconomicAI::DoTurn  (62, -1, -1)
+  -1297 ms  [thr 5768]  CvPlayer::doTurn : CvPlayer::doTurn  (62, -1, -1)
+  -1297 ms  [thr 5768]  CvHomelandAI::Update : HomelandAI::Update  (61, -1, -1)
+  -1297 ms  [thr 5768]  CvTacticalAI::Update : TacticalAI::Update  (61, -1, -1)
+  -1313 ms  [thr 5768]  CvCityStrategyAI::DoTurn : CityStrategyAI::DoTurn  (61, 8192, -1)
+  -1313 ms  [thr 5768]  CvCity::doTurn : CvCity::doTurn  (61, 8192, -1)
+  -1313 ms  [thr 5768]  CvMilitaryAI::DoTurn : MilitaryAI::DoTurn  (61, -1, -1)
+  -1313 ms  [thr 5768]  CvEconomicAI::DoTurn : EconomicAI::DoTurn  (61, -1, -1)
+  -1344 ms  [thr 5768]  CvPlayer::doTurn : CvPlayer::doTurn  (61, -1, -1)
+  -1344 ms  [thr 5768]  CvHomelandAI::Update : HomelandAI::Update  (60, -1, -1)
+  -1344 ms  [thr 5768]  CvTacticalAI::Update : TacticalAI::Update  (60, -1, -1)
+  -1360 ms  [thr 5768]  CvCityStrategyAI::DoTurn : CityStrategyAI::DoTurn  (60, 8192, -1)
+  -1360 ms  [thr 5768]  CvCity::doTurn : CvCity::doTurn  (60, 8192, -1)
+  -1360 ms  [thr 5768]  CvMilitaryAI::DoTurn : MilitaryAI::DoTurn  (60, -1, -1)
+  -1360 ms  [thr 5768]  CvEconomicAI::DoTurn : EconomicAI::DoTurn  (60, -1, -1)
+  -1375 ms  [thr 5768]  CvPlayer::doTurn : CvPlayer::doTurn  (60, -1, -1)
+  -1375 ms  [thr 5768]  CvHomelandAI::Update : HomelandAI::Update  (59, -1, -1)
+  -1375 ms  [thr 5768]  CvTacticalAI::Update : TacticalAI::Update  (59, -1, -1)
+  -1391 ms  [thr 5768]  CvCityStrategyAI::DoTurn : CityStrategyAI::DoTurn  (59, 8192, -1)
+  -1391 ms  [thr 5768]  CvCity::doTurn : CvCity::doTurn  (59, 8192, -1)
+  -1391 ms  [thr 5768]  CvMilitaryAI::DoTurn : MilitaryAI::DoTurn  (59, -1, -1)
+  -1391 ms  [thr 5768]  CvEconomicAI::DoTurn : EconomicAI::DoTurn  (59, -1, -1)
+  -1422 ms  [thr 5768]  CvPlayer::doTurn : CvPlayer::doTurn  (59, -1, -1)
+  -1422 ms  [thr 5768]  CvHomelandAI::Update : HomelandAI::Update  (58, -1, -1)
+
+--- Stack trace (top = where it crashed) ---
+  #0  CvPlayer::getCity
+        at d:\software\sid meier's civilization v\_dllsource\_sleeppatchmp\cvgamecoredll_expansion2\cvplayer.cpp:22767   [CvGameCore_Expansion2.dll+0x177DD8]
+  #1  CvDllNetMessageHandler::ResponseMoveSpy
+        at d:\software\sid meier's civilization v\_dllsource\_sleeppatchmp\cvgamecoredll_expansion2\cvdllnetmessagehandler.cpp:414   [CvGameCore_Expansion2.dll+0x2DE926]
+  #2  0x00929A14   [CivilizationV_DX11.exe+0x3C9A14]   (no symbols; nearest export 'GetSmallObjectAllocatorInitParams' is 0x3377B4 bytes away, so ignore that name)
+  #3  0x00582F29   [CivilizationV_DX11.exe+0x22F29]   (no symbols)
+  #4  0x009330AC   [CivilizationV_DX11.exe+0x3D30AC]   (no symbols; nearest export 'GetSmallObjectAllocatorInitParams' is 0x340E4C bytes away, so ignore that name)
+  #5  0x005A7B79   [CivilizationV_DX11.exe+0x47B79]   (no symbols)
+  #6  0x005A7B32   [CivilizationV_DX11.exe+0x47B32]   (no symbols)
+  #7  RtlAnsiStringToUnicodeString +0x5F1   [ntdll.dll+0x3DAD1]
+
+--- Game DLL functions found on the stack ---
+(use this when the trace above stops early: likely callers, innermost first)
+   -> CvDllNetMessageHandler::ResponseMoveSpy
+        at d:\software\sid meier's civilization v\_dllsource\_sleeppatchmp\cvgamecoredll_expansion2\cvdllnetmessagehandler.cpp:414   [CvGameCore_Expansion2.dll+0x2DE926]
+
+--- Memory (32-bit Civ5 crashes from running out of address space are common) ---
+Process address space free: 1647 MB of 4095 MB
+System RAM free:            4045 MB of 15720 MB
+Process working set:        1405 MB (peak 1405 MB)
+Process committed memory:   1788 MB
+
+--- Possible sources of this crash ---
+- A missing (NULL) object was used, e.g. a unit, city or player that no longer exists.
+- The error is in the mod's own game code (the DLL), so it is most likely a bug there.
+
+--- Loaded modules (look for overlays, mod DLLs, antivirus hooks) ---
+  0x00560000  104472576 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\CivilizationV_DX11.exe
+  0x76F40000   1851392 bytes  C:\WINDOWS\SYSTEM32\ntdll.dll
+  0x76150000    983040 bytes  C:\WINDOWS\System32\KERNEL32.DLL
+  0x74B20000   3002368 bytes  C:\WINDOWS\System32\KERNELBASE.dll
+  0x74900000    716800 bytes  C:\WINDOWS\SYSTEM32\apphelp.dll
+  0x72C80000   2568192 bytes  C:\WINDOWS\SYSTEM32\AcGenral.DLL
+  0x75E90000    815104 bytes  C:\WINDOWS\System32\msvcrt.dll
+  0x75F60000    544768 bytes  C:\WINDOWS\System32\sechost.dll
+  0x74E10000    339968 bytes  C:\WINDOWS\System32\SHLWAPI.dll
+  0x749D0000   1114112 bytes  C:\WINDOWS\System32\ucrtbase.dll
+  0x76A40000   2060288 bytes  C:\WINDOWS\System32\USER32.dll
+  0x75C30000    114688 bytes  C:\WINDOWS\System32\win32u.dll
+  0x76CB0000    139264 bytes  C:\WINDOWS\System32\GDI32.dll
+  0x76CE0000    958464 bytes  C:\WINDOWS\System32\gdi32full.dll
+  0x76250000    544768 bytes  C:\WINDOWS\System32\msvcp_win.dll
+  0x75FF0000   1396736 bytes  C:\WINDOWS\System32\ole32.dll
+  0x75920000   2719744 bytes  C:\WINDOWS\System32\combase.dll
+  0x757C0000    770048 bytes  C:\WINDOWS\System32\RPCRT4.dll
+  0x75D00000    655360 bytes  C:\WINDOWS\System32\OLEAUT32.dll
+  0x76DD0000    548864 bytes  C:\WINDOWS\System32\advapi32.dll
+  0x75DB0000    868352 bytes  C:\WINDOWS\System32\shcore.dll
+  0x74E70000   6852608 bytes  C:\WINDOWS\System32\SHELL32.dll
+  0x73550000    528384 bytes  C:\WINDOWS\SYSTEM32\UxTheme.dll
+  0x74650000    208896 bytes  C:\WINDOWS\SYSTEM32\WINMM.dll
+  0x74570000     90112 bytes  C:\WINDOWS\SYSTEM32\samcli.dll
+  0x73000000    106496 bytes  C:\WINDOWS\SYSTEM32\MSACM32.dll
+  0x72FC0000     32768 bytes  C:\WINDOWS\SYSTEM32\VERSION.dll
+  0x746A0000    167936 bytes  C:\WINDOWS\SYSTEM32\USERENV.dll
+  0x728F0000    155648 bytes  C:\WINDOWS\SYSTEM32\dwmapi.dll
+  0x73270000   1675264 bytes  C:\WINDOWS\SYSTEM32\urlmon.dll
+  0x72BF0000    565248 bytes  C:\WINDOWS\SYSTEM32\WINSPOOL.DRV
+  0x73640000    167936 bytes  C:\WINDOWS\SYSTEM32\ntmarta.dll
+  0x72840000    106496 bytes  C:\WINDOWS\SYSTEM32\MPR.dll
+  0x745D0000    180224 bytes  C:\WINDOWS\SYSTEM32\SspiCli.dll
+  0x73020000   2351104 bytes  C:\WINDOWS\SYSTEM32\iertutil.dll
+  0x73E00000   7540736 bytes  C:\WINDOWS\SYSTEM32\windows.storage.dll
+  0x73410000    258048 bytes  C:\WINDOWS\SYSTEM32\cfgmgr32.dll
+  0x73710000    122880 bytes  C:\WINDOWS\SYSTEM32\srvcli.dll
+  0x74560000     45056 bytes  C:\WINDOWS\SYSTEM32\netutils.dll
+  0x75790000    151552 bytes  C:\WINDOWS\System32\IMM32.DLL
+  0x76E60000    430080 bytes  C:\WINDOWS\System32\WS2_32.dll
+  0x749C0000     24576 bytes  C:\WINDOWS\System32\PSAPI.DLL
+  0x76740000    761856 bytes  C:\WINDOWS\System32\COMDLG32.dll
+  0x10000000     77824 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\zlib1.dll
+  0x72550000    913408 bytes  C:\WINDOWS\SYSTEM32\WINHTTP.dll
+  0x729F0000   2093056 bytes  C:\WINDOWS\SYSTEM32\d3dx9_43.dll
+  0x72920000    847872 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\CvLocalizationWin32Final Release.dll
+  0x3B400000    122880 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\steam_api.dll
+  0x72F90000    163840 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\lua51_Win32.dll
+  0x71F20000   6438912 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\CvGameDatabaseWin32Final Release.dll
+  0x726B0000   1585152 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\MSIMG32.dll
+  0x71D90000   1564672 bytes  C:\WINDOWS\WinSxS\x86_microsoft.windows.gdiplus_6595b64144ccf1df_1.1.26100.10248_none_c79ee53438c5869e\gdiplus.dll
+  0x72860000    581632 bytes  C:\WINDOWS\WinSxS\x86_microsoft.vc90.crt_1fc8b3b9a1e18e3b_9.0.30729.9635_none_508ff82ebcbafee0\MSVCP90.dll
+  0x71CF0000    593920 bytes  C:\WINDOWS\WinSxS\x86_microsoft.windows.common-controls_6595b64144ccf1df_5.82.26100.8521_none_cf9e08b68ea73d80\COMCTL32.dll
+  0x71C40000    667648 bytes  C:\WINDOWS\WinSxS\x86_microsoft.vc90.crt_1fc8b3b9a1e18e3b_9.0.30729.9635_none_508ff82ebcbafee0\MSVCR90.dll
+  0x71350000   8105984 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\d3d9.dll
+  0x70B40000   8400896 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\d3d11.dll
+  0x71B10000   1183744 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\dbghelp.dll
+  0x762E0000   4526080 bytes  C:\WINDOWS\System32\SETUPAPI.dll
+  0x72670000    258048 bytes  C:\WINDOWS\SYSTEM32\d3dx11_43.dll
+  0x72640000    147456 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\dxgi.dll
+  0x70660000    241664 bytes  C:\WINDOWS\SYSTEM32\dxcore.dll
+  0x76920000   1110016 bytes  C:\WINDOWS\System32\CRYPT32.dll
+  0x08D50000    438272 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\mss32.dll
+  0x739E0000    114688 bytes  C:\WINDOWS\SYSTEM32\bcrypt.dll
+  0x75690000    499712 bytes  C:\WINDOWS\System32\bcryptprimitives.dll
+  0x72F80000     24576 bytes  C:\WINDOWS\system32\msimg32.dll
+  0x70080000   6119424 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\dxgi_real.dll
+  0x70B10000    159744 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\Plugin\Borderless plugin\borderless.dll
+  0x70AE0000    159744 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\Plugin\Graphics enforcer\graphics_enforcer.dll
+  0x70AB0000    167936 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\Plugin\Zoom plugin\zoom_fog.dll
+  0x70920000   1638400 bytes  E:\Program Files\Steam\gameoverlayrenderer.dll
+  0x708D0000    286720 bytes  C:\WINDOWS\SYSTEM32\wevtapi.dll
+  0x73530000     86016 bytes  C:\WINDOWS\SYSTEM32\kernel.appcore.dll
+  0x75890000    561152 bytes  C:\WINDOWS\System32\clbcatq.dll
+  0x70860000    438272 bytes  C:\Windows\System32\dxdiagn.dll
+  0x76C40000    425984 bytes  C:\WINDOWS\System32\WINTRUST.dll
+  0x70830000    114688 bytes  C:\Windows\System32\d3d12.dll
+  0x73DD0000     81920 bytes  C:\WINDOWS\SYSTEM32\cryptsp.dll
+  0x6FFB0000    348160 bytes  C:\WINDOWS\SYSTEM32\powrprof.dll
+  0x70800000    176128 bytes  C:\Windows\System32\DEVOBJ.dll
+  0x707E0000     61440 bytes  C:\Windows\System32\WMICLNT.dll
+  0x707B0000    135168 bytes  C:\WINDOWS\SYSTEM32\winmmbase.dll
+  0x6FA80000     61440 bytes  C:\WINDOWS\SYSTEM32\UMPDC.dll
+  0x74540000     57344 bytes  C:\WINDOWS\SYSTEM32\MSASN1.dll
+  0x70790000     53248 bytes  C:\WINDOWS\system32\wbem\wbemprox.dll
+  0x70710000    475136 bytes  C:\WINDOWS\SYSTEM32\wbemcomn.dll
+  0x706F0000     69632 bytes  C:\WINDOWS\system32\wbem\wbemsvc.dll
+  0x6FB70000    864256 bytes  C:\WINDOWS\system32\wbem\fastprox.dll
+  0x706D0000     86016 bytes  C:\WINDOWS\SYSTEM32\amsi.dll
+  0x736A0000    122880 bytes  C:\WINDOWS\SYSTEM32\profapi.dll
+  0x6FAE0000    577536 bytes  C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26100.4-0\X86\MpOav.dll
+  0x70020000    323584 bytes  C:\WINDOWS\SYSTEM32\directxdatabasehelper.dll
+  0x706B0000     94208 bytes  C:\WINDOWS\SYSTEM32\windows.staterepositorycore.dll
+  0x6FA00000    483328 bytes  C:\WINDOWS\SYSTEM32\dsound.dll
+  0x6F950000    647168 bytes  C:\WINDOWS\SYSTEM32\ResampleDmo.DLL
+  0x72F70000     36864 bytes  C:\WINDOWS\SYSTEM32\msdmo.dll
+  0x6F790000   1789952 bytes  C:\WINDOWS\SYSTEM32\mfplat.dll
+  0x6FF70000    192512 bytes  C:\WINDOWS\SYSTEM32\RTWorkQ.DLL
+  0x6F4F0000   1101824 bytes  C:\WINDOWS\system32\dxgi.dll
+  0x6C090000  27095040 bytes  C:\WINDOWS\System32\DriverStore\FileRepository\nvdmi.inf_amd64_ba022bd5a96e7bcb\nvoglv32.dll
+  0x6F1D0000    131072 bytes  C:\WINDOWS\SYSTEM32\WTSAPI32.dll
+  0x6FF40000    176128 bytes  C:\WINDOWS\SYSTEM32\cryptnet.dll
+  0x73B40000     40960 bytes  C:\WINDOWS\SYSTEM32\cryptbase.dll
+  0x72F00000    389120 bytes  C:\WINDOWS\SYSTEM32\wldp.dll
+  0x0D460000   1224704 bytes  C:\WINDOWS\SYSTEM32\drvstore.dll
+  0x74AF0000    110592 bytes  C:\WINDOWS\System32\imagehlp.dll
+  0x73B50000    208896 bytes  C:\WINDOWS\system32\rsaenh.dll
+  0x62950000  89407488 bytes  C:\WINDOWS\System32\DriverStore\FileRepository\nvdmi.inf_amd64_ba022bd5a96e7bcb\nvgpucomp32.dll
+  0x6EF30000   1032192 bytes  C:\Windows\System32\WinTypes.dll
+  0x6F390000    184320 bytes  C:\WINDOWS\SYSTEM32\rometadata.dll
+  0x6FAC0000     73728 bytes  C:\WINDOWS\SYSTEM32\DEVRTL.dll
+  0x6FAA0000     94208 bytes  C:\WINDOWS\SYSTEM32\SPINF.dll
+  0x6F760000    126976 bytes  C:\WINDOWS\SYSTEM32\gpapi.dll
+  0x6F6A0000    557056 bytes  E:\Program Files\Steam\VkLayer_steam_fossilize.dll
+  0x6EC50000   2945024 bytes  C:\Windows\System32\D3D12Core.dll
+  0x6E9E0000   1314816 bytes  C:\WINDOWS\System32\DriverStore\FileRepository\nvdmi.inf_amd64_ba022bd5a96e7bcb\nvppe.dll
+  0x6F060000    765952 bytes  C:\WINDOWS\SYSTEM32\D3DSCache.dll
+  0x73460000    827392 bytes  C:\WINDOWS\SYSTEM32\PROPSYS.dll
+  0x735E0000     69632 bytes  C:\WINDOWS\SYSTEM32\virtdisk.dll
+  0x76800000   1150976 bytes  C:\WINDOWS\System32\MSCTF.dll
+  0x6F210000   1552384 bytes  C:\WINDOWS\SYSTEM32\vulkan-1.dll
+  0x5D980000  83656704 bytes  C:\WINDOWS\System32\DriverStore\FileRepository\u0202092.inf_amd64_58e6b866167cf34b\B026180\amdvlk32.dll
+  0x6F730000    163840 bytes  C:\WINDOWS\SYSTEM32\amdihk32.dll
+  0x6F640000    376832 bytes  E:\Program Files\Steam\SteamOverlayVulkanLayer.dll
+  0x6F160000    425984 bytes  C:\WINDOWS\SYSTEM32\nvapi.dll
+  0x6E3D0000   5308416 bytes  C:\WINDOWS\system32\DriverStore\FileRepository\nvdmi.inf_amd64_ba022bd5a96e7bcb\nvapi_impl.dll
+  0x6E240000   1638400 bytes  C:\WINDOWS\SYSTEM32\atiadlxx.dll
+  0x746D0000    282624 bytes  C:\WINDOWS\SYSTEM32\pdh.dll
+  0x706A0000     40960 bytes  C:\Windows\System32\gameux.dll
+  0x70010000     45056 bytes  C:\WINDOWS\SYSTEM32\LINKINFO.dll
+  0x6EBC0000    552960 bytes  C:\WINDOWS\SYSTEM32\ntshrui.dll
+  0x73D90000     57344 bytes  C:\WINDOWS\SYSTEM32\cscapi.dll
+  0x6E130000   1052672 bytes  C:\WINDOWS\SYSTEM32\textinputframework.dll
+  0x6F120000    233472 bytes  E:\Program Files\Steam\steamapps\common\MyDockFinder\dockmod32.dll
+  0x6E8E0000    327680 bytes  C:\WINDOWS\SYSTEM32\WINSTA.dll
+  0x74720000    344064 bytes  C:\WINDOWS\system32\mswsock.dll
+  0x6AB70000  22138880 bytes  E:\Program Files\Steam\steamclient.dll
+  0x6EB50000    425984 bytes  E:\Program Files\Steam\vstdlib_s.dll
+  0x6E940000    651264 bytes  E:\Program Files\Steam\tier0_s.dll
+  0x6DAE0000    155648 bytes  C:\WINDOWS\SYSTEM32\IPHLPAPI.DLL
+  0x74780000     40960 bytes  C:\WINDOWS\SYSTEM32\Secur32.dll
+  0x6E020000   1085440 bytes  E:\Program Files\Steam\steam.dll
+  0x6F610000    135168 bytes  E:\Program Files\Steam\CSERHelper.dll
+  0x6DFA0000    466944 bytes  C:\Windows\System32\DispBroker.dll
+  0x6DEB0000    929792 bytes  C:\WINDOWS\SYSTEM32\opengl32.dll
+  0x6DE30000    479232 bytes  C:\WINDOWS\SYSTEM32\GLU32.dll
+  0x6DDA0000    520192 bytes  C:\WINDOWS\System32\MMDevApi.dll
+  0x6A9F0000   1503232 bytes  C:\WINDOWS\SYSTEM32\AUDIOSES.DLL
+  0x6DC80000   1118208 bytes  C:\Windows\System32\Windows.UI.dll
+  0x6A900000    921600 bytes  C:\WINDOWS\SYSTEM32\CoreMessaging.dll
+  0x696F0000   2707456 bytes  C:\WINDOWS\SYSTEM32\CoreUIComponents.dll
+  0x3A7B0000     69632 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\Miles\win32\binkawin.asi
+  0x3A7D0000     94208 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\Miles\win32\mssmp3.asi
+  0x37970000     53248 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\Miles\win32\mssogg.asi
+  0x3C6E0000    172032 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\Miles\win32\mssvoice.asi
+  0x3A7F0000     24576 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\Miles\win32\mssdolby.flt
+  0x3C710000     28672 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\Miles\win32\mssds3d.flt
+  0x3C720000     69632 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\Miles\win32\mssdsp.flt
+  0x3C740000     69632 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\Miles\win32\msseax.flt
+  0x3C760000     28672 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\Miles\win32\msssrs.flt
+  0x6F040000     65536 bytes  C:\WINDOWS\SYSTEM32\resourcepolicyclient.dll
+  0x6F200000     36864 bytes  C:\WINDOWS\SYSTEM32\avrt.dll
+  0x43400000   7983104 bytes  D:\Users\Documents\My Games\Sid Meier's Civilization 5\MODS\SUPERPOWERS Assets\DLL\CvGameCore_Expansion2.dll
+
+Minidump: disabled (set CRASH_WRITE_MINIDUMP to 1 in CvCrashHandler.cpp to enable)
+
+
+==========================================================================
+CIV5 CRASH  Wed Dec 09 20:07:52 2026
+==========================================================================
+Game DLL:  D:\Users\Documents\My Games\Sid Meier's Civilization 5\MODS\SUPERPOWERS Assets\DLL\CvGameCore_Expansion2.dll
+Thread:    20852
+Caught by: vectored exception handler (first chance - the game may or may not have handled it)
+
+--- What happened ---
+Exception: 0xC0000005  ACCESS_VIOLATION
+Address:   0x7AD77DD8   [CvGameCore_Expansion2.dll+0x177DD8]
+Cause:     tried to READ from address 0x00000010
+Likely:    NULL pointer dereference. The number above is the offset of the member that was accessed.
+
+--- Registers ---
+EAX=00000000 EBX=8753ADA0 ECX=3FCE1EA8 EDX=00000000
+ESI=7AA6D200 EDI=3DE105D0 EBP=5770FD40 ESP=06CFE5AC
+EIP=7AD77DD8 EFLAGS=00210202
+(A register holding 0 or a tiny number is often the NULL pointer that was dereferenced)
+
+--- Game state ---
+Game turn:      410
+Active player:  0
+
+--- Recent activity (newest first, 48 of 2659 recorded) ---
+  -  62 ms  [thr 20892]  CvUnit::doTurn : CvUnit::doTurn  (0, 73736, -1)
+  -  62 ms  [thr 20892]  CvUnit::doTurn : CvUnit::doTurn  (0, 65543, -1)
+  -  62 ms  [thr 20892]  CvUnit::doTurn : CvUnit::doTurn  (0, 57350, -1)
+  -  62 ms  [thr 20892]  CvUnit::PushMission : Unit::PushMission  (0, 49157, 7)
+  -  62 ms  [thr 20892]  CvUnit::doTurn : CvUnit::doTurn  (0, 49157, -1)
+  -  62 ms  [thr 20892]  CvUnit::PushMission : Unit::PushMission  (0, 40964, 7)
+  -  62 ms  [thr 20892]  CvUnit::doTurn : CvUnit::doTurn  (0, 40964, -1)
+  -  62 ms  [thr 20892]  CvUnit::PushMission : Unit::PushMission  (0, 32771, 7)
+  -  62 ms  [thr 20892]  CvUnit::doTurn : CvUnit::doTurn  (0, 32771, -1)
+  -  62 ms  [thr 20892]  CvUnit::doTurn : CvUnit::doTurn  (0, 24578, -1)
+  -  62 ms  [thr 20892]  CvUnit::doTurn : CvUnit::doTurn  (0, 8192, -1)
+  -  62 ms  [thr 20892]  CvCityStrategyAI::DoTurn : CityStrategyAI::DoTurn  (0, 8192, -1)
+  -  62 ms  [thr 20892]  CvCity::doTurn : CvCity::doTurn  (0, 8192, -1)
+  -  62 ms  [thr 20892]  CvMilitaryAI::DoTurn : MilitaryAI::DoTurn  (0, -1, -1)
+  -  62 ms  [thr 20892]  CvEconomicAI::DoTurn : EconomicAI::DoTurn  (0, -1, -1)
+  -  62 ms  [thr 20892]  CvDiplomacyAI::DoTurn : DiplomacyAI::DoTurn  (0, -1, -1)
+  -  62 ms  [thr 20892]  CvPlayer::doTurn : CvPlayer::doTurn  (0, -1, -1)
+  -38140 ms  [thr 20892]  CvUnit::doTurn : CvUnit::doTurn  (0, 73736, -1)
+  -38140 ms  [thr 20892]  CvUnit::doTurn : CvUnit::doTurn  (0, 65543, -1)
+  -38140 ms  [thr 20892]  CvUnit::doTurn : CvUnit::doTurn  (0, 57350, -1)
+  -38140 ms  [thr 20892]  CvUnit::PushMission : Unit::PushMission  (0, 49157, 7)
+  -38140 ms  [thr 20892]  CvUnit::doTurn : CvUnit::doTurn  (0, 49157, -1)
+  -38140 ms  [thr 20892]  CvUnit::PushMission : Unit::PushMission  (0, 40964, 7)
+  -38140 ms  [thr 20892]  CvUnit::doTurn : CvUnit::doTurn  (0, 40964, -1)
+  -38140 ms  [thr 20892]  CvUnit::PushMission : Unit::PushMission  (0, 32771, 7)
+  -38140 ms  [thr 20892]  CvUnit::doTurn : CvUnit::doTurn  (0, 32771, -1)
+  -38140 ms  [thr 20892]  CvUnit::doTurn : CvUnit::doTurn  (0, 24578, -1)
+  -38140 ms  [thr 20892]  CvUnit::doTurn : CvUnit::doTurn  (0, 8192, -1)
+  -38156 ms  [thr 20892]  CvCityStrategyAI::DoTurn : CityStrategyAI::DoTurn  (0, 8192, -1)
+  -38156 ms  [thr 20892]  CvCity::doTurn : CvCity::doTurn  (0, 8192, -1)
+  -38156 ms  [thr 20892]  CvMilitaryAI::DoTurn : MilitaryAI::DoTurn  (0, -1, -1)
+  -38156 ms  [thr 20892]  CvEconomicAI::DoTurn : EconomicAI::DoTurn  (0, -1, -1)
+  -38156 ms  [thr 20892]  CvDiplomacyAI::DoTurn : DiplomacyAI::DoTurn  (0, -1, -1)
+  -38156 ms  [thr 20892]  CvPlayer::doTurn : CvPlayer::doTurn  (0, -1, -1)
+  -39750 ms  [thr 20612]  CvTacticalAI::Update : TacticalAI::Update  (63, -1, -1)
+  -39765 ms  [thr 20612]  CvPlayer::doTurn : CvPlayer::doTurn  (63, -1, -1)
+  -39765 ms  [thr 20612]  CvHomelandAI::Update : HomelandAI::Update  (62, -1, -1)
+  -39765 ms  [thr 20612]  CvTacticalAI::Update : TacticalAI::Update  (62, -1, -1)
+  -39765 ms  [thr 20612]  CvCityStrategyAI::DoTurn : CityStrategyAI::DoTurn  (62, 8192, -1)
+  -39765 ms  [thr 20612]  CvCity::doTurn : CvCity::doTurn  (62, 8192, -1)
+  -39765 ms  [thr 20612]  CvMilitaryAI::DoTurn : MilitaryAI::DoTurn  (62, -1, -1)
+  -39765 ms  [thr 20612]  CvEconomicAI::DoTurn : EconomicAI::DoTurn  (62, -1, -1)
+  -39796 ms  [thr 20612]  CvPlayer::doTurn : CvPlayer::doTurn  (62, -1, -1)
+  -39796 ms  [thr 20612]  CvHomelandAI::Update : HomelandAI::Update  (61, -1, -1)
+  -39796 ms  [thr 20612]  CvTacticalAI::Update : TacticalAI::Update  (61, -1, -1)
+  -39796 ms  [thr 20612]  CvCityStrategyAI::DoTurn : CityStrategyAI::DoTurn  (61, 8192, -1)
+  -39796 ms  [thr 20612]  CvCity::doTurn : CvCity::doTurn  (61, 8192, -1)
+  -39796 ms  [thr 20612]  CvMilitaryAI::DoTurn : MilitaryAI::DoTurn  (61, -1, -1)
+
+--- Stack trace (top = where it crashed) ---
+  #0  CvPlayer::getCity
+        at d:\software\sid meier's civilization v\_dllsource\_sleeppatchmp\cvgamecoredll_expansion2\cvplayer.cpp:22767   [CvGameCore_Expansion2.dll+0x177DD8]
+  #1  CvDllNetMessageHandler::ResponseMoveSpy
+        at d:\software\sid meier's civilization v\_dllsource\_sleeppatchmp\cvgamecoredll_expansion2\cvdllnetmessagehandler.cpp:414   [CvGameCore_Expansion2.dll+0x2DE926]
+  #2  0x00929A14   [CivilizationV_DX11.exe+0x3C9A14]   (no symbols; nearest export 'GetSmallObjectAllocatorInitParams' is 0x3377B4 bytes away, so ignore that name)
+  #3  0x00582F29   [CivilizationV_DX11.exe+0x22F29]   (no symbols)
+  #4  0x009330AC   [CivilizationV_DX11.exe+0x3D30AC]   (no symbols; nearest export 'GetSmallObjectAllocatorInitParams' is 0x340E4C bytes away, so ignore that name)
+  #5  0x005A7B79   [CivilizationV_DX11.exe+0x47B79]   (no symbols)
+  #6  0x005A7B32   [CivilizationV_DX11.exe+0x47B32]   (no symbols)
+  #7  RtlAnsiStringToUnicodeString +0x5F1   [ntdll.dll+0x3DAD1]
+
+--- Game DLL functions found on the stack ---
+(use this when the trace above stops early: likely callers, innermost first)
+   -> CvDllNetMessageHandler::ResponseMoveSpy
+        at d:\software\sid meier's civilization v\_dllsource\_sleeppatchmp\cvgamecoredll_expansion2\cvdllnetmessagehandler.cpp:414   [CvGameCore_Expansion2.dll+0x2DE926]
+
+--- Memory (32-bit Civ5 crashes from running out of address space are common) ---
+Process address space free: 1723 MB of 4095 MB
+System RAM free:            4311 MB of 15720 MB
+Process working set:        1311 MB (peak 1328 MB)
+Process committed memory:   1703 MB
+
+--- Possible sources of this crash ---
+- A missing (NULL) object was used, e.g. a unit, city or player that no longer exists.
+- The error is in the mod's own game code (the DLL), so it is most likely a bug there.
+
+--- Loaded modules (look for overlays, mod DLLs, antivirus hooks) ---
+  0x00560000  104472576 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\CivilizationV_DX11.exe
+  0x76F40000   1851392 bytes  C:\WINDOWS\SYSTEM32\ntdll.dll
+  0x76150000    983040 bytes  C:\WINDOWS\System32\KERNEL32.DLL
+  0x74B20000   3002368 bytes  C:\WINDOWS\System32\KERNELBASE.dll
+  0x74900000    716800 bytes  C:\WINDOWS\SYSTEM32\apphelp.dll
+  0x72C80000   2568192 bytes  C:\WINDOWS\SYSTEM32\AcGenral.DLL
+  0x75E90000    815104 bytes  C:\WINDOWS\System32\msvcrt.dll
+  0x75F60000    544768 bytes  C:\WINDOWS\System32\sechost.dll
+  0x74E10000    339968 bytes  C:\WINDOWS\System32\SHLWAPI.dll
+  0x749D0000   1114112 bytes  C:\WINDOWS\System32\ucrtbase.dll
+  0x76A40000   2060288 bytes  C:\WINDOWS\System32\USER32.dll
+  0x75C30000    114688 bytes  C:\WINDOWS\System32\win32u.dll
+  0x76CB0000    139264 bytes  C:\WINDOWS\System32\GDI32.dll
+  0x76CE0000    958464 bytes  C:\WINDOWS\System32\gdi32full.dll
+  0x76250000    544768 bytes  C:\WINDOWS\System32\msvcp_win.dll
+  0x75FF0000   1396736 bytes  C:\WINDOWS\System32\ole32.dll
+  0x75920000   2719744 bytes  C:\WINDOWS\System32\combase.dll
+  0x757C0000    770048 bytes  C:\WINDOWS\System32\RPCRT4.dll
+  0x75D00000    655360 bytes  C:\WINDOWS\System32\OLEAUT32.dll
+  0x76DD0000    548864 bytes  C:\WINDOWS\System32\advapi32.dll
+  0x75DB0000    868352 bytes  C:\WINDOWS\System32\shcore.dll
+  0x74E70000   6852608 bytes  C:\WINDOWS\System32\SHELL32.dll
+  0x73550000    528384 bytes  C:\WINDOWS\SYSTEM32\UxTheme.dll
+  0x74650000    208896 bytes  C:\WINDOWS\SYSTEM32\WINMM.dll
+  0x74570000     90112 bytes  C:\WINDOWS\SYSTEM32\samcli.dll
+  0x73000000    106496 bytes  C:\WINDOWS\SYSTEM32\MSACM32.dll
+  0x72FC0000     32768 bytes  C:\WINDOWS\SYSTEM32\VERSION.dll
+  0x746A0000    167936 bytes  C:\WINDOWS\SYSTEM32\USERENV.dll
+  0x728F0000    155648 bytes  C:\WINDOWS\SYSTEM32\dwmapi.dll
+  0x73270000   1675264 bytes  C:\WINDOWS\SYSTEM32\urlmon.dll
+  0x72BF0000    565248 bytes  C:\WINDOWS\SYSTEM32\WINSPOOL.DRV
+  0x73640000    167936 bytes  C:\WINDOWS\SYSTEM32\ntmarta.dll
+  0x72840000    106496 bytes  C:\WINDOWS\SYSTEM32\MPR.dll
+  0x745D0000    180224 bytes  C:\WINDOWS\SYSTEM32\SspiCli.dll
+  0x73020000   2351104 bytes  C:\WINDOWS\SYSTEM32\iertutil.dll
+  0x73E00000   7540736 bytes  C:\WINDOWS\SYSTEM32\windows.storage.dll
+  0x73410000    258048 bytes  C:\WINDOWS\SYSTEM32\cfgmgr32.dll
+  0x73710000    122880 bytes  C:\WINDOWS\SYSTEM32\srvcli.dll
+  0x74560000     45056 bytes  C:\WINDOWS\SYSTEM32\netutils.dll
+  0x75790000    151552 bytes  C:\WINDOWS\System32\IMM32.DLL
+  0x76E60000    430080 bytes  C:\WINDOWS\System32\WS2_32.dll
+  0x749C0000     24576 bytes  C:\WINDOWS\System32\PSAPI.DLL
+  0x76740000    761856 bytes  C:\WINDOWS\System32\COMDLG32.dll
+  0x729F0000   2093056 bytes  C:\WINDOWS\SYSTEM32\d3dx9_43.dll
+  0x72550000    913408 bytes  C:\WINDOWS\SYSTEM32\WINHTTP.dll
+  0x10000000     77824 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\zlib1.dll
+  0x3B400000    122880 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\steam_api.dll
+  0x72920000    847872 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\CvLocalizationWin32Final Release.dll
+  0x72F90000    163840 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\lua51_Win32.dll
+  0x71F20000   6438912 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\CvGameDatabaseWin32Final Release.dll
+  0x726B0000   1585152 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\MSIMG32.dll
+  0x71D90000   1564672 bytes  C:\WINDOWS\WinSxS\x86_microsoft.windows.gdiplus_6595b64144ccf1df_1.1.26100.10248_none_c79ee53438c5869e\gdiplus.dll
+  0x71CF0000    593920 bytes  C:\WINDOWS\WinSxS\x86_microsoft.windows.common-controls_6595b64144ccf1df_5.82.26100.8521_none_cf9e08b68ea73d80\COMCTL32.dll
+  0x72860000    581632 bytes  C:\WINDOWS\WinSxS\x86_microsoft.vc90.crt_1fc8b3b9a1e18e3b_9.0.30729.9635_none_508ff82ebcbafee0\MSVCP90.dll
+  0x71B10000    667648 bytes  C:\WINDOWS\WinSxS\x86_microsoft.vc90.crt_1fc8b3b9a1e18e3b_9.0.30729.9635_none_508ff82ebcbafee0\MSVCR90.dll
+  0x71BC0000   1183744 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\dbghelp.dll
+  0x72670000    258048 bytes  C:\WINDOWS\SYSTEM32\d3dx11_43.dll
+  0x71350000   8105984 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\d3d9.dll
+  0x72640000    147456 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\dxgi.dll
+  0x762E0000   4526080 bytes  C:\WINDOWS\System32\SETUPAPI.dll
+  0x70660000    241664 bytes  C:\WINDOWS\SYSTEM32\dxcore.dll
+  0x76920000   1110016 bytes  C:\WINDOWS\System32\CRYPT32.dll
+  0x70B40000   8400896 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\d3d11.dll
+  0x08E60000    438272 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\mss32.dll
+  0x739E0000    114688 bytes  C:\WINDOWS\SYSTEM32\bcrypt.dll
+  0x75690000    499712 bytes  C:\WINDOWS\System32\bcryptprimitives.dll
+  0x72F80000     24576 bytes  C:\WINDOWS\system32\msimg32.dll
+  0x70080000   6119424 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\dxgi_real.dll
+  0x70B10000    159744 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\Plugin\Borderless plugin\borderless.dll
+  0x70AE0000    159744 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\Plugin\Graphics enforcer\graphics_enforcer.dll
+  0x70AB0000    167936 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\Plugin\Zoom plugin\zoom_fog.dll
+  0x70920000   1638400 bytes  E:\Program Files\Steam\gameoverlayrenderer.dll
+  0x70750000    286720 bytes  C:\WINDOWS\SYSTEM32\wevtapi.dll
+  0x73530000     86016 bytes  C:\WINDOWS\SYSTEM32\kernel.appcore.dll
+  0x75890000    561152 bytes  C:\WINDOWS\System32\clbcatq.dll
+  0x708B0000    438272 bytes  C:\Windows\System32\dxdiagn.dll
+  0x76C40000    425984 bytes  C:\WINDOWS\System32\WINTRUST.dll
+  0x73DD0000     81920 bytes  C:\WINDOWS\SYSTEM32\cryptsp.dll
+  0x6FFB0000    348160 bytes  C:\WINDOWS\SYSTEM32\powrprof.dll
+  0x70880000    114688 bytes  C:\Windows\System32\d3d12.dll
+  0x70850000    176128 bytes  C:\Windows\System32\DEVOBJ.dll
+  0x70820000    135168 bytes  C:\WINDOWS\SYSTEM32\winmmbase.dll
+  0x70800000     61440 bytes  C:\Windows\System32\WMICLNT.dll
+  0x6FA80000     61440 bytes  C:\WINDOWS\SYSTEM32\UMPDC.dll
+  0x74540000     57344 bytes  C:\WINDOWS\SYSTEM32\MSASN1.dll
+  0x707E0000     53248 bytes  C:\WINDOWS\system32\wbem\wbemprox.dll
+  0x706D0000    475136 bytes  C:\WINDOWS\SYSTEM32\wbemcomn.dll
+  0x707C0000     69632 bytes  C:\WINDOWS\system32\wbem\wbemsvc.dll
+  0x6FB70000    864256 bytes  C:\WINDOWS\system32\wbem\fastprox.dll
+  0x707A0000     86016 bytes  C:\WINDOWS\SYSTEM32\amsi.dll
+  0x736A0000    122880 bytes  C:\WINDOWS\SYSTEM32\profapi.dll
+  0x6FAE0000    577536 bytes  C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26100.4-0\X86\MpOav.dll
+  0x70020000    323584 bytes  C:\WINDOWS\SYSTEM32\directxdatabasehelper.dll
+  0x706B0000     94208 bytes  C:\WINDOWS\SYSTEM32\windows.staterepositorycore.dll
+  0x6FA00000    483328 bytes  C:\WINDOWS\SYSTEM32\dsound.dll
+  0x6F950000    647168 bytes  C:\WINDOWS\SYSTEM32\ResampleDmo.DLL
+  0x72F70000     36864 bytes  C:\WINDOWS\SYSTEM32\msdmo.dll
+  0x6F790000   1789952 bytes  C:\WINDOWS\SYSTEM32\mfplat.dll
+  0x6FF70000    192512 bytes  C:\WINDOWS\SYSTEM32\RTWorkQ.DLL
+  0x6F4F0000   1101824 bytes  C:\WINDOWS\system32\dxgi.dll
+  0x6C090000  27095040 bytes  C:\WINDOWS\System32\DriverStore\FileRepository\nvdmi.inf_amd64_ba022bd5a96e7bcb\nvoglv32.dll
+  0x6F1D0000    131072 bytes  C:\WINDOWS\SYSTEM32\WTSAPI32.dll
+  0x6FF40000    176128 bytes  C:\WINDOWS\SYSTEM32\cryptnet.dll
+  0x73B40000     40960 bytes  C:\WINDOWS\SYSTEM32\cryptbase.dll
+  0x72F00000    389120 bytes  C:\WINDOWS\SYSTEM32\wldp.dll
+  0x0D7D0000   1224704 bytes  C:\WINDOWS\SYSTEM32\drvstore.dll
+  0x74AF0000    110592 bytes  C:\WINDOWS\System32\imagehlp.dll
+  0x73B50000    208896 bytes  C:\WINDOWS\system32\rsaenh.dll
+  0x62950000  89407488 bytes  C:\WINDOWS\System32\DriverStore\FileRepository\nvdmi.inf_amd64_ba022bd5a96e7bcb\nvgpucomp32.dll
+  0x6EF30000   1032192 bytes  C:\Windows\System32\WinTypes.dll
+  0x6F390000    184320 bytes  C:\WINDOWS\SYSTEM32\rometadata.dll
+  0x6FAC0000     73728 bytes  C:\WINDOWS\SYSTEM32\DEVRTL.dll
+  0x6FAA0000     94208 bytes  C:\WINDOWS\SYSTEM32\SPINF.dll
+  0x6F760000    126976 bytes  C:\WINDOWS\SYSTEM32\gpapi.dll
+  0x6F6A0000    557056 bytes  E:\Program Files\Steam\VkLayer_steam_fossilize.dll
+  0x6EC50000   2945024 bytes  C:\Windows\System32\D3D12Core.dll
+  0x6E9E0000   1314816 bytes  C:\WINDOWS\System32\DriverStore\FileRepository\nvdmi.inf_amd64_ba022bd5a96e7bcb\nvppe.dll
+  0x6F060000    765952 bytes  C:\WINDOWS\SYSTEM32\D3DSCache.dll
+  0x73460000    827392 bytes  C:\WINDOWS\SYSTEM32\PROPSYS.dll
+  0x735E0000     69632 bytes  C:\WINDOWS\SYSTEM32\virtdisk.dll
+  0x76800000   1150976 bytes  C:\WINDOWS\System32\MSCTF.dll
+  0x6F210000   1552384 bytes  C:\WINDOWS\SYSTEM32\vulkan-1.dll
+  0x5D980000  83656704 bytes  C:\WINDOWS\System32\DriverStore\FileRepository\u0202092.inf_amd64_58e6b866167cf34b\B026180\amdvlk32.dll
+  0x6F730000    163840 bytes  C:\WINDOWS\SYSTEM32\amdihk32.dll
+  0x6F640000    376832 bytes  E:\Program Files\Steam\SteamOverlayVulkanLayer.dll
+  0x6F160000    425984 bytes  C:\WINDOWS\SYSTEM32\nvapi.dll
+  0x6E3D0000   5308416 bytes  C:\WINDOWS\system32\DriverStore\FileRepository\nvdmi.inf_amd64_ba022bd5a96e7bcb\nvapi_impl.dll
+  0x6E240000   1638400 bytes  C:\WINDOWS\SYSTEM32\atiadlxx.dll
+  0x746D0000    282624 bytes  C:\WINDOWS\SYSTEM32\pdh.dll
+  0x706A0000     40960 bytes  C:\Windows\System32\gameux.dll
+  0x70010000     45056 bytes  C:\WINDOWS\SYSTEM32\LINKINFO.dll
+  0x6EBC0000    552960 bytes  C:\WINDOWS\SYSTEM32\ntshrui.dll
+  0x73D90000     57344 bytes  C:\WINDOWS\SYSTEM32\cscapi.dll
+  0x6F120000    233472 bytes  E:\Program Files\Steam\steamapps\common\MyDockFinder\dockmod32.dll
+  0x6E130000   1052672 bytes  C:\WINDOWS\SYSTEM32\textinputframework.dll
+  0x6E040000    921600 bytes  C:\WINDOWS\SYSTEM32\CoreMessaging.dll
+  0x6DDA0000   2707456 bytes  C:\WINDOWS\SYSTEM32\CoreUIComponents.dll
+  0x6E8E0000    327680 bytes  C:\WINDOWS\SYSTEM32\WINSTA.dll
+  0x74720000    344064 bytes  C:\WINDOWS\system32\mswsock.dll
+  0x6AB70000  22138880 bytes  E:\Program Files\Steam\steamclient.dll
+  0x6EB50000    425984 bytes  E:\Program Files\Steam\vstdlib_s.dll
+  0x6E940000    651264 bytes  E:\Program Files\Steam\tier0_s.dll
+  0x6DAE0000    155648 bytes  C:\WINDOWS\SYSTEM32\IPHLPAPI.DLL
+  0x74780000     40960 bytes  C:\WINDOWS\SYSTEM32\Secur32.dll
+  0x6DC90000   1085440 bytes  E:\Program Files\Steam\steam.dll
+  0x6F610000    135168 bytes  E:\Program Files\Steam\CSERHelper.dll
+  0x6AAF0000    466944 bytes  C:\Windows\System32\DispBroker.dll
+  0x6AA00000    929792 bytes  C:\WINDOWS\SYSTEM32\opengl32.dll
+  0x6A980000    479232 bytes  C:\WINDOWS\SYSTEM32\GLU32.dll
+  0x6A8F0000    520192 bytes  C:\WINDOWS\System32\MMDevApi.dll
+  0x6A770000   1503232 bytes  C:\WINDOWS\SYSTEM32\AUDIOSES.DLL
+  0x69870000   1118208 bytes  C:\Windows\System32\Windows.UI.dll
+  0x1E3E0000     69632 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\Miles\win32\binkawin.asi
+  0x30F00000     94208 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\Miles\win32\mssmp3.asi
+  0x1E0F0000     53248 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\Miles\win32\mssogg.asi
+  0x30F20000    172032 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\Miles\win32\mssvoice.asi
+  0x1E9D0000     24576 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\Miles\win32\mssdolby.flt
+  0x30F50000     28672 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\Miles\win32\mssds3d.flt
+  0x30F70000     69632 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\Miles\win32\mssdsp.flt
+  0x30F90000     69632 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\Miles\win32\msseax.flt
+  0x30FB0000     28672 bytes  E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\Miles\win32\msssrs.flt
+  0x6F040000     65536 bytes  C:\WINDOWS\SYSTEM32\resourcepolicyclient.dll
+  0x6F200000     36864 bytes  C:\WINDOWS\SYSTEM32\avrt.dll
+  0x7AC00000   7983104 bytes  D:\Users\Documents\My Games\Sid Meier's Civilization 5\MODS\SUPERPOWERS Assets\DLL\CvGameCore_Expansion2.dll
+
+Minidump: disabled (set CRASH_WRITE_MINIDUMP to 1 in CvCrashHandler.cpp to enable)
+

@@ -9,12 +9,9 @@
 -- MULTIPLAYER SAFETY
 --   * Read-only UI. No GameEvents, no network messages, no database changes,
 --     no game state is modified, so it cannot cause a desync.
---   * In multiplayer / hotseat only civs you have met (and your own team) are
---     listed, and war markers only count wars against civs you have met.
+--   * In multiplayer / hotseat only civs you have met are listed (config).
 --   * The cached list is rebuilt whenever the active player changes, so
 --     hotseat players never see each other's view.
---   * Sorting is fully deterministic (score, then player id) and all numbers
---     are sanitised (no NaN / inf) so the comparator can never be inconsistent.
 --
 -- PERFORMANCE
 --   * Unit scanning (the only expensive part) runs once every
@@ -23,30 +20,11 @@
 --   * War declarations only rebuild the list from the cached scan (no unit
 --     loop), and bursts of war events are coalesced into ONE refresh on the
 --     next frame. The per-frame update hook is only attached while a refresh
---     or animation is pending, so the idle cost is zero.
+--     is pending, so the idle cost is zero.
 --   * Popup rows are pooled by InstanceManager (no leak on repeated opens).
---
--- HARDENING
---   * Every entry point (events, callbacks, per-frame hook, init steps) is
---     wrapped in pcall. A failure is logged (limited) and never propagates
---     into the game; the per-frame hook disarms itself if it ever errors.
---   * The scan is built in a temporary table and swapped in only when
---     complete; one broken player cannot abort the scan of the others.
---   * Event registration tolerates missing events and is cleanly removed on
---     shutdown.
 -------------------------------------------------------------------------------
 include("IconSupport")
 include("InstanceManager")
-
--------------------------------------------------------------------------------
--- SAFE GAME-API ACCESS FOR CONFIG
--------------------------------------------------------------------------------
-local function IsMultiplayerGame()
-	local ok, res = pcall(function() return Game.IsGameMultiPlayer() end)
-	return (ok and res) and true or false
-end
-
-local g_IsMP = IsMultiplayerGame()
 
 -------------------------------------------------------------------------------
 -- CONFIG
@@ -75,12 +53,14 @@ local CONFIG = {
 
 	-- Popup open / close animation
 	ANIM_DURATION = 0.3,                 -- seconds for the slide + fade (0 = instant)
-	ANIM_SLIDE    = 270,                 -- pixels the panel slides (up when opening, down when closing)
+	ANIM_SLIDE    = 270,                  -- pixels the panel slides (up when opening, down when closing)
 
 	-- Button position (pixels in from the right / down from the top).
 	-- Raise BUTTON_OFFSET_Y if it overlaps your notification stack.
-	BUTTON_OFFSET_X = g_IsMP and 500 or 455,
-	BUTTON_OFFSET_Y = 24,
+	--BUTTON_OFFSET_X = 485,
+	--BUTTON_OFFSET_Y = 24,
+	BUTTON_OFFSET_X = Game.IsGameMultiPlayer() and 500 or 455,
+	BUTTON_OFFSET_Y = Game.IsGameMultiPlayer() and 24 or 24,
 
 	-- Unlock condition
 	REQUIRE_MANHATTAN = true,            -- false = button always visible (handy for testing)
@@ -90,22 +70,19 @@ local CONFIG = {
 	NUKE_UNITS = { "UNIT_ATOMIC_BOMB", "UNIT_NUCLEAR_MISSILE", "UNIT_TSAR_BOMBA", "UNIT_ICBM_MISSILE" },
 
 	-- How often the expensive unit scan runs. Opening the popup never scans;
-	-- it shows the last snapshot.
+	-- it shows the last snapshot (the footer says which turn it is from).
 	SCAN_INTERVAL_TURNS = 5,
 
 	-- Ranking score = Military Might + (nukes * NUKE_WEIGHT)
 	NUKE_WEIGHT = 50,
 
-	-- Only list yourself, your team and civs your team has met.
+	-- Only list yourself and civs your team has met.
 	--   "auto" = on in multiplayer/hotseat (no fog-of-war leaks), off in single player
 	--   true / false = force it
 	ONLY_MET_CIVS = "auto",
 
 	-- true = a war against a city-state also shows the [ICON_WAR] marker
 	WAR_INCLUDES_CITY_STATES = false,
-
-	-- How many errors to write to the log before going quiet
-	MAX_LOGGED_ERRORS = 10,
 }
 
 -------------------------------------------------------------------------------
@@ -116,7 +93,7 @@ local TEXT = {
 	TITLE_HOT    = "[COLOR_NEGATIVE_TEXT]HOT WAR[ENDCOLOR]",
 	TOOLTIP_HINT = "Click to view the global power rankings.",
 
-	-- %s = top power, %s = second power
+	-- %s = top power, %s = second power, %d = their combined warheads (HOT only)
 	DESC_HOT        = "[COLOR_NEGATIVE_TEXT]The Cold War has turned hot![ENDCOLOR] %s and %s are at war. Seizing any cities will trigger a nuclear response.",
 	DESC_HOT_NONUKE = "[COLOR_NEGATIVE_TEXT]The Cold War has turned hot![ENDCOLOR] %s and %s are at war. Seizing any cities will trigger a nuclear response.",
 	DESC_PROXY      = "%s and %s eye each other across the nuclear divide as their rivalries bleed into proxy wars around the globe. One miscalculation could end it all.",
@@ -124,7 +101,6 @@ local TEXT = {
 	DESC_MONOPOLY   = "%s alone holds the bomb, and %s will stop at nothing to close the gap. The balance of terror is dangerously uneven.",
 	DESC_RACE       = "The Manhattan Project is complete and the nuclear arms race has begun. %s and %s lead the world in military power, each racing to build the arsenal that will decide history.",
 	DESC_ALONE      = "Only one SUPERPOWER remains. Will the world ever live under a free sky?",
-	DESC_UNKNOWN    = "You have not met enough nations to judge the balance of power. Only the powers you know of are shown here.",
 
 	SUPERPOWER = "[COLOR_YELLOW]SUPERPOWER[ENDCOLOR]",
 	OTHERS     = "OTHER NATIONS",
@@ -132,6 +108,7 @@ local TEXT = {
 	COL_ARMY   = "Army",
 	COL_NAVY   = "Navy",
 	COL_MIGHT  = "Might",
+	--FOOTER     = "Score = Might + %d per nuke. Unit counts as of turn %d.",
 	FOOTER     = "Seizing cities from nuclear powers will guarantee a nuclear first strike.",
 }
 
@@ -144,13 +121,11 @@ local g_Scan        = {}     -- viewer-independent snapshot (expensive to build)
 local g_NeedScan    = true   -- first scan happens as soon as the button unlocks
 local g_ScanTurn    = -1000  -- game turn of the last scan
 local g_List        = nil    -- viewer-specific sorted list (cheap to build)
-local g_Filtered    = false  -- true if g_List was limited to met civs
 local g_Hot         = false
 local g_Title       = ""
 local g_Desc        = ""
 local g_Queued      = false
-local g_ErrorCount  = 0
-local g_ShutDown    = false
+local g_ErrorLogged = false
 local OnUpdate -- forward declaration (defined in REFRESH)
 
 local g_SuperMgr = InstanceManager:new("SuperInstance", "Root", Controls.SuperStack) -- rank 1 | rank 2 (side by side)
@@ -159,50 +134,13 @@ local g_RowMgr   = InstanceManager:new("RowInstance",   "Root", Controls.Stack) 
 -------------------------------------------------------------------------------
 -- HELPERS
 -------------------------------------------------------------------------------
-local function LogError(where, err)
-	if g_ErrorCount < CONFIG.MAX_LOGGED_ERRORS then
-		g_ErrorCount = g_ErrorCount + 1
-		print("ColdWar UI error (" .. tostring(where) .. "): " .. tostring(err))
-	end
-end
-
 local function SafeRun(fn, ...)
 	local ok, err = pcall(fn, ...)
-	if not ok then
-		LogError("SafeRun", err)
+	if not ok and not g_ErrorLogged then
+		g_ErrorLogged = true -- log once, never spam
+		print("ColdWar UI error: " .. tostring(err))
 	end
 	return ok
-end
-
--- Finite number or 0 (guards against nil / NaN / inf, which would break sorting and math.floor).
-local function Num(x)
-	x = tonumber(x)
-	if not x or x ~= x or x == math.huge or x == -math.huge then
-		return 0
-	end
-	return x
-end
-
--- Localise a text key if it is one; plain strings pass through unchanged.
-local function L(s)
-	if s == nil then
-		return ""
-	end
-	local ok, res = pcall(Locale.ConvertTextKey, tostring(s))
-	if ok and res then
-		return res
-	end
-	return tostring(s)
-end
-
-local function MaxMajorCivs()
-	local n = GameDefines and tonumber(GameDefines.MAX_MAJOR_CIVS)
-	return (n and n > 0) and n or 22
-end
-
-local function MaxCivPlayers()
-	local n = GameDefines and tonumber(GameDefines.MAX_CIV_PLAYERS)
-	return (n and n > 0) and n or 63
 end
 
 local function BuildNukeSet()
@@ -217,10 +155,7 @@ end
 
 local function OnlyMetActive()
 	if CONFIG.ONLY_MET_CIVS == "auto" then
-		local ok, res = pcall(function()
-			return Game.IsNetworkMultiPlayer() or Game.IsHotSeat()
-		end)
-		return (ok and res) and true or false
+		return (Game.IsNetworkMultiPlayer() or Game.IsHotSeat()) and true or false
 	end
 	return CONFIG.ONLY_MET_CIVS and true or false
 end
@@ -240,7 +175,7 @@ local function CheckUnlocked()
 		return false
 	end
 
-	for teamID = 0, MaxMajorCivs() - 1 do
+	for teamID = 0, GameDefines.MAX_MAJOR_CIVS - 1 do
 		local team = Teams[teamID]
 		if team and team:GetProjectCount(projectID) > 0 then
 			g_Unlocked = true
@@ -255,15 +190,13 @@ local function CountMilitary(player)
 	local nukes, army, navy = 0, 0, 0
 	local DOMAIN_SEA = DomainTypes.DOMAIN_SEA
 	for unit in player:Units() do
-		if unit then
-			if g_NukeTypes[unit:GetUnitType()] then
-				nukes = nukes + 1
-			elseif unit:IsCombatUnit() then
-				if unit:GetDomainType() == DOMAIN_SEA then
-					navy = navy + 1
-				else
-					army = army + 1 -- land + air
-				end
+		if g_NukeTypes[unit:GetUnitType()] then
+			nukes = nukes + 1
+		elseif unit:IsCombatUnit() then
+			if unit:GetDomainType() == DOMAIN_SEA then
+				navy = navy + 1
+			else
+				army = army + 1 -- land + air
 			end
 		end
 	end
@@ -271,63 +204,37 @@ local function CountMilitary(player)
 end
 
 -- EXPENSIVE: snapshot of every living major civ. Viewer-independent so it can
--- be cached and shared between players in hotseat. Built in a temp table and
--- swapped in only when finished; a failure for one civ never aborts the rest.
+-- be cached and shared between players in hotseat.
 local function ScanAll()
-	local scan = {}
-	for id = 0, MaxMajorCivs() - 1 do
+	g_Scan = {}
+	for id = 0, GameDefines.MAX_MAJOR_CIVS - 1 do
 		local p = Players[id]
 		if p and p:IsAlive() then
-			local nukes, army, navy = 0, 0, 0
-			local ok, n, a, v = pcall(CountMilitary, p)
-			if ok then
-				nukes, army, navy = Num(n), Num(a), Num(v)
-			else
-				LogError("CountMilitary", n)
-			end
-
-			local might = 0
-			local okM, m = pcall(function() return p:GetMilitaryMight() end)
-			if okM then
-				might = Num(m)
-			end
-
-			local civName, leader = "", ""
-			pcall(function()
-				civName = L(p:GetCivilizationShortDescription())
-				leader  = L(p:GetName())
-			end)
-
-			scan[#scan + 1] = {
+			local nukes, army, navy = CountMilitary(p)
+			g_Scan[#g_Scan + 1] = {
 				id      = id,
 				team    = p:GetTeam(),
-				civName = civName,
-				leader  = leader,
+				civName = p:GetCivilizationShortDescription(),
+				leader  = p:GetName(),
 				nukes   = nukes,
 				army    = army,
 				navy    = navy,
-				might   = might,
+				might   = p:GetMilitaryMight(),
 			}
 		end
 	end
-	g_Scan     = scan
 	g_NeedScan = false
 	g_ScanTurn = Game.GetGameTurn()
 end
 
--- CHEAP: O(civs) team lookups. When filtering (multiplayer) only wars against
--- civs the viewer has met (or their own team) are counted, so the marker can
--- never reveal a war with someone the viewer does not know.
-local function IsAtWarWithAnyone(player, filter, activeTeam, activeTeamID)
+-- CHEAP: O(civs) team lookups.
+local function IsAtWarWithAnyone(player)
 	local myID   = player:GetID()
 	local myTeam = player:GetTeam()
 	local team   = Teams[myTeam]
-	if not team then
-		return false
-	end
-	local last = MaxMajorCivs() - 1
+	local last   = GameDefines.MAX_MAJOR_CIVS - 1
 	if CONFIG.WAR_INCLUDES_CITY_STATES then
-		last = MaxCivPlayers() - 1
+		last = GameDefines.MAX_CIV_PLAYERS - 1
 	end
 
 	for id = 0, last do
@@ -336,9 +243,7 @@ local function IsAtWarWithAnyone(player, filter, activeTeam, activeTeamID)
 			if other and other:IsAlive() then
 				local otherTeam = other:GetTeam()
 				if otherTeam ~= myTeam and team:IsAtWar(otherTeam) then
-					if (not filter) or otherTeam == activeTeamID or activeTeam:IsHasMet(otherTeam) then
-						return true
-					end
+					return true
 				end
 			end
 		end
@@ -347,19 +252,16 @@ local function IsAtWarWithAnyone(player, filter, activeTeam, activeTeamID)
 end
 
 -- CHEAP: builds the viewer-specific, sorted list from the cached scan.
--- Returns list, wasFiltered.
 local function BuildList()
-	local list         = {}
-	local activeID     = Game.GetActivePlayer()
-	local activeTeamID = Game.GetActiveTeam()
-	local activeTeam   = Teams[activeTeamID]
-	local filter       = (OnlyMetActive() and activeTeam ~= nil) and true or false
-	local weight       = Num(CONFIG.NUKE_WEIGHT)
+	local list       = {}
+	local activeID   = Game.GetActivePlayer()
+	local activeTeam = Teams[Game.GetActiveTeam()]
+	local filter     = OnlyMetActive() and activeTeam ~= nil
 
 	for _, s in ipairs(g_Scan) do
 		local p = Players[s.id]
 		if p and p:IsAlive() then
-			if (not filter) or s.id == activeID or s.team == activeTeamID or activeTeam:IsHasMet(s.team) then
+			if (not filter) or s.id == activeID or activeTeam:IsHasMet(s.team) then
 				list[#list + 1] = {
 					id      = s.id,
 					team    = s.team,
@@ -369,41 +271,38 @@ local function BuildList()
 					army    = s.army,
 					navy    = s.navy,
 					might   = s.might,
-					score   = s.might + s.nukes * weight,
-					atWar   = IsAtWarWithAnyone(p, filter, activeTeam, activeTeamID),
+					score   = s.might + s.nukes * CONFIG.NUKE_WEIGHT,
+					atWar   = IsAtWarWithAnyone(p),
 				}
 			end
 		end
 	end
 
-	-- deterministic on every client (tie-break on player id; ids are unique so
-	-- the comparator is a strict weak ordering and scores are finite numbers)
+	-- deterministic on every client (tie-break on player id)
 	table.sort(list, function(a, b)
 		if a.score ~= b.score then
 			return a.score > b.score
 		end
 		return a.id < b.id
 	end)
-	return list, filter
+	return list
 end
 
 -- Returns isHot, titleText, descriptionText for the current top two.
-local function BuildStatus(list, filtered)
+local function BuildStatus(list)
 	local a, b = list[1], list[2]
 
 	if not (a and b) then
-		if filtered then
-			return false, TEXT.TITLE_COLD, TEXT.DESC_UNKNOWN
-		end
 		return false, TEXT.TITLE_COLD, TEXT.DESC_ALONE
 	end
 
-	local teamA = Teams[a.team]
-	if teamA and a.team ~= b.team and teamA:IsAtWar(b.team) then
-		-- DESC_HOT / DESC_HOT_NONUKE only take the two civ names
-		local totalNukes = a.nukes + b.nukes
-		local fmt = (totalNukes > 0) and TEXT.DESC_HOT or TEXT.DESC_HOT_NONUKE
-		return true, TEXT.TITLE_HOT, string.format(fmt, a.civName, b.civName)
+	local totalNukes = a.nukes + b.nukes
+
+	if a.team ~= b.team and Teams[a.team]:IsAtWar(b.team) then
+		if totalNukes > 0 then
+			return true, TEXT.TITLE_HOT, string.format(TEXT.DESC_HOT, a.civName, b.civName, totalNukes)
+		end
+		return true, TEXT.TITLE_HOT, string.format(TEXT.DESC_HOT_NONUKE, a.civName, b.civName)
 	end
 
 	if a.nukes > 0 and b.nukes > 0 then
@@ -497,18 +396,16 @@ local function PopulatePopup()
 	g_RowMgr:ResetInstances()
 
 	Controls.Title:SetText(g_Title)
-	-- same text, colour tags stripped (drawn black in the XML)
-	Controls.TitleShadow:SetText((string.gsub(g_Title, "%[[%u%d_]+%]", "")))
+	Controls.TitleShadow:SetText((string.gsub(g_Title, "%[[%u_]+%]", ""))) -- same text, colour tags stripped (drawn black in the XML)
 	Controls.Description:SetText(g_Desc)
 	Controls.PanelHot:SetHide(not g_Hot)
-	Controls.Footer:SetText(TEXT.FOOTER)
+	Controls.Footer:SetText(string.format(TEXT.FOOTER, CONFIG.NUKE_WEIGHT, math.max(g_ScanTurn, 0)))
 
-	-- one bad row must not leave the rest of the popup unfilled
 	for i, e in ipairs(g_List) do
 		if i <= 2 then
-			SafeRun(function() FillSuper(g_SuperMgr:GetInstance(), e, i) end)
+			FillSuper(g_SuperMgr:GetInstance(), e, i)
 		else
-			SafeRun(function() FillRow(g_RowMgr:GetInstance(), e, i) end)
+			FillRow(g_RowMgr:GetInstance(), e, i)
 		end
 	end
 
@@ -539,10 +436,7 @@ local g_LastT   = nil -- last clock reading while animating
 
 local function Clock()
 	if os and os.clock then
-		local ok, t = pcall(os.clock)
-		if ok then
-			return t
-		end
+		return os.clock()
 	end
 	return nil
 end
@@ -573,7 +467,7 @@ end
 
 -- click / key callbacks (they must not forward their arguments to HidePopup)
 local function ClosePopup()
-	SafeRun(HidePopup, false)
+	HidePopup(false)
 end
 
 -------------------------------------------------------------------------------
@@ -589,8 +483,8 @@ local function DoRefresh()
 	if g_NeedScan then
 		ScanAll()
 	end
-	g_List, g_Filtered = BuildList()
-	g_Hot, g_Title, g_Desc = BuildStatus(g_List, g_Filtered)
+	g_List = BuildList()
+	g_Hot, g_Title, g_Desc = BuildStatus(g_List)
 
 	Controls.ColdWarButton:SetHide(false)
 	Controls.HotBar:SetHide(not g_Hot)
@@ -610,9 +504,12 @@ local function RefreshNow(rescan)
 	return SafeRun(DoRefresh)
 end
 
--- Body of the per-frame hook: runs the coalesced refresh and/or the popup
--- animation, and removes itself as soon as neither is pending.
-local function UpdateBody(dt)
+-- Deferred, coalesced refresh (used by game events). Any number of calls in
+-- the same frame result in a single refresh; the per-frame hook is removed as
+-- soon as it has run, so there is no idle cost.
+-- Single per-frame hook: runs the coalesced refresh and/or the popup animation,
+-- and removes itself as soon as neither is pending (zero idle cost).
+OnUpdate = function(dt)
 	if g_Queued then
 		g_Queued = false
 		RefreshNow(false)
@@ -624,7 +521,6 @@ local function UpdateBody(dt)
 			dt = now - g_LastT -- real elapsed seconds
 		end
 		g_LastT = now
-		dt = tonumber(dt)
 		if not dt or dt <= 0 then dt = 0.016 end
 		if dt > 0.1 then dt = 0.1 end -- a hitch must not skip the animation
 		local step = dt / math.max(CONFIG.ANIM_DURATION, 0.001)
@@ -644,31 +540,7 @@ local function UpdateBody(dt)
 	end
 end
 
--- Single per-frame hook. Protected: if anything in the body throws, the hook
--- disarms itself and leaves the popup in a sane state instead of erroring
--- every frame.
-OnUpdate = function(dt)
-	local ok, err = pcall(UpdateBody, dt)
-	if not ok then
-		LogError("OnUpdate", err)
-		g_Queued  = false
-		g_AnimDir = 0
-		pcall(function() ContextPtr:ClearUpdate() end)
-		pcall(function()
-			if not Controls.Popup:IsHidden() then
-				g_AnimV = 1
-				ApplyAnim()
-			end
-		end)
-	end
-end
-
--- Deferred, coalesced refresh (used by game events). Any number of calls in
--- the same frame result in a single refresh.
 local function QueueRefresh(rescan)
-	if g_ShutDown then
-		return
-	end
 	if rescan then
 		g_NeedScan = true
 	end
@@ -683,10 +555,7 @@ local function ShowPopup()
 		return
 	end
 	Controls.Popup:SetHide(false)
-	if not SafeRun(PopulatePopup) then
-		HidePopupNow() -- never leave a half-built popup on screen
-		return
-	end
+	SafeRun(PopulatePopup)
 
 	if CONFIG.ANIM_DURATION <= 0 then
 		g_AnimV, g_AnimDir = 1, 0
@@ -777,7 +646,7 @@ local function OnButtonClicked()
 	end
 end
 
-local function InputHandler(uiMsg, wParam, lParam)
+ContextPtr:SetInputHandler(function(uiMsg, wParam, lParam)
 	if not Controls.Popup:IsHidden() then
 		if uiMsg == KeyEvents.KeyDown and wParam == Keys.VK_ESCAPE then
 			HidePopup(false)
@@ -793,15 +662,6 @@ local function InputHandler(uiMsg, wParam, lParam)
 		end
 	end
 	return false
-end
-
-ContextPtr:SetInputHandler(function(uiMsg, wParam, lParam)
-	local ok, handled = pcall(InputHandler, uiMsg, wParam, lParam)
-	if not ok then
-		LogError("Input", handled)
-		return false -- never swallow input because of our own error
-	end
-	return handled and true or false
 end)
 
 -------------------------------------------------------------------------------
@@ -826,69 +686,41 @@ local function OnActivePlayerChanged()
 	QueueRefresh(false)
 end
 
--- Registered handlers (kept so shutdown can remove exactly what was added).
-local g_Handlers = {}
-
-local function Register(eventName, fn)
-	local wrapped = function(...)
-		if g_ShutDown then
-			return
-		end
-		local ok, err = pcall(fn, ...)
-		if not ok then
-			LogError(eventName, err)
-		end
-	end
-	local ok = pcall(function() Events[eventName].Add(wrapped) end)
-	if ok then
-		g_Handlers[#g_Handlers + 1] = { name = eventName, fn = wrapped }
-	else
-		print("ColdWar UI: event not available: " .. tostring(eventName))
-	end
-end
-
 ContextPtr:SetShutdown(function()
-	g_ShutDown = true
-	for _, h in ipairs(g_Handlers) do
-		pcall(function() Events[h.name].Remove(h.fn) end)
-	end
-	g_Handlers = {}
-	pcall(function() ContextPtr:ClearUpdate() end)
+	Events.ActivePlayerTurnStart.Remove(OnTurnStart)
+	Events.WarStateChanged.Remove(OnWarStateChanged)
+	Events.GameplaySetActivePlayer.Remove(OnActivePlayerChanged)
+	Events.LoadScreenClose.Remove(OnLoadScreenClose)
+	ContextPtr:ClearUpdate()
 end)
 
 -------------------------------------------------------------------------------
 -- INIT
 -------------------------------------------------------------------------------
 local function Initialize()
-	SafeRun(BuildNukeSet)
+	BuildNukeSet()
 
-	SafeRun(function()
-		Controls.ColdWarButton:SetOffsetVal(CONFIG.BUTTON_OFFSET_X, CONFIG.BUTTON_OFFSET_Y)
-		Controls.Popup:SetHide(true)
-	end)
-	SafeRun(ApplyIcons)
+	Controls.ColdWarButton:SetOffsetVal(CONFIG.BUTTON_OFFSET_X, CONFIG.BUTTON_OFFSET_Y)
+	Controls.Popup:SetHide(true)
+	ApplyIcons()
 
-	SafeRun(function()
-		Controls.OthersLabel:SetText(TEXT.OTHERS)
-		Controls.HdrNukes:SetText(TEXT.COL_NUKES)
-		Controls.HdrArmy:SetText(TEXT.COL_ARMY)
-		Controls.HdrNavy:SetText(TEXT.COL_NAVY)
-		Controls.HdrMight:SetText(TEXT.COL_MIGHT)
-	end)
+	Controls.OthersLabel:SetText(TEXT.OTHERS)
+	Controls.HdrNukes:SetText(TEXT.COL_NUKES)
+	Controls.HdrArmy:SetText(TEXT.COL_ARMY)
+	Controls.HdrNavy:SetText(TEXT.COL_NAVY)
+	Controls.HdrMight:SetText(TEXT.COL_MIGHT)
 
-	SafeRun(function()
-		Controls.ColdWarButton:RegisterCallback(Mouse.eLClick, function() SafeRun(OnButtonClicked) end)
-		Controls.CloseButton:RegisterCallback(Mouse.eLClick, ClosePopup)
-		Controls.Backdrop:RegisterCallback(Mouse.eLClick, ClosePopup)
-		Controls.Backdrop:RegisterCallback(Mouse.eRClick, ClosePopup)
-		Controls.PanelCatcher:RegisterCallback(Mouse.eRClick, ClosePopup) -- right click anywhere on the panel
-	end)
+	Controls.ColdWarButton:RegisterCallback(Mouse.eLClick, OnButtonClicked)
+	Controls.CloseButton:RegisterCallback(Mouse.eLClick, ClosePopup)
+	Controls.Backdrop:RegisterCallback(Mouse.eLClick, ClosePopup)
+	Controls.Backdrop:RegisterCallback(Mouse.eRClick, ClosePopup)
+	Controls.PanelCatcher:RegisterCallback(Mouse.eRClick, ClosePopup) -- right click anywhere on the panel
 
 	-- cheap triggers only: your turn starting, a war starting / ending, load, player switch
-	Register("ActivePlayerTurnStart",   OnTurnStart)
-	Register("WarStateChanged",         OnWarStateChanged)
-	Register("GameplaySetActivePlayer", OnActivePlayerChanged)
-	Register("LoadScreenClose",         OnLoadScreenClose)
+	Events.ActivePlayerTurnStart.Add(OnTurnStart)
+	Events.WarStateChanged.Add(OnWarStateChanged)
+	Events.GameplaySetActivePlayer.Add(OnActivePlayerChanged)
+	Events.LoadScreenClose.Add(OnLoadScreenClose)
 
 	QueueRefresh(false)
 end

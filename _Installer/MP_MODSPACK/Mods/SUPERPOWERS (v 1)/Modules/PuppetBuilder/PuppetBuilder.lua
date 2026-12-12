@@ -11,28 +11,15 @@ local CONFIG = {
     },
 }
 
--- Bad config values (nil, strings, 0, negatives, decimals) fall back safely
--- instead of throwing at load time and silently disabling the whole script.
-local function ToPositiveInt(value, default)
-    value = tonumber(value)
-    if not value then return default end
-    return math.max(1, math.floor(value))
-end
-
-local INTERVAL = ToPositiveInt(CONFIG.CHECK_INTERVAL, 4)
-local DEPTH    = ToPositiveInt(CONFIG.QUEUE_DEPTH, 5)
+local INTERVAL = math.max(1, math.floor(CONFIG.CHECK_INTERVAL))
+local DEPTH    = math.max(1, math.floor(CONFIG.QUEUE_DEPTH))
 
 local PROCESS_WEALTH = GameInfo.Processes["PROCESS_WEALTH"]
 local FOCUS_PROD     = CityAIFocusTypes.CITY_AI_FOCUS_TYPE_PRODUCTION
 local FOCUS_GOLD     = CityAIFocusTypes.CITY_AI_FOCUS_TYPE_GOLD
 
 local excluded = {}
-for _, t in ipairs(CONFIG.EXCLUDED_BUILDINGS or {}) do
-    excluded[t] = true
-    if not GameInfo.Buildings[t] then
-        print("PuppetBuilder: unknown building in EXCLUDED_BUILDINGS: " .. tostring(t))
-    end
-end
+for _, t in ipairs(CONFIG.EXCLUDED_BUILDINGS) do excluded[t] = true end
 
 -- Eligible buildings are worked out once, then reused every check.
 local buildingCache
@@ -41,12 +28,9 @@ local function IsAllowed(building)
     if excluded[building.Type] then return false end
     local class = GameInfo.BuildingClasses[building.BuildingClass]
     if class then
-        -- world wonders (and team-limited wonders)
-        if not CONFIG.INCLUDE_WORLD_WONDERS then
-            if class.MaxGlobalInstances and class.MaxGlobalInstances > 0 then return false end
-            if class.MaxTeamInstances and class.MaxTeamInstances > 0 then return false end
+        if not CONFIG.INCLUDE_WORLD_WONDERS and class.MaxGlobalInstances and class.MaxGlobalInstances > 0 then
+            return false
         end
-        -- national wonders
         if not CONFIG.INCLUDE_NATIONAL_WONDERS and class.MaxPlayerInstances and class.MaxPlayerInstances == 1 then
             return false
         end
@@ -58,10 +42,8 @@ local function GetBuildingCache()
     if buildingCache then return buildingCache end
     local list = {}
     for building in GameInfo.Buildings() do
-        -- Cost <= 0 means "not a normal production item" (faith-only, free/hidden
-        -- buildings granted by other effects), so those are skipped entirely.
-        local cost = building.Cost
-        if cost and cost > 0 and IsAllowed(building) then
+        if IsAllowed(building) then
+            local cost = (building.Cost and building.Cost >= 0) and building.Cost or math.huge
             list[#list + 1] = { id = building.ID, cost = cost }
         end
     end
@@ -74,21 +56,15 @@ local function GetBuildingCache()
     return list
 end
 
--- One pass over the cache, returns up to maxCount buildable IDs (cheapest first).
--- CanConstruct already rejects buildings that are in the city's queue, so no
--- separate "already queued" bookkeeping is needed.
-local function FindBuildings(city, maxCount)
-    local found = {}
-    if maxCount <= 0 then return found end
+local function FindNextBuilding(city, queued)
     local list = GetBuildingCache()
     for i = 1, #list do
         local id = list[i].id
-        if city:CanConstruct(id) then
-            found[#found + 1] = id
-            if #found >= maxCount then break end
+        if not queued[id] and city:CanConstruct(id) then
+            return id
         end
     end
-    return found
+    return nil
 end
 
 local function SetFocus(city, focus)
@@ -100,6 +76,7 @@ end
 local function HandlePuppet(city)
     local queueLen  = city:GetOrderQueueLength()
     local onProcess = queueLen > 0 and city:IsProductionProcess()
+    local queued    = {}
 
     -- already busy with a full queue of real orders: nothing to do
     if queueLen >= DEPTH and not onProcess then
@@ -107,11 +84,9 @@ local function HandlePuppet(city)
         return
     end
 
-    -- a Wealth process gets cleared if we find real work, so it doesn't count toward depth
-    local usedSlots = onProcess and 0 or queueLen
-    local picks = FindBuildings(city, DEPTH - usedSlots)
+    local nextBuilding = FindNextBuilding(city, queued)
 
-    if #picks == 0 then
+    if not nextBuilding then
         if queueLen == 0 or onProcess then
             SetFocus(city, FOCUS_GOLD)
             if queueLen == 0 and PROCESS_WEALTH then
@@ -126,14 +101,18 @@ local function HandlePuppet(city)
     SetFocus(city, FOCUS_PROD)
     if onProcess then
         city:ClearOrderQueue()
+        queueLen = 0
     end
 
-    for i = 1, #picks do
-        city:PushOrder(OrderTypes.ORDER_CONSTRUCT, picks[i], -1, false, false, true)
+    while nextBuilding and queueLen < DEPTH do
+        city:PushOrder(OrderTypes.ORDER_CONSTRUCT, nextBuilding, -1, false, false, true)
+        queued[nextBuilding] = true
+        queueLen = queueLen + 1
+        nextBuilding = (queueLen < DEPTH) and FindNextBuilding(city, queued) or nil
     end
 end
 
-local function PuppetBuilder_DoTurn(playerID)
+function PuppetBuilder_DoTurn(playerID)
     -- the player ID offset spreads players across different turns
     if (Game.GetGameTurn() + playerID) % INTERVAL ~= 0 then return end
 
@@ -142,11 +121,9 @@ local function PuppetBuilder_DoTurn(playerID)
     if CONFIG.HUMANS_ONLY and not player:IsHuman() then return end
 
     for city in player:Cities() do
-        if city:IsPuppet() and not city:IsRazing() then
+        if city:IsPuppet() then
             local ok, err = pcall(HandlePuppet, city)
-            if not ok then
-                print("PuppetBuilder error (" .. tostring(city:GetName()) .. "): " .. tostring(err))
-            end
+            if not ok then print("PuppetBuilder error: " .. tostring(err)) end
         end
     end
 end

@@ -35,21 +35,16 @@
 -- outside-range pass) gets a Landmark. With ANTIQUITY_GIVE_ARTIFACT the site
 -- is instead turned into an artifact and removed, with no Landmark.
 -- Sites are never covered by ordinary improvements (farms etc.).
--- Forts and Citadels are never replaced by a Landmark.
 --
 -- MULTIPLAYER SAFETY
 --   * Runs only from GameEvents.PlayerDoTurn (fires on every machine).
 --   * Deterministic: no randomness, no clocks, no UI, no "active player"
 --     queries; only explicit player/team queries on real game state.
---   * Stateless: schedules come from (game turn + city/player ID), so
---     reloads and late joins cannot put machines out of step.
---   * Fixed iteration order everywhere (engine city order, fixed tile scan,
---     plot index order for the outside-range pass).
---   * No cached game state at all: only database tables are cached. Every
---     map query is made live, so a client that loads late computes exactly
---     what the others do (a cached list of map tiles would NOT be safe:
---     resources can appear during the game and a reloaded client would see
---     them while a long-running client would not).
+--   * Stateless: schedules come from (game turn + city ID), so reloads and
+--     late joins cannot put machines out of step.
+--   * Fixed iteration order everywhere (engine city order, fixed tile scan).
+--   * No cached game state: only database tables and plot handles are cached,
+--     so a client that loads late computes exactly what the others do.
 --   * Every engine call that fails is isolated with pcall (same result on all
 --     clients, and it can never break the turn for other scripts).
 --   * Every player must run the identical file INCLUDING the CONFIG table.
@@ -61,13 +56,11 @@
 --   * Candidate selection stops early once strategic tiles fill the quota;
 --     builds are tried best-first so most tiles need one or two CanBuild calls;
 --     water/mountain tiles skip the generic search; once the "other" quota is
---     full, both the generic CanBuild search and the unique-replacement search
---     are skipped.
+--     full, the generic CanBuild search is skipped entirely.
 --   * The enemy-nearby repair check only runs for tiles that are actually
 --     pillaged, on a city's repair turns.
---   * The optional outside-range pass walks the map once per player every
---     OUTSIDE_RANGE_INTERVAL turns, testing ownership first (one cheap call
---     per tile) and stopping as soon as its quotas are full.
+--   * The optional outside-range pass scans only a cached list of
+--     strategic/luxury/antiquity resource tiles, not the whole map.
 --==========================================================================
 
 local CONFIG = {
@@ -115,10 +108,10 @@ local CONFIG = {
 	-- Strategic/luxury resource tiles that are inside our borders but not
 	-- covered by any city's range. With BUILD_RANGE 5 the city pass already
 	-- covers every tile a city can normally own, so this only matters for
-	-- tiles claimed by Citadels and similar edge cases. It walks the map once
-	-- per run (ownership test first, stops early), so keep the interval
-	-- reasonable on very large maps. Up to PER_RUN tiles (plus the bonus-tech
-	-- extras) are improved per run.
+	-- tiles claimed by Citadels and similar edge cases. It checks a cached
+	-- list of every strategic/luxury/antiquity resource tile on the map, so it
+	-- is cheap. Up to PER_RUN tiles (plus the bonus-tech extras) are improved
+	-- per run.
 	OUTSIDE_RANGE_ENABLED  = true,
 	OUTSIDE_RANGE_INTERVAL = 6,        -- each player runs this every N turns
 	OUTSIDE_RANGE_PER_RUN  = 3,        -- improvements allowed per run
@@ -171,15 +164,14 @@ local CONFIG = {
 	PREFERRED_IMPROVEMENTS = {
 		"IMPROVEMENT_LUMBERMILL",
 		"IMPROVEMENT_FARM",
-		"IMPROVEMENT_MINE",
+		"IMPROVEMENT_MINE",		
 	},
 	LAST_RESORT_IMPROVEMENTS = {
-		"IMPROVEMENT_FARM",
+		"IMPROVEMENT_TRADING_POST",
 	},
 
 	-- Never auto-built (unit-consuming builds are excluded automatically).
-	-- Landmark and dig are handled only by the antiquity feature. Anything
-	-- listed here is also never overwritten by a Landmark (Forts/Citadels).
+	-- Landmark and dig are handled only by the antiquity feature.
 	EXCLUDED_IMPROVEMENTS = {
 		"IMPROVEMENT_FORT",
 		"IMPROVEMENT_CITADEL",
@@ -210,7 +202,6 @@ local function dprint(...)
 	if DEBUG then print("[AutoImprovements]", ...) end
 end
 
-local BASE_PER_TURN    = math.max(1, math.floor(CONFIG.BASE_PER_TURN))
 local BUILD_INTERVAL   = math.max(1, math.floor(CONFIG.BUILD_INTERVAL))
 local BUILD_RANGE      = math.max(1, math.floor(CONFIG.BUILD_RANGE))
 local REPAIR_INTERVAL  = math.max(1, math.floor(CONFIG.REPAIR_INTERVAL))
@@ -226,9 +217,6 @@ local OUTSIDE_INTERVAL  = math.max(1, math.floor(CONFIG.OUTSIDE_RANGE_INTERVAL))
 local OUTSIDE_PER_RUN   = math.max(1, math.floor(CONFIG.OUTSIDE_RANGE_PER_RUN))
 local FOREST_ID         = GameInfoTypes["FEATURE_FOREST"]
 local FOREST_RANGE      = math.max(0, math.floor(CONFIG.FOREST_RANGE))
-
--- Number of tiles in a hex area of radius BUILD_RANGE (centre included)
-local RANGE_PLOT_COUNT  = 1 + 3 * BUILD_RANGE * (BUILD_RANGE + 1)
 
 -- Unique improvement handling and the Iroquois farm exception
 local UNIQUE_REPLACE   = CONFIG.UNIQUE_REPLACE_GENERIC
@@ -414,7 +402,7 @@ for d = 1, BUILD_RANGE do outerBuckets[d] = {} end
 --------------------------------------------------------------------------
 local function GetActionsPerTurn(iTeam)
 	local team = Teams[iTeam]
-	local count = BASE_PER_TURN
+	local count = CONFIG.BASE_PER_TURN
 	for i = 1, #bonusTechIDs do
 		if team:IsHasTech(bonusTechIDs[i]) then count = count + 1 end
 	end
@@ -515,26 +503,16 @@ end
 local rangeWarned = false
 
 -- Fills scratchPlots with the player's owned, non-city tiles near the city,
--- nearest first, and returns the count. Entries past the returned count are
--- stale and must be ignored.
+-- nearest first, and returns the count.
 local function CollectCityPlots(pCity, iPlayer)
 	local n = 0
 	local inner = {}
 	local numPlots = pCity:GetNumCityPlots()
-
-	-- The engine's list may cover a larger radius than BUILD_RANGE (it is
-	-- radius 3 in the base game): trim it so BUILD_RANGE is always honoured.
-	local trim = numPlots > RANGE_PLOT_COUNT
-	local cx, cy
-	if trim then cx, cy = pCity:GetX(), pCity:GetY() end
-
 	for i = 0, numPlots - 1 do
 		local pPlot = pCity:GetCityIndexPlot(i)
 		if pPlot then
-			local px, py = pPlot:GetX(), pPlot:GetY()
-			inner[py * 4096 + px] = true
-			if pPlot:GetOwner() == iPlayer and not pPlot:IsCity()
-				and (not trim or Map.PlotDistance(cx, cy, px, py) <= BUILD_RANGE) then
+			inner[pPlot:GetY() * 4096 + pPlot:GetX()] = true
+			if pPlot:GetOwner() == iPlayer and not pPlot:IsCity() then
 				n = n + 1
 				scratchPlots[n] = pPlot
 			end
@@ -542,7 +520,7 @@ local function CollectCityPlots(pCity, iPlayer)
 	end
 
 	-- Only scan further out if the engine's list does not already cover the range
-	if numPlots < RANGE_PLOT_COUNT then
+	if numPlots < 1 + 3 * BUILD_RANGE * (BUILD_RANGE + 1) then
 		local ok, result = pcall(CollectOuterPlots, pCity, iPlayer, inner, n)
 		if ok then
 			n = result
@@ -583,7 +561,6 @@ local artifactWarned = false
 
 -- Handles one tile. Returns true when it acted on a site.
 local function ProcessSite(pPlot, iPlayer, iTeam, team)
-	if pPlot:IsCity() then return false end
 	local resID = pPlot:GetResourceType(iTeam)
 	if resID == nil or resID < 0 then return false end
 	local tech = siteReveal[resID]
@@ -609,10 +586,6 @@ local function ProcessSite(pPlot, iPlayer, iTeam, team)
 			return false
 		end
 	end
-
-	-- Never overwrite a Fort/Citadel (or any other excluded improvement)
-	-- with a Landmark: leave the site alone
-	if imp ~= NO_IMPROVEMENT and excluded[imp] then return false end
 
 	-- Strategic/luxury or great person improvement already here: no Landmark,
 	-- the site is simply removed
@@ -685,16 +658,15 @@ end
 -- Improved tile: replace a non-connecting improvement of ours once the
 -- resource's proper improvement is available. On a tile with no resource,
 -- a plain improvement is swapped for the civ's unique improvement (if any
--- is legal there and UNIQUE_REPLACE_GENERIC is on). allowUnique=false skips
--- that swap search (used once the "other" quota is already full).
-local function ChooseUpgrade(pPlot, iPlayer, iTeam, imp, available, allowUnique)
+-- is legal there and UNIQUE_REPLACE_GENERIC is on).
+local function ChooseUpgrade(pPlot, iPlayer, iTeam, imp, available)
 	if not buildable[imp] then return nil end
 	local resID = pPlot:GetResourceType(iTeam)
 	if resID == nil or resID < 0 then
 		-- No resource: swap a plain improvement for the civ's unique one
 		-- (an Iroquois farm kept on a forest is left alone, otherwise the
 		-- Longhouse would immediately replace it)
-		if allowUnique and UNIQUE_REPLACE and improvementCiv[imp] == nil
+		if UNIQUE_REPLACE and improvementCiv[imp] == nil
 			and not (IROQUOIS_KEEP_FOREST and imp == FARM_ID
 				and pPlot:GetFeatureType() == FOREST_ID
 				and Players[iPlayer]:GetCivilizationType() == IROQUOIS_ID) then
@@ -782,7 +754,7 @@ local function BuildForCity(pCity, iPlayer, iTeam, builds, nBuilds, available, p
 				b, tier = ChooseForEmpty(pPlot, iPlayer, iTeam, builds, nBuilds, available, generic)
 			end
 		else
-			b, tier = ChooseUpgrade(pPlot, iPlayer, iTeam, imp, available, #others < perTurn)
+			b, tier = ChooseUpgrade(pPlot, iPlayer, iTeam, imp, available)
 			if b and SKIP_ENEMY and BlockedByEnemy(pPlot, iTeam) then b = nil end
 		end
 
@@ -804,20 +776,42 @@ end
 -- Strategic / luxury resource tiles (and antiquity sites) anywhere inside the
 -- player's borders. City passes run first, so this mostly finds tiles beyond
 -- every city's reach. Only connecting improvements are placed here.
---
--- The map is walked live in plot index order (identical on every client).
--- Nothing about the map is cached between runs: resources can appear during
--- the game, and a cached list would differ between a long-running client and
--- one that reloaded, which would desync.
 --------------------------------------------------------------------------
+
+-- Plot handles of every strategic/luxury/antiquity-site resource tile.
+-- Built once, in plot index order (identical on every client). Only
+-- handles are cached; everything is re-checked live when used.
+local resourcePlots = nil
+local function GetResourcePlots()
+	if resourcePlots == nil then
+		local list, n = {}, 0
+		for i = 0, Map.GetNumPlots() - 1 do
+			local pPlot = Map.GetPlotByIndex(i)
+			if pPlot then
+				local resID = pPlot:GetResourceType(-1)   -- -1 = real resource, ignores team visibility
+				if resID ~= nil and resID >= 0 then
+					local tier = resourceTier[resID]
+					if (tier and tier <= 2) or siteReveal[resID] ~= nil then
+						n = n + 1
+						list[n] = pPlot
+					end
+				end
+			end
+		end
+		resourcePlots = list
+	end
+	return resourcePlots
+end
+
 local function ImproveOutsideRange(iPlayer, iTeam, available, perRun, antActive)
 	local tiers = { {}, {} }
 	local team = Teams[iTeam]
 	local antDone, antCap = 0, ANT_PER_TURN * 2
+	local plots = GetResourcePlots()
 
-	for i = 0, Map.GetNumPlots() - 1 do
-		local pPlot = Map.GetPlotByIndex(i)
-		if pPlot and pPlot:GetOwner() == iPlayer and not pPlot:IsCity() then
+	for i = 1, #plots do
+		local pPlot = plots[i]
+		if pPlot:GetOwner() == iPlayer and not pPlot:IsCity() then
 			local resID = pPlot:GetResourceType(iTeam)   -- team view: hidden resources stay hidden
 			if resID ~= nil and resID >= 0 then
 				if siteReveal[resID] ~= nil then
@@ -845,9 +839,6 @@ local function ImproveOutsideRange(iPlayer, iTeam, available, perRun, antActive)
 				end
 			end
 		end
-
-		-- Strategic quota full and no antiquity work left: nothing can improve
-		if #tiers[1] >= perRun and (not antActive or antDone >= antCap) then break end
 	end
 
 	ApplyTiers(tiers, perRun, iPlayer)
@@ -940,7 +931,7 @@ local function DoTurn(iPlayer)
 
 	-- Guarded separately: a failure here must not affect the city passes
 	if outsideDue and (nBuilds > 0 or antActive) then
-		local perRun = OUTSIDE_PER_RUN + (perTurn - BASE_PER_TURN)
+		local perRun = OUTSIDE_PER_RUN + (perTurn - CONFIG.BASE_PER_TURN)
 		local ok, err = pcall(ImproveOutsideRange, iPlayer, iTeam, available, perRun, antActive)
 		if not ok and not outsideWarned then
 			outsideWarned = true

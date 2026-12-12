@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<glyphgen>
+    <textures width="512" height="512">
+        <texture name="" src="Instrument16.dds" allowcolor="1" alloweffects="1" inuse="1" />
+        <texture name="Instrument16Base" src="Instrument16Base.dds" allowcolor="1" alloweffects="1" inuse="1" />
+        <texture name="Instrument16Soft" src="Instrument16Soft.dds" allowcolor="1" alloweffects="1" inuse="1" />
+        <texture name="Instrument16Shadow" src="Instrument16Shadow.dds" allowcolor="1" alloweffects="1" inuse="1" />
+        <texture name="Instrument16Stroke" src="Instrument16Stroke.dds" allowcolor="1" alloweffects="1" inuse="1" />
+    </textures>
+    <styles count="6">
+        <style name="">
+            <layers count="1">
+                <layer tex="" />
+            </layers>
+        </style>
+        <style name="Base">
+            <layers count="1">
+                <layer tex="Instrument16Base" />
+            </layers>
+        </style>
+        <style name="Soft">
+            <layers count="2">
+                <layer tex="Instrument16Base" />
+                <layer tex="Instrument16Soft" />
+            </layers>
+        </style>
+        <style name="Shadow">
+            <layers count="2">
+                <layer tex="Instrument16Base" />
+                <layer tex="Instrument16Shadow" />
+            </layers>
+        </style>
+        <style name="Stroke">
+            <layers count="2">
+                <layer tex="Instrument16Base" />
+                <layer tex="Instrument16Stroke" />
+            </layers>
+        </style>
+        <style name="SoftShadow">
+            <layers count="3">
+                <layer tex="Instrument16Base" />
+                <layer tex="Instrument16Shadow" />
+                <layer tex="Instrument16Soft" />
+            </layers>
+        </style>
+    </styles>
+    <glyphs fudgeadv="0" ascadj="2" spacing="6" count="195" height="16" ascent="14" descent="4">
+        <glyph ch="32" u="12" v="12" width="0" height="0" a="0" b="3" c="0" originx="0" originy="0" />
+        <glyph ch="33" u="24" v="12" width="2" height="12" a="1" b="3" c="0" originx="1" originy="12" />
+        <glyph ch="34" u="38" v="12" width="4" height="4" a="1" b="5" c="0" originx="1" originy="11" />
+        <glyph ch="35" u="54" v="12" width="10" height="11" a="0" b="10" c="0" originx="0" originy="11" />
+        <glyph ch="36" u="76" v="12" width="7" height="15" a="0" b="7" c="0" originx="0" originy="13" />
+        <glyph ch="37" u="95" v="12" width="9" height="11" a="0" b="9" c="0" originx="0" originy="11" />
+        <glyph ch="38" u="116" v="12" width="10" height="11" a="0" b="9" c="0" originx="0" originy="11" />
+        <glyph ch="39" u="138" v="12" width="2" height="4" a="1" b="3" c="0" originx="1" originy="11" />
+        <glyph ch="40" u="152" v="12" width="4" height="14" a="1" b="4" c="0" originx="1" originy="12" />
+        <glyph ch="41" u="168" v="12" width="5" height="14" a="0" b="5" c="0" originx="0" originy="12" />
+        <glyph ch="42" u="185" v="12" width="5" height="5" a="1" b="6" c="0" originx="1" originy="12" />
+        <glyph ch="43" u="202" v="12" width="8" height="7" a="0" b="9" c="0" originx="0" originy="9" />
+        <glyph ch="44" u="222" v="12" width="3" height="5" a="0" b="3" c="0" originx="0" originy="2" />
+        <glyph ch="45" u="237" v="12" width="5" height="1" a="1" b="6" c="0" originx="1" originy="5" />
+        <glyph ch="46" u="254" v="12" width="3" height="2" a="0" b="3" c="0" originx="0" originy="2" />
+        <glyph ch="47" u="269" v="12" width="4" height="15" a="0" b="4" c="0" originx="0" originy="13" />
+        <glyph ch="48" u="285" v="12" width="7" height="11" a="0" b="7" c="0" originx="0" originy="11" />
+        <glyph ch="49" u="304" v="12" width="4" height="11" a="0" b="4" c="0" originx="0" originy="11" />
+        <glyph ch="50" u="320" v="12" width="7" height="11" a="0" b="6" c="0" originx="0" originy="11" />
+        <glyph ch="51" u="339" v="12" width="6" height="11" a="0" b="6" c="0" originx="0" originy="11" />
+        <glyph ch="52" u="357" v="12" width="7" height="11" a="0" b="6" c="0" originx="0" originy="11" />
+        <glyph ch="53" u="376" v="12" width="6" height="12" a="0" b="6" c="0" originx="0" originy="12" />
+        <glyph ch="54" u="394" v="12" width="6" height="13" a="0" b="6" c="0" originx="0" originy="13" />
+        <glyph ch="55" u="412" v="12" width="6" height="11" a="0" b="6" c="0" originx="0" originy="11" />
+        <glyph ch="56" u="430" v="12" width="7" height="11" a="0" b="7" c="0" originx="0" originy="11" />
+        <glyph ch="57" u="449" v="12" width="6" height="12" a="0" b="6" c="0" originx="0" originy="11" />
+        <glyph ch="58" u="467" v="12" width="3" height="8" a="0" b="3" c="0" originx="0" originy="8" />
+        <glyph ch="59" u="482" v="12" width="3" height="11" a="0" b="3" c="0" originx="0" originy="8" />
+        <glyph ch="60" u="12" v="39" width="8" height="6" a="0" b="9" c="0" originx="0" originy="9" />
+        <glyph ch="61" u="32" v="39" width="8" height="4" a="0" b="9" c="0" originx="0" originy="8" />
+        <glyph ch="62" u="52" v="39" width="8" height="6" a="0" b="9" c="0" originx="0" originy="9" />
+        <glyph ch="63" u="72" v="39" width="5" height="12" a="0" b="5" c="0" originx="0" originy="12" />
+        <glyph ch="64" u="89" v="39" width="10" height="11" a="0" b="11" c="0" originx="0" originy="9" />
+        <glyph ch="65" u="111" v="39" width="9" height="11" a="-1" b="8" c="0" originx="-1" originy="11" />
+        <glyph ch="66" u="132" v="39" width="8" height="11" a="0" b="8" c="0" originx="0" originy="11" />
+        <glyph ch="67" u="152" v="39" width="8" height="11" a="0" b="8" c="0" originx="0" originy="11" />
+        <glyph ch="68" u="172" v="39" width="8" height="11" a="0" b="8" c="0" originx="0" originy="11" />
+        <glyph ch="69" u="192" v="39" width="7" height="11" a="0" b="7" c="0" originx="0" originy="11" />
+        <glyph ch="70" u="211" v="39" width="7" height="11" a="0" b="7" c="0" originx="0" originy="11" />
+        <glyph ch="71" u="230" v="39" width="8" height="11" a="0" b="8" c="0" originx="0" originy="11" />
+        <glyph ch="72" u="250" v="39" width="9" height="11" a="0" b="9" c="0" originx="0" originy="11" />
+        <glyph ch="73" u="271" v="39" width="4" height="11" a="0" b="4" c="0" originx="0" originy="11" />
+        <glyph ch="74" u="287" v="39" width="5" height="14" a="-1" b="5" c="0" originx="-1" originy="11" />
+        <glyph ch="75" u="304" v="39" width="9" height="11" a="0" b="8" c="0" originx="0" originy="11" />
+        <glyph ch="76" u="325" v="39" width="7" height="11" a="0" b="7" c="0" originx="0" originy="11" />
+        <glyph ch="77" u="344" v="39" width="11" height="11" a="0" b="11" c="0" originx="0" originy="11" />
+        <glyph ch="78" u="367" v="39" width="9" height="11" a="0" b="9" c="0" originx="0" originy="11" />
+        <glyph ch="79" u="388" v="39" width="8" height="11" a="0" b="9" c="0" originx="0" originy="11" />
+        <glyph ch="80" u="408" v="39" width="8" height="11" a="0" b="7" c="0" originx="0" originy="11" />
+        <glyph ch="81" u="428" v="39" width="9" height="14" a="0" b="9" c="0" originx="0" originy="11" />
+        <glyph ch="82" u="449" v="39" width="9" height="11" a="0" b="8" c="0" originx="0" originy="11" />
+        <glyph ch="83" u="470" v="39" width="7" height="11" a="0" b="7" c="0" originx="0" originy="11" />
+        <glyph ch="84" u="489" v="39" width="8" height="11" a="0" b="7" c="0" originx="0" originy="11" />
+        <glyph ch="85" u="12" v="65" width="9" height="11" a="0" b="9" c="0" originx="0" originy="11" />
+        <glyph ch="86" u="33" v="65" width="9" height="12" a="-1" b="8" c="0" originx="-1" originy="11" />
+        <glyph ch="87" u="54" v="65" width="12" height="12" a="-1" b="11" c="0" originx="-1" originy="11" />
+        <glyph ch="88" u="78" v="65" width="9" height="11" a="0" b="9" c="0" originx="0" originy="11" />
+        <glyph ch="89" u="99" v="65" width="9" height="11" a="-1" b="9" c="0" originx="-1" originy="11" />
+        <glyph ch="90" u="120" v="65" width="7" height="12" a="0" b="7" c="0" originx="0" originy="12" />
+        <glyph ch="91" u="139" v="65" width="4" height="13" a="1" b="4" c="0" originx="1" originy="12" />
+        <glyph ch="92" u="155" v="65" width="4" height="15" a="0" b="4" c="0" originx="0" originy="13" />
+        <glyph ch="93" u="171" v="65" width="3" height="13" a="1" b="4" c="0" originx="1" originy="12" />
+        <glyph ch="94" u="186" v="65" width="5" height="5" a="1" b="6" c="0" originx="1" originy="12" />
+        <glyph ch="95" u="203" v="65" width="6" height="1" a="0" b="6" c="0" originx="0" originy="-1" />
+        <glyph ch="96" u="221" v="65" width="5" height="3" a="0" b="6" c="0" originx="0" originy="12" />
+        <glyph ch="97" u="238" v="65" width="7" height="8" a="0" b="6" c="0" originx="0" originy="8" />
+        <glyph ch="98" u="257" v="65" width="7" height="12" a="0" b="7" c="0" originx="0" originy="12" />
+        <glyph ch="99" u="276" v="65" width="6" height="8" a="0" b="5" c="0" originx="0" originy="8" />
+        <glyph ch="100" u="294" v="65" width="8" height="12" a="0" b="7" c="0" originx="0" originy="12" />
+        <glyph ch="101" u="314" v="65" width="6" height="8" a="0" b="6" c="0" originx="0" originy="8" />
+        <glyph ch="102" u="332" v="65" width="5" height="12" a="0" b="5" c="0" originx="0" originy="12" />
+        <glyph ch="103" u="349" v="65" width="7" height="13" a="0" b="6" c="0" originx="0" originy="10" />
+        <glyph ch="104" u="368" v="65" width="8" height="12" a="0" b="8" c="0" originx="0" originy="12" />
+        <glyph ch="105" u="388" v="65" width="4" height="11" a="0" b="4" c="0" originx="0" originy="11" />
+        <glyph ch="106" u="404" v="65" width="4" height="14" a="-1" b="4" c="0" originx="-1" originy="11" />
+        <glyph ch="107" u="420" v="65" width="8" height="12" a="0" b="7" c="0" originx="0" originy="12" />
+        <glyph ch="108" u="440" v="65" width="4" height="12" a="0" b="4" c="0" originx="0" originy="12" />
+        <glyph ch="109" u="456" v="65" width="12" height="8" a="0" b="11" c="0" originx="0" originy="8" />
+        <glyph ch="110" u="480" v="65" width="8" height="8" a="0" b="8" c="0" originx="0" originy="8" />
+        <glyph ch="111" u="12" v="92" width="7" height="8" a="0" b="7" c="0" originx="0" originy="8" />
+        <glyph ch="112" u="31" v="92" width="7" height="11" a="0" b="7" c="0" originx="0" originy="8" />
+        <glyph ch="113" u="50" v="92" width="7" height="11" a="0" b="7" c="0" originx="0" originy="8" />
+        <glyph ch="114" u="69" v="92" width="6" height="8" a="0" b="5" c="0" originx="0" originy="8" />
+        <glyph ch="115" u="87" v="92" width="5" height="8" a="0" b="5" c="0" originx="0" originy="8" />
+        <glyph ch="116" u="104" v="92" width="4" height="10" a="0" b="4" c="0" originx="0" originy="10" />
+        <glyph ch="117" u="120" v="92" width="7" height="8" a="0" b="7" c="0" originx="0" originy="8" />
+        <glyph ch="118" u="139" v="92" width="8" height="8" a="-1" b="7" c="0" originx="-1" originy="8" />
+        <glyph ch="119" u="159" v="92" width="11" height="8" a="-1" b="11" c="0" originx="-1" originy="8" />
+        <glyph ch="120" u="182" v="92" width="8" height="8" a="-1" b="7" c="0" originx="-1" originy="8" />
+        <glyph ch="121" u="202" v="92" width="8" height="11" a="-1" b="7" c="0" originx="-1" originy="8" />
+        <glyph ch="122" u="222" v="92" width="6" height="8" a="0" b="6" c="0" originx="0" originy="8" />
+        <glyph ch="123" u="240" v="92" width="5" height="13" a="0" b="5" c="0" originx="0" originy="12" />
+        <glyph ch="124" u="257" v="92" width="2" height="15" a="1" b="3" c="0" originx="1" originy="13" />
+        <glyph ch="125" u="271" v="92" width="4" height="13" a="1" b="4" c="0" originx="1" originy="12" />
+        <glyph ch="126" u="287" v="92" width="7" height="2" a="1" b="8" c="0" originx="1" originy="7" />
+        <glyph ch="160" u="306" v="92" width="0" height="0" a="0" b="3" c="0" originx="0" originy="0" />
+        <glyph ch="161" u="318" v="92" width="2" height="11" a="1" b="3" c="0" originx="1" originy="8" />
+        <glyph ch="162" u="332" v="92" width="6" height="12" a="0" b="5" c="0" originx="0" originy="10" />
+        <glyph ch="163" u="350" v="92" width="8" height="11" a="0" b="8" c="0" originx="0" originy="11" />
+        <glyph ch="164" u="370" v="92" width="8" height="8" a="0" b="8" c="0" originx="0" originy="9" />
+        <glyph ch="165" u="390" v="92" width="9" height="11" a="0" b="8" c="0" originx="0" originy="11" />
+        <glyph ch="166" u="411" v="92" width="1" height="15" a="1" b="2" c="0" originx="1" originy="11" />
+        <glyph ch="167" u="424" v="92" width="6" height="14" a="0" b="6" c="0" originx="0" originy="11" />
+        <glyph ch="168" u="442" v="92" width="6" height="2" a="0" b="7" c="0" originx="0" originy="11" />
+        <glyph ch="169" u="460" v="92" width="13" height="12" a="0" b="13" c="0" originx="0" originy="12" />
+        <glyph ch="170" u="485" v="92" width="6" height="6" a="0" b="6" c="0" originx="0" originy="12" />
+        <glyph ch="171" u="12" v="119" width="6" height="6" a="0" b="7" c="0" originx="0" originy="7" />
+        <glyph ch="172" u="30" v="119" width="9" height="3" a="0" b="9" c="0" originx="0" originy="7" />
+        <glyph ch="173" u="51" v="119" width="5" height="1" a="0" b="5" c="0" originx="0" originy="4" />
+        <glyph ch="174" u="68" v="119" width="13" height="12" a="0" b="13" c="0" originx="0" originy="12" />
+        <glyph ch="175" u="93" v="119" width="6" height="1" a="0" b="7" c="0" originx="0" originy="11" />
+        <glyph ch="176" u="111" v="119" width="5" height="5" a="1" b="6" c="0" originx="1" originy="12" />
+        <glyph ch="177" u="128" v="119" width="9" height="9" a="0" b="9" c="0" originx="0" originy="10" />
+        <glyph ch="178" u="149" v="119" width="5" height="6" a="0" b="5" c="0" originx="0" originy="11" />
+        <glyph ch="179" u="166" v="119" width="5" height="6" a="0" b="5" c="0" originx="0" originy="11" />
+        <glyph ch="180" u="183" v="119" width="5" height="3" a="0" b="6" c="0" originx="0" originy="12" />
+        <glyph ch="181" u="200" v="119" width="8" height="10" a="1" b="8" c="0" originx="1" originy="7" />
+        <glyph ch="182" u="220" v="119" width="8" height="13" a="0" b="8" c="0" originx="0" originy="11" />
+        <glyph ch="183" u="240" v="119" width="2" height="2" a="0" b="2" c="0" originx="0" originy="7" />
+        <glyph ch="184" u="254" v="119" width="4" height="4" a="0" b="5" c="0" originx="0" originy="0" />
+        <glyph ch="185" u="270" v="119" width="3" height="6" a="1" b="4" c="0" originx="1" originy="11" />
+        <glyph ch="186" u="285" v="119" width="6" height="6" a="0" b="6" c="0" originx="0" originy="12" />
+        <glyph ch="187" u="303" v="119" width="5" height="6" a="1" b="6" c="0" originx="1" originy="7" />
+        <glyph ch="188" u="320" v="119" width="11" height="11" a="1" b="11" c="0" originx="1" originy="11" />
+        <glyph ch="189" u="343" v="119" width="11" height="11" a="1" b="11" c="0" originx="1" originy="11" />
+        <glyph ch="190" u="366" v="119" width="12" height="11" a="0" b="12" c="0" originx="0" originy="11" />
+        <glyph ch="191" u="390" v="119" width="5" height="11" a="0" b="5" c="0" originx="0" originy="8" />
+        <glyph ch="192" u="407" v="119" width="9" height="15" a="-1" b="8" c="0" originx="-1" originy="15" />
+        <glyph ch="193" u="428" v="119" width="9" height="15" a="-1" b="8" c="0" originx="-1" originy="15" />
+        <glyph ch="194" u="449" v="119" width="9" height="15" a="-1" b="8" c="0" originx="-1" originy="15" />
+        <glyph ch="195" u="470" v="119" width="9" height="14" a="-1" b="8" c="0" originx="-1" originy="14" />
+        <glyph ch="196" u="491" v="119" width="9" height="14" a="-1" b="8" c="0" originx="-1" originy="14" />
+        <glyph ch="197" u="12" v="146" width="9" height="15" a="-1" b="8" c="0" originx="-1" originy="15" />
+        <glyph ch="198" u="33" v="146" width="13" height="11" a="-1" b="13" c="0" originx="-1" originy="11" />
+        <glyph ch="199" u="58" v="146" width="8" height="15" a="0" b="8" c="0" originx="0" originy="11" />
+        <glyph ch="200" u="78" v="146" width="7" height="15" a="0" b="7" c="0" originx="0" originy="15" />
+        <glyph ch="201" u="97" v="146" width="7" height="15" a="0" b="7" c="0" originx="0" originy="15" />
+        <glyph ch="202" u="116" v="146" width="7" height="15" a="0" b="7" c="0" originx="0" originy="15" />
+        <glyph ch="203" u="135" v="146" width="7" height="14" a="0" b="7" c="0" originx="0" originy="14" />
+        <glyph ch="204" u="154" v="146" width="4" height="15" a="0" b="4" c="0" originx="0" originy="15" />
+        <glyph ch="205" u="170" v="146" width="4" height="15" a="0" b="4" c="0" originx="0" originy="15" />
+        <glyph ch="206" u="186" v="146" width="6" height="15" a="-1" b="5" c="0" originx="-1" originy="15" />
+        <glyph ch="207" u="204" v="146" width="6" height="14" a="-1" b="5" c="0" originx="-1" originy="14" />
+        <glyph ch="208" u="222" v="146" width="8" height="11" a="0" b="8" c="0" originx="0" originy="11" />
+        <glyph ch="209" u="242" v="146" width="9" height="14" a="0" b="9" c="0" originx="0" originy="14" />
+        <glyph ch="210" u="263" v="146" width="8" height="15" a="0" b="9" c="0" originx="0" originy="15" />
+        <glyph ch="211" u="283" v="146" width="8" height="15" a="0" b="9" c="0" originx="0" originy="15" />
+        <glyph ch="212" u="303" v="146" width="8" height="15" a="0" b="9" c="0" originx="0" originy="15" />
+        <glyph ch="213" u="323" v="146" width="8" height="14" a="0" b="9" c="0" originx="0" originy="14" />
+        <glyph ch="214" u="343" v="146" width="8" height="14" a="0" b="9" c="0" originx="0" originy="14" />
+        <glyph ch="215" u="363" v="146" width="7" height="6" a="1" b="8" c="0" originx="1" originy="9" />
+        <glyph ch="216" u="382" v="146" width="8" height="14" a="0" b="9" c="0" originx="0" originy="13" />
+        <glyph ch="217" u="402" v="146" width="9" height="15" a="0" b="9" c="0" originx="0" originy="15" />
+        <glyph ch="218" u="423" v="146" width="9" height="15" a="0" b="9" c="0" originx="0" originy="15" />
+        <glyph ch="219" u="444" v="146" width="9" height="15" a="0" b="9" c="0" originx="0" originy="15" />
+        <glyph ch="220" u="465" v="146" width="9" height="14" a="0" b="9" c="0" originx="0" originy="14" />
+        <glyph ch="221" u="486" v="146" width="9" height="15" a="-1" b="9" c="0" originx="-1" originy="15" />
+        <glyph ch="222" u="12" v="173" width="8" height="11" a="0" b="7" c="0" originx="0" originy="11" />
+        <glyph ch="223" u="32" v="173" width="7" height="12" a="0" b="7" c="0" originx="0" originy="12" />
+        <glyph ch="224" u="51" v="173" width="7" height="12" a="0" b="6" c="0" originx="0" originy="12" />
+        <glyph ch="225" u="70" v="173" width="7" height="12" a="0" b="6" c="0" originx="0" originy="12" />
+        <glyph ch="226" u="89" v="173" width="7" height="12" a="0" b="6" c="0" originx="0" originy="12" />
+        <glyph ch="227" u="108" v="173" width="7" height="11" a="0" b="6" c="0" originx="0" originy="11" />
+        <glyph ch="228" u="127" v="173" width="7" height="11" a="0" b="6" c="0" originx="0" originy="11" />
+        <glyph ch="229" u="146" v="173" width="7" height="12" a="0" b="6" c="0" originx="0" originy="12" />
+        <glyph ch="230" u="165" v="173" width="9" height="8" a="0" b="9" c="0" originx="0" originy="8" />
+        <glyph ch="231" u="186" v="173" width="6" height="12" a="0" b="5" c="0" originx="0" originy="8" />
+        <glyph ch="232" u="204" v="173" width="6" height="12" a="0" b="6" c="0" originx="0" originy="12" />
+        <glyph ch="233" u="222" v="173" width="6" height="12" a="0" b="6" c="0" originx="0" originy="12" />
+        <glyph ch="234" u="240" v="173" width="6" height="12" a="0" b="6" c="0" originx="0" originy="12" />
+        <glyph ch="235" u="258" v="173" width="6" height="11" a="0" b="6" c="0" originx="0" originy="11" />
+        <glyph ch="236" u="276" v="173" width="5" height="12" a="-1" b="5" c="0" originx="-1" originy="12" />
+        <glyph ch="237" u="293" v="173" width="5" height="12" a="-1" b="5" c="0" originx="-1" originy="12" />
+        <glyph ch="238" u="310" v="173" width="6" height="12" a="-1" b="5" c="0" originx="-1" originy="12" />
+        <glyph ch="239" u="328" v="173" width="6" height="11" a="-1" b="5" c="0" originx="-1" originy="11" />
+        <glyph ch="240" u="346" v="173" width="6" height="13" a="0" b="6" c="0" originx="0" originy="13" />
+        <glyph ch="241" u="364" v="173" width="8" height="11" a="0" b="8" c="0" originx="0" originy="11" />
+        <glyph ch="242" u="384" v="173" width="7" height="12" a="0" b="7" c="0" originx="0" originy="12" />
+        <glyph ch="243" u="403" v="173" width="7" height="12" a="0" b="7" c="0" originx="0" originy="12" />
+        <glyph ch="244" u="422" v="173" width="7" height="12" a="0" b="7" c="0" originx="0" originy="12" />
+        <glyph ch="245" u="441" v="173" width="7" height="11" a="0" b="7" c="0" originx="0" originy="11" />
+        <glyph ch="246" u="460" v="173" width="7" height="11" a="0" b="7" c="0" originx="0" originy="11" />
+        <glyph ch="247" u="479" v="173" width="8" height="7" a="0" b="9" c="0" originx="0" originy="9" />
+        <glyph ch="248" u="12" v="198" width="7" height="10" a="0" b="7" c="0" originx="0" originy="9" />
+        <glyph ch="249" u="31" v="198" width="7" height="12" a="0" b="7" c="0" originx="0" originy="12" />
+        <glyph ch="250" u="50" v="198" width="7" height="12" a="0" b="7" c="0" originx="0" originy="12" />
+        <glyph ch="251" u="69" v="198" width="7" height="12" a="0" b="7" c="0" originx="0" originy="12" />
+        <glyph ch="252" u="88" v="198" width="7" height="11" a="0" b="7" c="0" originx="0" originy="11" />
+        <glyph ch="253" u="107" v="198" width="8" height="15" a="-1" b="7" c="0" originx="-1" originy="12" />
+        <glyph ch="254" u="127" v="198" width="7" height="15" a="0" b="7" c="0" originx="0" originy="12" />
+        <glyph ch="255" u="146" v="198" width="8" height="14" a="-1" b="7" c="0" originx="-1" originy="11" />
+        <glyph ch="338" u="166" v="198" width="12" height="11" a="0" b="12" c="0" originx="0" originy="11" />
+        <glyph ch="339" u="190" v="198" width="10" height="8" a="0" b="10" c="0" originx="0" originy="8" />
+        <glyph ch="344" u="212" v="198" width="9" height="15" a="0" b="8" c="0" originx="0" originy="15" />
+        <glyph ch="345" u="233" v="198" width="6" height="12" a="0" b="5" c="0" originx="0" originy="12" />
+    </glyphs>
+    <imports count="0" />
+    </glyphgen>

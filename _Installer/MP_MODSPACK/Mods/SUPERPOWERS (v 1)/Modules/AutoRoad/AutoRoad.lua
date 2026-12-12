@@ -12,12 +12,8 @@
 -- Multiplayer safety:
 --   - Only GameEvents (synchronised gameplay events) are used, no UI/Events.
 --   - No randomness, no active-player checks, no pairs() on decision paths.
---   - All ordering (cities, neighbours, ties, saved data) is deterministic.
---   - State is persisted via Modding.OpenSaveData. Every write is driven by
---     synchronised events, so it is the same on every machine as long as all
---     machines start from the same save. If you ever see desyncs after
---     loading/rejoining, set USE_SAVE_DATA = false (state then lives only in
---     memory and every machine starts empty after a load).
+--   - All ordering (cities, neighbours, ties) is deterministic.
+--   - State is persisted via Modding.OpenSaveData (identical on every machine).
 --------------------------------------------------------------------------------
 
 local CONFIG = {
@@ -48,7 +44,6 @@ local CONFIG = {
     MAX_SEARCH_NODES               = 800,    -- A* node budget per path search
     MAX_SEARCHES_PER_PASS          = 3,      -- path searches per player per run
     MAX_NEW_CAPITAL_ROADS_PER_PASS = 1,
-    CAPITAL_RETRY_TURNS            = 15,     -- wait this long before retrying a capital road that failed
 
     -- roads from each of your cities to the nearest foreign city / city-state
     FOREIGN_ROADS_ENABLED          = true,
@@ -109,15 +104,10 @@ local function RouteRank(routeType)
     return ROUTE_NONE_RANK
 end
 
-local mapW, mapH = nil, nil
+local mapW = nil
 local function MapWidth()
-    if mapW == nil then mapW, mapH = Map.GetGridSize() end
+    if mapW == nil then mapW = Map.GetGridSize() end
     return mapW
-end
-
-local function MapPlotCount()
-    local w = MapWidth()
-    return w * (mapH or 0)
 end
 
 local function KeyOf(x, y) return y * MapWidth() + x end
@@ -150,29 +140,9 @@ local function Split(s, sep)
     return out
 end
 
--- Serialises a { [cityID] = turn } table in sorted key order, so the saved
--- string never depends on pairs() iteration order.
-local function SerializeTurnMap(t)
-    local keys = {}
-    for cid in pairs(t) do keys[#keys + 1] = cid end
-    table.sort(keys)
-    local out = {}
-    for i = 1, #keys do out[#out + 1] = keys[i] .. ":" .. t[keys[i]] end
-    return table.concat(out, ";")
-end
-
-local function ParseTurnMap(s, into)
-    local recs = Split(s or "", ";")
-    for i = 1, #recs do
-        local f = Split(recs[i], ":")
-        local cid, turn = tonumber(f[1]), tonumber(f[2])
-        if cid and turn then into[cid] = turn end
-    end
-end
-
 --------------------------------------------------------------------------------
--- State (per player):  { capID, links = {{cid, kind "C"/"N"/"F", rail, path={keys}, other}},
---                        pending = {{cid, tries}}, foreignTry = {cid=turn}, capTry = {cid=turn} }
+-- State (per player):  { capID, links = {{cid, kind "C"/"N", rail, path={keys}}},
+--                        pending = {{cid, tries}} }
 --------------------------------------------------------------------------------
 local saveDB = nil
 if CONFIG.USE_SAVE_DATA and Modding and Modding.OpenSaveData then
@@ -183,35 +153,24 @@ end
 local States = {}
 
 local function LoadState(pid)
-    local st = { capID = -1, links = {}, pending = {}, foreignTry = {}, capTry = {} }
+    local st = { capID = -1, links = {}, pending = {}, foreignTry = {} }
     if saveDB then
         local ok, raw = pcall(saveDB.GetValue, SAVE_PREFIX .. pid)
         if ok and raw and raw ~= "" then
-            local maxKey = MapPlotCount() - 1
             local sec = Split(tostring(raw), "#")
             st.capID = tonumber(sec[1]) or -1
             local recs = Split(sec[2] or "", ";")
             for i = 1, #recs do
                 local f = Split(recs[i], ":")
                 local cid = tonumber(f[1])
-                if cid and f[2] and (f[2] == "C" or f[2] == "N" or f[2] == "F") then
-                    local path, valid = {}, true
+                if cid and f[2] then
+                    local path = {}
                     local keys = Split(f[4] or "", ",")
                     for k = 1, #keys do
                         local n = tonumber(keys[k])
-                        if n then
-                            -- reject corrupt / stale data that points outside the map
-                            if n < 0 or n > maxKey or n ~= math.floor(n) then
-                                valid = false
-                                break
-                            end
-                            path[#path + 1] = n
-                        end
+                        if n then path[#path + 1] = n end
                     end
-                    if valid then
-                        st.links[#st.links + 1] = { cid = cid, kind = f[2], rail = (f[3] == "1"),
-                                                    path = path, other = tonumber(f[5]) or -1 }
-                    end
+                    st.links[#st.links + 1] = { cid = cid, kind = f[2], rail = (f[3] == "1"), path = path, other = tonumber(f[5]) or -1 }
                 end
             end
             local pend = Split(sec[3] or "", ";")
@@ -220,8 +179,12 @@ local function LoadState(pid)
                 local cid = tonumber(f[1])
                 if cid then st.pending[#st.pending + 1] = { cid = cid, tries = tonumber(f[2]) or 0 } end
             end
-            ParseTurnMap(sec[4], st.foreignTry)
-            ParseTurnMap(sec[5], st.capTry)
+            local ft = Split(sec[4] or "", ";")
+            for i = 1, #ft do
+                local f = Split(ft[i], ":")
+                local cid, turn = tonumber(f[1]), tonumber(f[2])
+                if cid and turn then st.foreignTry[cid] = turn end
+            end
         end
     end
     return st
@@ -249,14 +212,14 @@ local function SaveState(pid)
     for i = 1, #st.pending do
         pend[#pend + 1] = st.pending[i].cid .. ":" .. st.pending[i].tries
     end
+    local ft = {}
+    for cid, turn in pairs(st.foreignTry) do ft[#ft + 1] = cid .. ":" .. turn end
     local raw = st.capID .. "#" .. table.concat(parts, ";") .. "#" .. table.concat(pend, ";")
-                .. "#" .. SerializeTurnMap(st.foreignTry)
-                .. "#" .. SerializeTurnMap(st.capTry)
+                .. "#" .. table.concat(ft, ";")
     pcall(saveDB.SetValue, SAVE_PREFIX .. pid, raw)
 end
 
--- Drops bookkeeping for lost cities / changed capital / dead foreign owners.
--- Returns true if changed.
+-- Drops bookkeeping for lost cities / changed capital. Returns true if changed.
 local function ValidateState(player, st)
     local dirty = false
     local capital = player:GetCapitalCity()
@@ -265,21 +228,11 @@ local function ValidateState(player, st)
         for i = #st.links, 1, -1 do
             if st.links[i].kind == "C" then table.remove(st.links, i) end
         end
-        st.capTry = {}
         st.capID = capID
         dirty = true
     end
     for i = #st.links, 1, -1 do
-        local l = st.links[i]
-        local drop = false
-        if player:GetCityByID(l.cid) == nil then
-            drop = true
-        elseif l.other ~= nil and l.other >= 0 then
-            -- foreign link whose other civ no longer exists: stop maintaining it
-            local o = Players[l.other]
-            if o == nil or not o:IsAlive() then drop = true end
-        end
-        if drop then
+        if player:GetCityByID(st.links[i].cid) == nil then
             table.remove(st.links, i)
             dirty = true
         end
@@ -290,17 +243,12 @@ local function ValidateState(player, st)
             dirty = true
         end
     end
-    -- collect first, then delete (never modify a table while iterating it with pairs)
-    local stale = {}
     for cid in pairs(st.foreignTry) do
-        if player:GetCityByID(cid) == nil then stale[#stale + 1] = cid end
+        if player:GetCityByID(cid) == nil then
+            st.foreignTry[cid] = nil
+            dirty = true
+        end
     end
-    for i = 1, #stale do st.foreignTry[stale[i]] = nil; dirty = true end
-    stale = {}
-    for cid in pairs(st.capTry) do
-        if player:GetCityByID(cid) == nil then stale[#stale + 1] = cid end
-    end
-    for i = 1, #stale do st.capTry[stale[i]] = nil; dirty = true end
     return dirty
 end
 
@@ -326,7 +274,7 @@ local function StepCost(plot, key, pid, blocked, goalKey, allowedOwner)
         if owner >= 0 then return nil end                       -- foreign territory
         if not CONFIG.ALLOW_NEUTRAL_TERRITORY then return nil end
     end
-    if plot:IsCity() then return CONFIG.ROUTE_REUSE_COST end                       -- city (has a route)
+    if plot:IsCity() then return CONFIG.ROUTE_REUSE_COST end                       -- own city (has a route)
     if RouteRank(plot:GetRouteType()) > ROUTE_NONE_RANK then return CONFIG.ROUTE_REUSE_COST end -- reuse roads
     local cost = 1
     if plot:IsHills() then cost = cost + 1 end
@@ -360,7 +308,6 @@ local function FindPath(pid, sx, sy, gx, gy, blocked, allowedOwner)
         return r
     end
 
-    -- binary min-heap ordered by (f, insertion sequence): fully deterministic
     local hKey, hF, hSeq, n, seq = {}, {}, {}, 0, 0
     local function less(i, j)
         if hF[i] ~= hF[j] then return hF[i] < hF[j] end
@@ -476,17 +423,15 @@ local function ApplyRoute(path, routeType, pid, repair, allowedOwner)
     for i = 1, #path do
         local x, y = XYOf(path[i])
         local plot = Map.GetPlot(x, y)
-        if plot and not plot:IsCity() and not plot:IsWater() then
+        if plot and not plot:IsCity() then
             local owner = plot:GetOwner()
             if owner == pid or owner < 0 or owner == allowedOwner then
-                local current = plot:GetRouteType()
-                if RouteRank(current) < want then
+                if RouteRank(plot:GetRouteType()) < want then
                     -- missing or lower-tier route: (re)build it
                     plot:SetRouteType(routeType)
+                    if plot.SetRoutePillaged then plot:SetRoutePillaged(false) end
                 elseif repair and plot.IsRoutePillaged and plot:IsRoutePillaged() then
-                    -- no Lua setter for pillaged state: remove and rebuild
-                    plot:SetRouteType(-1)
-                    plot:SetRouteType(current)
+                    plot:SetRoutePillaged(false)
                 end
             end
         end
@@ -626,7 +571,6 @@ local function BuildCapitalLinks(player, pid, st, budget)
     local capital = player:GetCapitalCity()
     if capital == nil then return false end
 
-    local turn = Game.GetGameTurn()
     local count = 0
     local blocked = {}
     local capKey = KeyOf(capital:GetX(), capital:GetY())
@@ -649,15 +593,10 @@ local function BuildCapitalLinks(player, pid, st, budget)
     for city in player:Cities() do
         local id = city:GetID()
         if id ~= capID and city:Plot():GetArea() == area and not FindLink(st, id, "C") then
-            -- skip cities whose road failed recently (otherwise a hopeless candidate
-            -- burns a full-size A* search every single pass)
-            local last = st.capTry[id]
-            if last == nil or turn - last >= CONFIG.CAPITAL_RETRY_TURNS then
-                local x, y = city:GetX(), city:GetY()
-                local d = Map.PlotDistance(capX, capY, x, y)
-                if d <= CONFIG.MAX_ROAD_DISTANCE and not TooCloseToCapitalRoads(st, x, y) then
-                    cands[#cands + 1] = { x = x, y = y, d = d, id = id }
-                end
+            local x, y = city:GetX(), city:GetY()
+            local d = Map.PlotDistance(capX, capY, x, y)
+            if d <= CONFIG.MAX_ROAD_DISTANCE and not TooCloseToCapitalRoads(st, x, y) then
+                cands[#cands + 1] = { x = x, y = y, d = d, id = id }
             end
         end
     end
@@ -679,14 +618,10 @@ local function BuildCapitalLinks(player, pid, st, budget)
                 for k = 1, #path do
                     if path[k] ~= capKey then blocked[path[k]] = true end
                 end
-                st.capTry[c.id] = nil
                 count = count + 1
                 built = built + 1
                 dirty = true
                 Log("player", pid, "capital road to city", c.id)
-            else
-                st.capTry[c.id] = turn   -- cool down before trying this city again
-                dirty = true
             end
         end
     end
