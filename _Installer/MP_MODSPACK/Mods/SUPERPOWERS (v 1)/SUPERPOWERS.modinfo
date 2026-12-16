@@ -44,7 +44,6 @@
     <File md5="FD53DF778F7D4E86245F10285315A314" import="1">Modules/Greatest Cities (v 11)/Art/TopCities-FontIcons.dds</File>
     <File md5="514AF6AD4C1317B0A8216C037F5AD565" import="1">Modules/Greatest Cities (v 11)/Art/TopCities-FontIcons.ggxml</File>
     <File md5="BBCE53BF5D6E9381AE562A257BC73E43" import="1">Modules/Greatest Cities (v 11)/Art/TopCities_Back.dds</File>
-    <File md5="98E731298B6D19D51ED68ED0479EC216" import="0">Modules/Greatest Cities (v 11)/Localization/TopCities_DE_DE.xml</File>
     <File md5="81DBFF5378ECE093BCCEB4C148155D72" import="0">Modules/Greatest Cities (v 11)/Localization/TopCities_en_US.xml</File>
     <File md5="3CAA13AC165C6892643114DD92F2758C" import="1">Modules/Greatest Cities (v 11)/Lua/TopCities_Functions.lua</File>
     <File md5="194546BBE25BFB83E76B54731EEFCE30" import="0">Modules/Greatest Cities (v 11)/Lua/TopCities_Main.lua</File>
@@ -62,14 +61,6 @@
     <File md5="091AFF29C8CABE7A284F743451203DDF" import="1">Modules/Historical Religions Complete (BNW or GK) (v 45)/Art/HistoricalReligionsMasterFontIcons.ggxml</File>
     <File md5="B414E0357F8E0E3692E3AF56EC7D1995" import="0">Modules/Historical Religions Complete (BNW or GK) (v 45)/Great Prophet Names/Great Prophet Names Text.xml</File>
     <File md5="61545C0475B164EB0D42E6B3EDABCDE2" import="0">Modules/Historical Religions Complete (BNW or GK) (v 45)/Great Prophet Names/Great Prophet Names.sql</File>
-    <File md5="A7E26E13988164BABBB8E24497468862" import="0">Modules/Historical Religions Complete (BNW or GK) (v 45)/Great Prophet Names/Non-English XML Tags/Great Prophet Text DE_DE.xml</File>
-    <File md5="9029071FC117298EAE8218D0753922F7" import="0">Modules/Historical Religions Complete (BNW or GK) (v 45)/Great Prophet Names/Non-English XML Tags/Great Prophet Text ES_ES.xml</File>
-    <File md5="AB8E32BF5A10DA7B87DE4FDCB776E7EC" import="0">Modules/Historical Religions Complete (BNW or GK) (v 45)/Great Prophet Names/Non-English XML Tags/Great Prophet Text FR_FR.xml</File>
-    <File md5="616E6833E89529E2748AE5998AC9197F" import="0">Modules/Historical Religions Complete (BNW or GK) (v 45)/Great Prophet Names/Non-English XML Tags/Great Prophet Text IT_IT.xml</File>
-    <File md5="CCE1FAC302C6F481A5EB2E0E9EF05D13" import="0">Modules/Historical Religions Complete (BNW or GK) (v 45)/Great Prophet Names/Non-English XML Tags/Great Prophet Text JA_JP.xml</File>
-    <File md5="ABDB0A6F5E2992F75263D550EC90E292" import="0">Modules/Historical Religions Complete (BNW or GK) (v 45)/Great Prophet Names/Non-English XML Tags/Great Prophet Text KO_KR.xml</File>
-    <File md5="A61DF0EDC96F35E560EA86B4E84C46E2" import="0">Modules/Historical Religions Complete (BNW or GK) (v 45)/Great Prophet Names/Non-English XML Tags/Great Prophet Text PL_PL.xml</File>
-    <File md5="3E01A515134DC73EC695B40D9DCF8DDB" import="0">Modules/Historical Religions Complete (BNW or GK) (v 45)/Great Prophet Names/Non-English XML Tags/Great Prophet Text RU_RU.xml</File>
     <File md5="BBC1F0E7C786552713DDA0BF2AA5585E" import="0">Modules/Historical Religions Complete (BNW or GK) (v 45)/Lua/Historical Religions Preference Handle.lua</File>
     <File md5="6A24A02EC9495E69D5E5B612B3761895" import="1">Modules/Historical Religions Complete (BNW or GK) (v 45)/Lua/Historical Religions Preference.lua</File>
     <File md5="FB089B1851920B70D4DFED1A118E356F" import="0">Modules/Historical Religions Complete (BNW or GK) (v 45)/SQL/HistoricalReligionsMasterArt.sql</File>
@@ -1140,6 +1131,7 @@
     <File md5="A6E0C61ADC02F84C1D74F10408C1DB5C" import="1">UI/GameSetup/SelectCivilizationMP.xml</File>
     <File md5="225BD26AFA2FBB06BCA8DACE7C22F055" import="1">UI/GameSetup/SP_Custom.dds</File>
     <File md5="225BD26AFA2FBB06BCA8DACE7C22F055" import="1">UI/GameSetup/BG_vignette.dds</File>
+    <File md5="225BD26AFA2FBB06BCA8DACE7C22F055" import="1">UI/GameSetup/BG_vignette_top.dds</File>
     <File md5="501D5471B70DD9E19DCA7552D8305E4D" import="1">UI/GameSetup/SP_Logo.dds</File>
     <File md5="F1B211F7B12C0D761778B22DB41436C0" import="1">UI/GameSetup/UniqueBonuses.lua</File>
     <File md5="AC28BB06F7F3119C10DC673ACA73CAB7" import="1">UI/Override/AnnexCityPopup.lua</File>\
@@ -1527,7 +1519,6 @@
     <File md5="EB4E50E654D225061B51981ADDB36554" import="1">Art/Wonders/VirtualIdol_Splash.dds</File>
     <File md5="9FAA1A5BD7A6DB6A6D9DBCF47D5FD664" import="1">XML/Resources/FutureFontIcons.dds</File>
     <File md5="B8E04F6D15B7AA0F5DCDCE7B838020DE" import="1">XML/Resources/FutureFontIcons.ggxml</File>
-    <File md5="27AEAC9E6248C8EC6A9DFE3177050618" import="0">XML/Units/ArtDefines.xml</File>
     <File md5="B747F4BD60B772A8FB60EB0629DF77E3" import="1">Art/Wonders/WTC128.dds</File>
     <File md5="FF626A385EFFFBEE928E035FD833B226" import="1">Art/Wonders/WTC256.dds</File>
     <File md5="DC7E49C597E9C948009E11DC986106A4" import="1">Art/Wonders/WTC45.dds</File>
@@ -1610,6 +1601,7 @@
     <File md5="1D2F8B4D763D2E68A35D1F079923FC1E" import="1">Art/Icons/tooltip_32.dds</File>
     <File md5="D0CBA1AFD387369E5D065116552CF937" import="1">Art/Icons/tooltipblue_45.dds</File>
     <File md5="A6AF4808C071F723B8E13C07D6BB9E13" import="1">Art/Icons/tooltipblue_32.dds</File>
+    <File md5="D0CBA1AFD387369E5D065116552CF937" import="1">Art/Icons/32x32cityworker.dds</File>
     <File md5="AE8B5CEB4FD984942E7BC187984C6582" import="0">Art/UC/5UCIconAtlas.xml</File>
     <File md5="75101519B6EF7EEB10B9CD5A6114FBBF" import="1">Art/UC/5UCIconAtlas128.dds</File>
     <File md5="EFDC77BF0CFC6DC1A43ACACFD91631FE" import="1">Art/UC/5UCIconAtlas256.dds</File>
@@ -2661,6 +2653,8 @@
     <File md5="E13E440B75EF6BA858EADD7034776FE1" import="1">UI/Popup/NaturalWonderPopup.lua</File>
     <File md5="743CD7B91AF262D40845CC4C299AB279" import="1">UI/Popup/TechAwardPopup.xml</File>
     <File md5="5F6D84158409A2B66EE3DF56A1003A53" import="1">UI/Popup/TechAwardPopup.lua</File>
+    <File md5="743CD7B91AF262D40845CC4C299AB279" import="1">UI/Popup/PlotHelpText.xml</File>
+    <File md5="5F6D84158409A2B66EE3DF56A1003A53" import="1">UI/Popup/PlotHelpText.lua</File>
     <File md5="3BDC35E379F6AB20892AB387593DA030" import="1">UI/Popup/GreatPersonRewardPopup.xml</File>
     <File md5="E13E440B75EF6BA858EADD7034776FE1" import="1">UI/Popup/GreatPersonRewardPopup.lua</File>
     <File md5="3BDC35E379F6AB20892AB387593DA030" import="1">UI/Popup/GreatWorkPopup.xml</File>
@@ -2763,6 +2757,30 @@
     <File md5="31A4933BB20DFCB003786D8B56D40EE2" import="1">UI/Font/Instrument16/instrument16soft-index.dds</File>
     <File md5="31A4933BB20DFCB003786D8B56D40EE2" import="1">UI/Font/Instrument16/instrument16stroke.dds</File>
     <File md5="31A4933BB20DFCB003786D8B56D40EE2" import="1">UI/Font/Instrument16/instrument16stroke-index.dds</File>
+
+    <File md5="31A4933BB20DFCB003786D8B56D40EE2" import="1">UI/Font/Instrument18Italic/InstrumentItalic18.ggxml</File>
+    <File md5="31A4933BB20DFCB003786D8B56D40EE2" import="1">UI/Font/Instrument18Italic/instrumentitalic18.dds</File>
+    <File md5="31A4933BB20DFCB003786D8B56D40EE2" import="1">UI/Font/Instrument18Italic/instrumentitalic18base.dds</File>
+    <File md5="31A4933BB20DFCB003786D8B56D40EE2" import="1">UI/Font/Instrument18Italic/instrumentitalic18base-index.dds</File>
+    <File md5="31A4933BB20DFCB003786D8B56D40EE2" import="1">UI/Font/Instrument18Italic/instrumentitalic18-index.dds</File>
+    <File md5="31A4933BB20DFCB003786D8B56D40EE2" import="1">UI/Font/Instrument18Italic/instrumentitalic18shadow.dds</File>
+    <File md5="31A4933BB20DFCB003786D8B56D40EE2" import="1">UI/Font/Instrument18Italic/instrumentitalic18shadow-index.dds</File>
+    <File md5="31A4933BB20DFCB003786D8B56D40EE2" import="1">UI/Font/Instrument18Italic/instrumentitalic18soft.dds</File>
+    <File md5="31A4933BB20DFCB003786D8B56D40EE2" import="1">UI/Font/Instrument18Italic/instrumentitalic18soft-index.dds</File>
+    <File md5="31A4933BB20DFCB003786D8B56D40EE2" import="1">UI/Font/Instrument18Italic/instrumentitalic18stroke.dds</File>
+    <File md5="31A4933BB20DFCB003786D8B56D40EE2" import="1">UI/Font/Instrument18Italic/instrumentitalic18stroke-index.dds</File>
+
+    <File md5="31A4933BB20DFCB003786D8B56D40EE2" import="1">UI/Font/Liberation18Italic/LiberationItalic18.ggxml</File>
+    <File md5="31A4933BB20DFCB003786D8B56D40EE2" import="1">UI/Font/Liberation18Italic/liberationitalic18.dds</File>
+    <File md5="31A4933BB20DFCB003786D8B56D40EE2" import="1">UI/Font/Liberation18Italic/liberationitalic18base.dds</File>
+    <File md5="31A4933BB20DFCB003786D8B56D40EE2" import="1">UI/Font/Liberation18Italic/liberationitalic18base-index.dds</File>
+    <File md5="31A4933BB20DFCB003786D8B56D40EE2" import="1">UI/Font/Liberation18Italic/liberationitalic18-index.dds</File>
+    <File md5="31A4933BB20DFCB003786D8B56D40EE2" import="1">UI/Font/Liberation18Italic/liberationitalic18shadow.dds</File>
+    <File md5="31A4933BB20DFCB003786D8B56D40EE2" import="1">UI/Font/Liberation18Italic/liberationitalic18shadow-index.dds</File>
+    <File md5="31A4933BB20DFCB003786D8B56D40EE2" import="1">UI/Font/Liberation18Italic/liberationitalic18soft.dds</File>
+    <File md5="31A4933BB20DFCB003786D8B56D40EE2" import="1">UI/Font/Liberation18Italic/liberationitalic18soft-index.dds</File>
+    <File md5="31A4933BB20DFCB003786D8B56D40EE2" import="1">UI/Font/Liberation18Italic/liberationitalic18stroke.dds</File>
+    <File md5="31A4933BB20DFCB003786D8B56D40EE2" import="1">UI/Font/Liberation18Italic/liberationitalic18stroke-index.dds</File>
 
     <File md5="31A4933BB20DFCB003786D8B56D40EE2" import="1">UI/Font/CoolveticaItalic20/CoolveticaItalic20.ggxml</File>
     <File md5="31A4933BB20DFCB003786D8B56D40EE2" import="1">UI/Font/CoolveticaItalic20/coolveticaitalic20.dds</File>
@@ -2876,6 +2894,14 @@
     <File md5="31A4933BB20DFCB003786D8B56D40EE2" import="1">UI/Font/Instrument24Italic/aaaaaaaaaaaa.dds</File>
     <File md5="31A4933BB20DFCB003786D8B56D40EE2" import="1">UI/Font/Instrument24Italic/aaaaaaaaaaaa.dds</File>
     -->
+
+    <File md5="59D464BFB6FBF0AC3CD7453765E0326C" import="1">Modules/LuxuryBonus/LuxuryBonus_Data.sql</File>
+    <File md5="59D464BFB6FBF0AC3CD7453765E0326C" import="1">Modules/LuxuryBonus/LuxuryBonus_Core.lua</File>
+    <File md5="59D464BFB6FBF0AC3CD7453765E0326C" import="1">Modules/LuxuryBonus/LuxuryBonus_Main.lua</File>
+    <File md5="59D464BFB6FBF0AC3CD7453765E0326C" import="1">Modules/LuxuryBonus/LuxuryBonus_Main.xml</File>
+
+    <File md5="59D464BFB6FBF0AC3CD7453765E0326C" import="1">Modules/CrisisInvasion/CrisisInvasion.sql</File>
+    <File md5="59D464BFB6FBF0AC3CD7453765E0326C" import="1">Modules/CrisisInvasion/CrisisInvasion.lua</File>
   
   </Files>
   <Actions>
@@ -3118,7 +3144,6 @@
       <UpdateDatabase>XML/Civlizations/AINoCSAnnexers.xml</UpdateDatabase>
       <UpdateDatabase>XML/Buildings/Wonders/01_Graphics/Atlases/MegapackWonders_Atlas.xml</UpdateDatabase>
       <UpdateDatabase>Modules/Greatest Cities (v 11)/Localization/TopCities_en_US.xml</UpdateDatabase>
-      <UpdateDatabase>Modules/Greatest Cities (v 11)/Localization/TopCities_DE_DE.xml</UpdateDatabase>
       <UpdateDatabase>XML/Units/Uniques/Javelin/Core/ZelenskyyArtdefs.sql</UpdateDatabase>
       <UpdateDatabase>XML/Units/Uniques/Javelin/Core/ZelenskyyText.xml</UpdateDatabase>
       <UpdateDatabase>Art/FontIcons/FontIconsDefines.xml</UpdateDatabase>
@@ -3126,6 +3151,7 @@
       <UpdateDatabase>XML/Units/Uniques/Vader/Xml/VaderIcons.xml</UpdateDatabase>
       <UpdateDatabase>XML/Units/Uniques/Vader/Xml/VaderText.xml</UpdateDatabase>
       <UpdateDatabase>XML/Units/Uniques/Vader/Xml/VaderUnit.xml</UpdateDatabase>
+      <UpdateDatabase>XML/Units/Uniques/Vader/Xml/VaderPromotions.xml</UpdateDatabase>
       <UpdateDatabase>XML/Units/Uniques/Mig/Core/Art/MC_MiGArtDef.sql</UpdateDatabase>
       <UpdateDatabase>XML/Units/Uniques/Mig/Core/GameInfo/MC_Soviets_IconTextureAtlases.sql</UpdateDatabase>
       <UpdateDatabase>XML/Units/Uniques/Mig/Core/Text/MC_Soviets_Text.xml</UpdateDatabase>
@@ -3148,6 +3174,11 @@
 
       <UpdateDatabase>Modules/CrisisCorruption/Corruption_Buildings.sql</UpdateDatabase>
       <UpdateDatabase>Modules/CrisisCorruption/Corruption_Text.xml</UpdateDatabase>
+
+      <UpdateDatabase>Modules/LuxuryBonus/LuxuryBonus_Data.sql</UpdateDatabase>
+      <UpdateDatabase>Modules/CrisisInvasion/CrisisInvasion.sql</UpdateDatabase>
+      
+      
 
     </OnModActivated>	
   </Actions>
@@ -3294,7 +3325,18 @@
       <Description>CrisisRevolt</Description>
     </EntryPoint>
 
-  
+    <EntryPoint type="InGameUIAddin" file="Modules/LuxuryBonus/LuxuryBonus_Main.lua">
+      <Name>LuxuryBonus</Name>
+      <Description>LuxuryBonus</Description>
+    </EntryPoint>
+
+    <EntryPoint type="InGameUIAddin" file="Modules/CrisisInvasion/CrisisInvasion.lua">
+      <Name>CrisisInvasion</Name>
+      <Description>CrisisInvasion</Description>
+    </EntryPoint>
+
+    
+    
 
 	<!-- END MODULE -->
     <EntryPoint type="InGameUIAddin" file="Lua/Maps/Terra.lua">

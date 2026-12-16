@@ -352,7 +352,12 @@
 						<CheckBox ID="NoAutoSpecialistCheckbox" Style="SquareCheck" Anchor="L,B" ToolTip="TXT_KEY_CITYVIEW_SPECIALISTCONTROL_TT">
 							<Label Anchor="R,C" AnchorSide="O.I" String="TXT_KEY_CITYVIEW_MANUAL_SPEC_CONTROL" Font="TwCenMT16"/>
 						</CheckBox>
-						<Box Anchor="L,B" Color="27.53.64.255" Size="54,2"/>
+						<Box Anchor="L,B" Color="27.53.64.255" Size="54,2" Hidden="1"/>
+					</Box>
+					<!-- Auto-fill specialist buttons (filled in by CityView.lua) -->
+					<Box ID="AutoFillBox" Anchor="L,C" Color="White.0" Size="254,50" Hidden="1">
+						<Stack ID="AutoFillStack" Anchor="L,T" Offset="8,6" StackGrowth="Right" WrapGrowth="Down" WrapWidth="244" Padding="8" />
+						<Box Anchor="L,B" Color="27.53.64.65" Size="184,2" />
 					</Box>
 				</Stack>
 				<!-- Great Work Buildings -->
@@ -370,6 +375,11 @@
 						<CheckBox ID="NoAutoSpecialistCheckbox2" Style="SquareCheck" Anchor="L,B" ToolTip="TXT_KEY_CITYVIEW_SPECIALISTCONTROL_TT">
 							<Label Anchor="R,C" AnchorSide="O.I" String="TXT_KEY_CITYVIEW_MANUAL_SPEC_CONTROL" Font="TwCenMT16"/>
 						</CheckBox>
+						<Box Anchor="L,B" Color="27.53.64.255" Size="54,2"/>
+					</Box>
+					<!-- Auto-fill specialist buttons (filled in by CityView.lua) -->
+					<Box ID="AutoFillBox2" Anchor="L,C" Color="White.0" Size="254,50" Hidden="1">
+						<Stack ID="AutoFillStack2" Anchor="L,T" Offset="8,6" StackGrowth="Right" WrapGrowth="Down" WrapWidth="244" Padding="8" />
 						<Box Anchor="L,B" Color="27.53.64.255" Size="54,2"/>
 					</Box>
 				</Stack>
@@ -463,6 +473,25 @@
 			<GridButton ID="SellButton" Anchor="L,T" Size="70,22" Style="SmallButton" Color="255,128,128,255" Font="TwCenMT16" ToolTip="TXT_KEY_CLICK_TO_SELL" />
 			<Box Anchor="C,B" Color="27.53.64.255" Size="254,2"/>
 		</Button>
+	</Instance>
+
+	<!-- one auto-fill toggle: specialist icon, round checkbox overlapping its bottom right corner -->
+	<Instance Name="AutoFillSlot">
+		<Box ID="Root" Size="40,40" Color="White.0">
+			<Button ID="Button" Anchor="L,T" Offset="0,0" Size="32,32">
+				<Image ID="Icon" Anchor="C,C" Size="32,32" />
+			</Button>
+			<!-- 32px icon, so offset 26,26 = about 20% overlap (6px) on each axis -->
+			<CheckBox ID="Check" Anchor="L,T" Offset="11,13" ButtonTexture="Assets/UI/Art/Controls/CheckBox.dds" IsChecked="0" />
+		</Box>
+	</Instance>
+	<!-- one-shot button: copy the current production to every city -->
+	<Instance Name="AutoFillCopySlot">
+		<Box ID="Root" Size="40,40" Color="White.0">
+			<Button ID="Button" Anchor="L,T" Offset="0,0" Size="32,32">
+				<Image ID="Icon" Anchor="C,C" Size="32,32" />
+			</Button>
+		</Box>
 	</Instance>
 
 	<Instance Name="Slot">

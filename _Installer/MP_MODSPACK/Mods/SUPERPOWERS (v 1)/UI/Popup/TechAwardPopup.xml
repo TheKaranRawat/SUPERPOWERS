@@ -13,6 +13,24 @@
 
   <Grid Size="300,100" Anchor="C,B" Offset="0,100" Padding="0,0" Style="Grid9Frame" ConsumeMouse="0" ID="OuterGrid" >
 
+    <!-- Panel drop shadow: 1px strips, sized and placed by the Lua (LayoutShadows) -->
+    <Box Anchor="L,T" Offset="0,0" Size="1,1" Color="0,0,0,190" ID="PR1" />
+    <Box Anchor="L,T" Offset="0,0" Size="1,1" Color="0,0,0,190" ID="PB1" />
+    <Box Anchor="L,T" Offset="0,0" Size="1,1" Color="0,0,0,160" ID="PR2" />
+    <Box Anchor="L,T" Offset="0,0" Size="1,1" Color="0,0,0,160" ID="PB2" />
+    <Box Anchor="L,T" Offset="0,0" Size="1,1" Color="0,0,0,130" ID="PR3" />
+    <Box Anchor="L,T" Offset="0,0" Size="1,1" Color="0,0,0,130" ID="PB3" />
+    <Box Anchor="L,T" Offset="0,0" Size="1,1" Color="0,0,0,100" ID="PR4" />
+    <Box Anchor="L,T" Offset="0,0" Size="1,1" Color="0,0,0,100" ID="PB4" />
+    <Box Anchor="L,T" Offset="0,0" Size="1,1" Color="0,0,0,75" ID="PR5" />
+    <Box Anchor="L,T" Offset="0,0" Size="1,1" Color="0,0,0,75" ID="PB5" />
+    <Box Anchor="L,T" Offset="0,0" Size="1,1" Color="0,0,0,52" ID="PR6" />
+    <Box Anchor="L,T" Offset="0,0" Size="1,1" Color="0,0,0,52" ID="PB6" />
+    <Box Anchor="L,T" Offset="0,0" Size="1,1" Color="0,0,0,32" ID="PR7" />
+    <Box Anchor="L,T" Offset="0,0" Size="1,1" Color="0,0,0,32" ID="PB7" />
+    <Box Anchor="L,T" Offset="0,0" Size="1,1" Color="0,0,0,15" ID="PR8" />
+    <Box Anchor="L,T" Offset="0,0" Size="1,1" Color="0,0,0,15" ID="PB8" />
+
     <!-- Dark, slightly translucent background (last number = opacity, 0-255). Sized in Lua to sit just inside the frame. -->
     <Box Anchor="C,C" Offset="0,0" Size="296,96" Color="0,0,0,225" ID="PanelBG" />
 
@@ -29,6 +47,10 @@
          (kTechFrameW, kTechFrameH, kFrameBelowTitle, kTechIconSize, kTechIconOffsetY).
          Declared before the text so the title draws on top of the frame. -->
     <Image Anchor="C,T" Offset="0,-150" Size="300,200" Texture="Assets/UI/Art/Controls/TechPopupTop300.dds" ID="TechFrame" >
+      <!-- Icon shadow: black copies of the same icon (hooked up by the Lua), under the real one -->
+      <Image Anchor="C,C" Offset="0,0" Size="256,256" Texture="TechnologyAtlas1024.dds" Color="0,0,0,70" ID="TS3" />
+      <Image Anchor="C,C" Offset="0,0" Size="256,256" Texture="TechnologyAtlas1024.dds" Color="0,0,0,110" ID="TS2" />
+      <Image Anchor="C,C" Offset="0,0" Size="256,256" Texture="TechnologyAtlas1024.dds" Color="0,0,0,160" ID="TS1" />
       <Image Anchor="C,C" Offset="0,14" Size="256,256" Texture="TechnologyAtlas1024.dds" ID="TechIcon" />
     </Image>
 
@@ -49,6 +71,20 @@
          Laid out manually in Lua (not a Stack) so the spacing can be configured, including negative spacing.
          Overlap and spacing are set in Lua: kBonusOverlapPct, kBonusSpacing. -->
     <Container Anchor="C,B" Offset="0,-22" Size="180,45" ID="BonusRow" >
+      <!-- Unlock icon shadows come first so none draws over a neighbouring icon -->
+      <Image Anchor="L,C" Offset="0,0" Size="45,45" Texture="TechnologyAtlas512.dds" Color="0,0,0,70" ID="BS3_1" Hidden="1" />
+      <Image Anchor="L,C" Offset="0,0" Size="45,45" Texture="TechnologyAtlas512.dds" Color="0,0,0,70" ID="BS3_2" Hidden="1" />
+      <Image Anchor="L,C" Offset="0,0" Size="45,45" Texture="TechnologyAtlas512.dds" Color="0,0,0,70" ID="BS3_3" Hidden="1" />
+      <Image Anchor="L,C" Offset="0,0" Size="45,45" Texture="TechnologyAtlas512.dds" Color="0,0,0,70" ID="BS3_4" Hidden="1" />
+      <Image Anchor="L,C" Offset="0,0" Size="45,45" Texture="TechnologyAtlas512.dds" Color="0,0,0,110" ID="BS2_1" Hidden="1" />
+      <Image Anchor="L,C" Offset="0,0" Size="45,45" Texture="TechnologyAtlas512.dds" Color="0,0,0,110" ID="BS2_2" Hidden="1" />
+      <Image Anchor="L,C" Offset="0,0" Size="45,45" Texture="TechnologyAtlas512.dds" Color="0,0,0,110" ID="BS2_3" Hidden="1" />
+      <Image Anchor="L,C" Offset="0,0" Size="45,45" Texture="TechnologyAtlas512.dds" Color="0,0,0,110" ID="BS2_4" Hidden="1" />
+      <Image Anchor="L,C" Offset="0,0" Size="45,45" Texture="TechnologyAtlas512.dds" Color="0,0,0,160" ID="BS1_1" Hidden="1" />
+      <Image Anchor="L,C" Offset="0,0" Size="45,45" Texture="TechnologyAtlas512.dds" Color="0,0,0,160" ID="BS1_2" Hidden="1" />
+      <Image Anchor="L,C" Offset="0,0" Size="45,45" Texture="TechnologyAtlas512.dds" Color="0,0,0,160" ID="BS1_3" Hidden="1" />
+      <Image Anchor="L,C" Offset="0,0" Size="45,45" Texture="TechnologyAtlas512.dds" Color="0,0,0,160" ID="BS1_4" Hidden="1" />
+
       <Button NoStateChange="1" Anchor="L,C" Offset="0,0"   Size="45,45" Texture="TechnologyAtlas512.dds" ID="B1" Hidden="0"/>
       <Button NoStateChange="1" Anchor="L,C" Offset="45,0"  Size="45,45" Texture="TechnologyAtlas512.dds" ID="B2" Hidden="0"/>
       <Button NoStateChange="1" Anchor="L,C" Offset="90,0"  Size="45,45" Texture="TechnologyAtlas512.dds" ID="B3" Hidden="0"/>

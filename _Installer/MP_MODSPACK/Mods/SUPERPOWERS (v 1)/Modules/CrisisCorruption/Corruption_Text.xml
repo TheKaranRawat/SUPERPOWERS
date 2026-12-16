@@ -32,5 +32,26 @@
   <Row Tag="TXT_KEY_CORRUPTION_TT_NO_EFFECTS"><Text>No penalties</Text></Row>
   <Row Tag="TXT_KEY_CORRUPTION_TT_YIELDS"><Text>Food, Production, Science</Text></Row>
   <Row Tag="TXT_KEY_CORRUPTION_TT_HAPPINESS"><Text>Happiness</Text></Row>
+  <Row Tag="TXT_KEY_CORRUPTION_TT_CIV_HEADER">
+    <Text>{1_Civ} Bonus</Text>
+  </Row>
+  <Row Tag="TXT_KEY_CORRUPTION_TT_CIV_FREE">
+    <Text>Extra cities without corruption: {1_Num}</Text>
+  </Row>
+  <Row Tag="TXT_KEY_CORRUPTION_TT_CIV_PERCENT">
+    <Text>Tech and building reduction: +{1_Num}%</Text>
+  </Row>
+  <Row Tag="TXT_KEY_CORRUPTION_TT_CIV_FLAT">
+    <Text>Flat corruption reduction: -{1_Num}</Text>
+  </Row>
+  <Row Tag="TXT_KEY_CORRUPTION_TT_REVOLT">
+    <Text>Cities may revolt at {1_Num}% corruption.</Text>
+  </Row>
+  <Row Tag="TXT_KEY_CORRUPTION_TT_REVOLT_ACTIVE">
+    <Text>Cities are revolting! Corruption has reached {1_Num}% or higher.</Text>
+  </Row>
+  <Row Tag="TXT_KEY_CORRUPTION_TT_CIV_BONUS">
+    <Text>Civilization bonus</Text>
+  </Row>
 </Language_en_US>
 </GameData>

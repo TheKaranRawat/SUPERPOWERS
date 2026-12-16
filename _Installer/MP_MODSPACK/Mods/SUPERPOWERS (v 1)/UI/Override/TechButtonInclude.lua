@@ -590,7 +590,7 @@ function AddSmallButtonsToTechButtonRadial( thisTechButtonInstance, tech, maxSma
 	local buttonNum = AddSmallButtonsToTechButton( thisTechButtonInstance, tech, maxSmallButtons, textureSize )
 
 	-- Push the start back based on # of icons
-	local phiDegrees = 90 - ((buttonNum-1) * 24 ) -- 90° is facing down (0° is far right), +values are clockwise, 24° is 1/2 angle per icon
+	local phiDegrees = 90 - ((buttonNum-1) * 24 ) -- 90ï¿½ is facing down (0ï¿½ is far right), +values are clockwise, 24ï¿½ is 1/2 angle per icon
 	for i = 1, buttonNum do
 		thisTechButtonInstance["B"..i]:SetOffsetVal( PolarToCartesian( 46, 24 * i + phiDegrees ) ) -- 46 is radius
 	end

@@ -458,7 +458,7 @@ for k, v, w in ([[
 	NOTIFICATION_WAR				WarOther		B
 	NOTIFICATION_PEACE_ACTIVE_PLAYER		Peace			B
 	NOTIFICATION_PEACE				PeaceOther		B
-	NOTIFICATION_VICTORY				Victory
+	NOTIFICATION_VICTORY				Victory		B
 	NOTIFICATION_UNIT_DIED				UnitDied
 	NOTIFICATION_CITY_LOST				CapitalLost
 	NOTIFICATION_CAPITAL_LOST_ACTIVE_PLAYER		CapitalLost
@@ -782,6 +782,7 @@ local function SetupNotification( instance, sequence, Id, type, toolTip, strSumm
 	instance.Button:SetToolTipString( toolTip )
 	if instance.Container then
 		instance.FingerTitle:SetText( strSummary )
+		instance.FingerTitle:SetFontByName( "LiberationItalic18" )  -- add this
 		local itemInfo, itemImage, smallCivFrame
 -- todo reset finger animation - requires style modification
 		if type == NotificationTypes.NOTIFICATION_WONDER_COMPLETED_ACTIVE_PLAYER
@@ -935,12 +936,31 @@ for Id, button in pairs( g_notificationNames ) do
 	end
 end
 
+local g_ignoredNotifications = {}
+for _, k in ipairs{
+	"NOTIFICATION_OTHER_PLAYER_NEW_ERA",
+	"NOTIFICATION_RELIGION_SPREAD_NATURAL",
+	"NOTIFICATION_CITY_RANGE_ATTACK",
+	"NOTIFICATION_CITY_GROWTH",
+	"NOTIFICATION_SPY_PROMOTION",
+	"NOTIFICATION_SPY_RIG_ELECTION_SUCCESS",
+	"NOTIFICATION_SPY_RIG_ELECTION_FAILURE",
+	"NOTIFICATION_SPY_RIG_ELECTION_ALERT",
+	"NOTIFICATION_OTHER_PLAYER_NEW_ERA",
+	"NOTIFICATION_MINOR_QUEST",
+	"NOTIFICATION_MET_MINOR",
+
+	-- add more type names here
+} do
+	local n = NotificationTypes[k]
+	if n then g_ignoredNotifications[n] = true end
+end
 --==========================================================
 -- Notification Added
 --==========================================================
 Events.NotificationAdded.Add(
 function( Id, type, ... ) -- toolTip, strSummary, iGameValue, iExtraGameData, playerID )
-
+	if g_ignoredNotifications[type] then return end
 	local name = not g_ActiveNotifications[ Id ] and (g_notificationNames[ type ] or "Generic")
 	if name then
 		local button = Controls[ name ]

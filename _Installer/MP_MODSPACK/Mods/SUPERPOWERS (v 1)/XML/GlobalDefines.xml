@@ -151,8 +151,9 @@
 			<Where Name="PROJECT_PRODUCTION_PERCENT" />
 		</Update>
 
+		<!-- disable due to desync risk -->
 		<Update>
-			<Set Value="1"/>
+			<Set Value="0"/>
 			<Where Name="CIRCUMNAVIGATE_FREE_MOVES" />
 		</Update>
 		

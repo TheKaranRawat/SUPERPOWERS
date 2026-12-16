@@ -133,8 +133,13 @@ end
 -- functions that call the building adders
 --------------------
 function PolicyBuildingOnCityFound(playerID, iX, iY)
+	local plot = Map.GetPlot(iX, iY);
+	if plot == nil then return end
+	local city = plot:GetPlotCity();
+	if city == nil then return end
+
 	-- Args are: playerID and cityID
-	AddPolicyBuildingsToCity(playerID, Map.GetPlot(iX, iY):GetPlotCity():GetID());
+	AddPolicyBuildingsToCity(playerID, city:GetID());
 end
 GameEvents.PlayerCityFounded.Add(PolicyBuildingOnCityFound);
 
@@ -151,7 +156,10 @@ function PolicyBuildingOnCityCapture(oldPlayerID, bCapital, iX, iY, newPlayerID,
 	end
 	
 	
-	local city =  Map.GetPlot(iX, iY):GetPlotCity();
+	local plot = Map.GetPlot(iX, iY);
+	if plot == nil then return end
+	local city = plot:GetPlotCity();
+	if city == nil then return end
 
 	-- If the old player just lost their capital, they will need to have their capital-only policy buildings replaced
 	if(bCapital and oldPlayer:IsAlive() and not oldPlayer:IsMinorCiv() and not oldPlayer:IsBarbarian()) then

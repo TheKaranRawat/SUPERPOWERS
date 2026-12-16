@@ -603,7 +603,7 @@
 				[COLOR_POSITIVE_TEXT]Empires[ENDCOLOR] value conquest and expansion.
 
 				[NEWLINE][NEWLINE]Opening Effect:
-				[NEWLINE][ICON_BULLET]+50 [ICON_GOLD] Gold per city
+				[NEWLINE][ICON_BULLET]+20 [ICON_GOLD] Gold per city
 				[NEWLINE][ICON_BULLET]+33% Tile Improvement rate
 				[NEWLINE][ICON_BULLET][COLOR_WARNING_TEXT]City [ICON_FOOD] growth rate reduced by 5%[ENDCOLOR]	
 				[NEWLINE][ICON_BULLET]Wonder Unlocked: The Pyramids
@@ -651,6 +651,7 @@
 			<Text>
 				[COLOR_POSITIVE_TEXT]Indentured Labor[ENDCOLOR]
 				[NEWLINE][ICON_BULLET]New Cities start with +3 [ICON_CITIZEN] Population
+				[NEWLINE][ICON_BULLET]Reduces [ICON_STABILITY]Corruption by 10
 			</Text>
 		</Replace>
 

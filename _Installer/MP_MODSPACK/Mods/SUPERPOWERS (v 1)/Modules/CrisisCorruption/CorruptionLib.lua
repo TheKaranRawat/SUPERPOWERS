@@ -8,7 +8,18 @@ local L = CorruptionLib
 ------------------------------------------------------------------
 -- CONFIG
 ------------------------------------------------------------------
-L.FREE_CITIES       = 3     -- cities that cause no corruption
+L.FREE_CITIES       = 4     -- fallback for map sizes not listed below (e.g. modded sizes)
+
+-- Cities that cause no corruption, by map size.
+L.FREE_CITIES_BY_MAP = {
+	{ Type = "WORLDSIZE_DUEL",     Cities = 4 },
+	{ Type = "WORLDSIZE_TINY",     Cities = 4 },
+	{ Type = "WORLDSIZE_SMALL",    Cities = 4 },
+	{ Type = "WORLDSIZE_STANDARD", Cities = 4 },
+	{ Type = "WORLDSIZE_LARGE",    Cities = 5 },
+	{ Type = "WORLDSIZE_HUGE",     Cities = 6 },
+}
+
 L.PER_CITY          = 10     -- corruption per city beyond the free ones
 L.STEP              = 5     -- corruption is rounded DOWN to multiples of this (min 1)
 L.MAX               = 100   -- corruption ceiling (min 1)
@@ -28,9 +39,12 @@ L.STRIP_UNAFFECTED  = false
 -- Corruption removed per tech owned.
 L.REDUCTION_TECHS = {
 	{ Type = "TECH_CIVIL_SERVICE", Amount = 10 },
-	{ Type = "TECH_ECONOMICS",     Amount = 10 },
+	{ Type = "TECH_ADMINISTRATION",     Amount = 10 },
+	{ Type = "TECH_TELEGRAPH",     Amount = 10 },
+	{ Type = "TECH_RADIO",     Amount = 10 },
 	{ Type = "TECH_COMPUTERS",     Amount = 10 },
 	{ Type = "TECH_INTERNET",     Amount = 10 },
+	{ Type = "TECH_ARTIFICIAL_INTELLIGENCE",     Amount = 10 },
 }
 
 -- Corruption removed per building (Amount is POSITIVE = corruption removed).
@@ -40,9 +54,53 @@ L.REDUCTION_BUILDINGS = {
 	-- { Type = "BUILDING_COURTHOUSE", Amount = 2, PerCity = true, Cap = 30 },
 	{ Type = "BUILDING_KREMLIN",  Amount = 10, PerCity = false, Cap = 20 },
 	{ Type = "BUILDING_PENTAGON", Amount = 10, PerCity = false, Cap = 20 },
+	{ Type = "BUILDING_BIG_BEN", Amount = 10, PerCity = false, Cap = 20 },
+	{ Type = "BUILDING_COLOSSEUM", Amount = 10, PerCity = false, Cap = 20 },
+	{ Type = "BUILDING_PRORA_RESORT", Amount = 10, PerCity = false, Cap = 20 },
+	{ Type = "BUILDING_MOTHERLAND_CALLS", Amount = 10, PerCity = false, Cap = 20 },
+	{ Type = "BUILDING_TOPKAPI", Amount = 10, PerCity = false, Cap = 20 },
+}
+L.MAX_REDUCTION = 100       -- cap on total reduction from all sources
+
+-- Corruption removed per social policy adopted (Amount is POSITIVE = corruption removed).
+-- Use the policy Type, not the branch. Branch openers/finishers are policies too if you want them.
+L.REDUCTION_POLICIES = {
+	{ Type = "POLICY_CITIZENSHIP", Amount = 10 },	--Empire- Indentured Labor
+	-- { Type = "POLICY_BUREAUCRACY",    Amount = 5 },
 }
 
-L.MAX_REDUCTION = 100       -- cap on total reduction from all sources
+-- Corruption ADDED per building (Amount is POSITIVE = corruption added). Same format as above.
+-- This is added to the city-based corruption BEFORE reductions are subtracted, so techs,
+-- buildings and civ bonuses can offset it.
+--   PerCity = true : Amount for EVERY city that has it     PerCity = false : Amount once if ANY city has it
+--   Cap (optional) : maximum total this entry can add
+L.INCREASE_BUILDINGS = {
+	{ Type = "BUILDING_COURTHOUSE", Amount = 5, PerCity = true, Cap = 100 },
+	-- { Type = "BUILDING_PALACE",     Amount = 5, PerCity = false },
+}
+
+L.MAX_INCREASE = 100        -- cap on total increase from all buildings
+
+-- Corruption level (as % of L.MAX) at which cities revolt. Used for the tooltip warning only;
+-- the revolt itself must be implemented in your gameplay script. Set to 0 to hide the warning.
+L.REVOLT_THRESHOLD = 75
+
+-- Per-civilization bonuses. Array of entries, so iteration order is identical on all machines.
+-- Several entries may match one civ; they stack.
+--   FlatReduction    : corruption removed, added after everything else (integer >= 0)
+--   ReductionPercent : % extra on the reduction from techs and buildings (integer >= 0).
+--                      50 means techs/buildings remove 1.5x as much.
+--   FreeCities       : extra cities that cause no corruption (integer >= 0)
+-- Any field can be left out. Unknown civ types (e.g. mod not loaded) are skipped.
+L.CIV_BONUSES = {
+	{ Type = "CIVILIZATION_ROME",    FreeCities = 1 },
+	{ Type = "CIVILIZATION_RUSSIA",    FreeCities = 2 },
+	{ Type = "CIVILIZATION_ENGLAND",   ReductionPercent = 25 },
+	{ Type = "CIVILIZATION_OTTOMAN",   ReductionPercent = 20 },
+	{ Type = "CIVILIZATION_AMERICA", FlatReduction = 10 },
+	{ Type = "CIVILIZATION_MONGOL", FlatReduction = 30 },
+}
+
 
 ------------------------------------------------------------------
 -- PLAYER FILTERING
@@ -82,6 +140,40 @@ local function NameOf(tableName, typeString)
 		return Locale.ConvertTextKey(row.Description)
 	end
 	return typeString
+end
+
+-- Sums all bonuses for this player's civilization. Integers only, config-driven, no randomness.
+-- Returns flat reduction, percent bonus, extra free cities.
+function L.GetCivBonus(player)
+	local flat, pct, free = 0, 0, 0
+	if player == nil then return flat, pct, free end
+	local civ = player:GetCivilizationType()
+	for i, e in ipairs(L.CIV_BONUSES) do
+		local id = GameInfoTypes[e.Type]
+		if id ~= nil and id == civ then
+			flat = flat + math.max(0, math.floor(e.FlatReduction or 0))
+			pct  = pct  + math.max(0, math.floor(e.ReductionPercent or 0))
+			free = free + math.max(0, math.floor(e.FreeCities or 0))
+		end
+	end
+	return flat, pct, free
+end
+
+-- Free cities for the current map size, plus any civ bonus. Player is optional, so old calls still work.
+-- The map size is the same on every machine.
+function L.GetFreeCities(player)
+	local result = L.FREE_CITIES
+	local world = GameInfo.Worlds[Map.GetWorldSize()]
+	if world ~= nil then
+		for i, e in ipairs(L.FREE_CITIES_BY_MAP) do
+			if e.Type == world.Type then result = e.Cities; break end
+		end
+	end
+	if player ~= nil then
+		local _, _, free = L.GetCivBonus(player)
+		result = result + free
+	end
+	return result
 end
 
 -- Single source of truth for reductions. withNames=true also resolves display names (UI only:
@@ -129,6 +221,45 @@ function L.GetReductionDetails(player, withNames)
 		end
 	end
 
+	for i, e in ipairs(L.REDUCTION_POLICIES) do
+		local id = GameInfoTypes[e.Type]
+		if id ~= nil then
+			local unit = math.max(0, math.floor(e.Amount or 0))
+			local active = player:HasPolicy(id)
+			local amount = active and unit or 0
+			total = total + amount
+			if withNames then
+				details[#details + 1] = {
+					Kind = "POLICY", Name = NameOf("Policies", e.Type),
+					Unit = unit, Count = active and 1 or 0, Amount = amount, PerCity = false,
+				}
+			end
+		end
+	end
+
+	-- Civ bonus: percent applies to tech/building/policy reduction only, then flat is added.
+	local flat, pct = L.GetCivBonus(player)
+	local pctAmount = 0
+	if pct > 0 and total > 0 then
+		pctAmount = math.floor(total * pct / 100)
+	end
+	total = total + pctAmount
+	if withNames then
+		if pctAmount > 0 then
+			details[#details + 1] = {
+				Kind = "CIV", Name = Locale.ConvertTextKey("TXT_KEY_CORRUPTION_TT_CIV_BONUS") .. " (+" .. pct .. "%)",
+				Unit = pctAmount, Count = 1, Amount = pctAmount, PerCity = false,
+			}
+		end
+		if flat > 0 then
+			details[#details + 1] = {
+				Kind = "CIV", Name = Locale.ConvertTextKey("TXT_KEY_CORRUPTION_TT_CIV_BONUS"),
+				Unit = flat, Count = 1, Amount = flat, PerCity = false,
+			}
+		end
+	end
+	total = total + flat
+
 	local capped = false
 	if total > L.MAX_REDUCTION then total = L.MAX_REDUCTION; capped = true end
 	return total, details, capped
@@ -139,11 +270,53 @@ function L.GetReduction(player)
 	return total
 end
 
--- Returns corruption (0..MAX, multiple of STEP), city count, total reduction, base (from cities).
+-- Corruption added by buildings. Integers only, config-driven, no randomness.
+-- withNames=true also builds display details (UI only).
+-- Returns total (capped by MAX_INCREASE), details (array).
+function L.GetIncreaseDetails(player, withNames)
+	local total = 0
+	local details = {}
+
+	for i, e in ipairs(L.INCREASE_BUILDINGS) do
+		local id = GameInfoTypes[e.Type]
+		if id ~= nil then
+			local unit = math.max(0, math.floor(e.Amount or 0))
+			local count = 0
+			for city in player:Cities() do
+				if city:IsHasBuilding(id) then
+					count = count + 1
+					if not e.PerCity then break end
+				end
+			end
+			local amount = count * unit
+			if e.Cap ~= nil and amount > e.Cap then amount = e.Cap end
+			total = total + amount
+			if withNames then
+				details[#details + 1] = {
+					Kind = "BUILDING", Name = NameOf("Buildings", e.Type),
+					Unit = unit, Count = count, Amount = amount, PerCity = e.PerCity, Cap = e.Cap,
+				}
+			end
+		end
+	end
+
+	if total > L.MAX_INCREASE then total = L.MAX_INCREASE end
+	return total, details
+end
+
+function L.GetIncrease(player)
+	local total = L.GetIncreaseDetails(player, false)
+	return total
+end
+
+-- Returns corruption (0..MAX, multiple of STEP), city count, total reduction,
+-- base (city corruption + building increase), increase (building part of base).
 function L.GetCorruptionForPlayer(player)
 	local cities = player:GetNumCities()
-	local base = (cities - L.FREE_CITIES) * L.PER_CITY
-	if base < 0 then base = 0 end
+	local cityBase = (cities - L.GetFreeCities(player)) * L.PER_CITY
+	if cityBase < 0 then cityBase = 0 end
+	local increase = L.GetIncrease(player)
+	local base = cityBase + increase
 	local reduction = L.GetReduction(player)
 
 	local max = L.MAX
@@ -152,7 +325,7 @@ function L.GetCorruptionForPlayer(player)
 	if step < 1 then step = 1 end
 
 	local raw = Clamp(base - reduction, 0, max)
-	return math.floor(raw / step) * step, cities, reduction, base
+	return math.floor(raw / step) * step, cities, reduction, base, increase
 end
 
 function L.GetYieldPenalty(corruption)
@@ -173,8 +346,10 @@ end
 -- UI only. Builds the full hover tooltip: sources, reductions, current effects.
 function L.BuildTooltip(player)
 	local T = Locale.ConvertTextKey
-	local corruption, cities, reduction, base = L.GetCorruptionForPlayer(player)
+	local corruption, cities, reduction, base, increase = L.GetCorruptionForPlayer(player)
 	local _, details, capped = L.GetReductionDetails(player, true)
+	local _, incDetails = L.GetIncreaseDetails(player, true)
+	local cityBase = base - increase
 	local lines = {}
 	local function add(s) lines[#lines + 1] = s end
 	local function head(key) add("[COLOR_YELLOW]" .. T(key) .. "[ENDCOLOR]") end
@@ -182,12 +357,47 @@ function L.BuildTooltip(player)
 	add(T("TXT_KEY_CORRUPTION_TT_HEADER", corruption, L.MAX))
 	add("")
 
+	-- Civilization bonus (only shown if this civ has an entry in CIV_BONUSES)
+	local cFlat, cPct, cFree = L.GetCivBonus(player)
+	if cFlat > 0 or cPct > 0 or cFree > 0 then
+		local civName = ""
+		local civRow = GameInfo.Civilizations[player:GetCivilizationType()]
+		if civRow ~= nil and civRow.ShortDescription ~= nil then
+			civName = T(civRow.ShortDescription)
+		end
+		add("[COLOR_YELLOW]" .. T("TXT_KEY_CORRUPTION_TT_CIV_HEADER", civName) .. "[ENDCOLOR]")
+		if cFree > 0 then
+			add("[ICON_BULLET] " .. T("TXT_KEY_CORRUPTION_TT_CIV_FREE", cFree))
+		end
+		if cPct > 0 then
+			add("[ICON_BULLET] " .. T("TXT_KEY_CORRUPTION_TT_CIV_PERCENT", cPct))
+		end
+		if cFlat > 0 then
+			add("[ICON_BULLET] " .. T("TXT_KEY_CORRUPTION_TT_CIV_FLAT", cFlat))
+		end
+		add("")
+	end
+
 	-- Sources
 	head("TXT_KEY_CORRUPTION_TT_SOURCES")
-	local counted = cities - L.FREE_CITIES
+	local free = L.GetFreeCities(player)
+	local counted = cities - free
 	if counted < 0 then counted = 0 end
-	add("[ICON_BULLET] " .. T("TXT_KEY_CORRUPTION_TT_CITIES", cities, L.FREE_CITIES, counted, L.PER_CITY)
-		.. " [COLOR_NEGATIVE_TEXT]+" .. base .. "[ENDCOLOR]")
+	add("[ICON_BULLET] " .. T("TXT_KEY_CORRUPTION_TT_CITIES", cities, free, counted, L.PER_CITY)
+		.. " [COLOR_NEGATIVE_TEXT]+" .. cityBase .. "[ENDCOLOR]")
+	-- Buildings that add corruption (built ones in red, unbuilt ones listed so the player can plan)
+	for i, d in ipairs(incDetails) do
+		if d.Count > 0 then
+			local name = d.Name
+			if d.PerCity then name = name .. " x" .. d.Count end
+			local line = "[ICON_BULLET] " .. name .. ": [COLOR_NEGATIVE_TEXT]+" .. d.Amount .. "[ENDCOLOR]"
+			if d.Cap ~= nil and d.Amount >= d.Cap then line = line .. " " .. T("TXT_KEY_CORRUPTION_TT_MAXED") end
+			add(line)
+		else
+			local per = d.PerCity and T("TXT_KEY_CORRUPTION_TT_PER_CITY") or ""
+			add("[ICON_BULLET] " .. d.Name .. ": +" .. d.Unit .. per .. " (" .. T("TXT_KEY_CORRUPTION_TT_INACTIVE") .. ")")
+		end
+	end
 	add("")
 
 	-- Reductions (owned ones in green, not-yet-available ones listed so the player can plan)
@@ -226,6 +436,19 @@ function L.BuildTooltip(player)
 		if hp > 0 then
 			add("[ICON_BULLET] [ICON_HAPPINESS_1] " .. T("TXT_KEY_CORRUPTION_TT_HAPPINESS")
 				.. ": [COLOR_NEGATIVE_TEXT]-" .. hp .. "[ENDCOLOR]")
+		end
+	end
+
+	-- Revolt warning (bottom of tooltip)
+	if L.REVOLT_THRESHOLD ~= nil and L.REVOLT_THRESHOLD > 0 then
+		local maxC = L.MAX
+		if maxC < 1 then maxC = 1 end
+		local pct = math.floor(corruption * 100 / maxC)
+		add("")
+		if pct >= L.REVOLT_THRESHOLD then
+			add("[COLOR_NEGATIVE_TEXT]" .. T("TXT_KEY_CORRUPTION_TT_REVOLT_ACTIVE", L.REVOLT_THRESHOLD) .. "[ENDCOLOR]")
+		else
+			add("[COLOR_NEGATIVE_TEXT]" .. T("TXT_KEY_CORRUPTION_TT_REVOLT", L.REVOLT_THRESHOLD) .. "[ENDCOLOR]")
 		end
 	end
 

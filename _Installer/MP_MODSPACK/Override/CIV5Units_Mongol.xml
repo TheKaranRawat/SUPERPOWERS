@@ -49973,6 +49973,31 @@ The second sack of Ulundi is considered by historians to be the definitive end o
 				Cities: {1_Num} ({2_Num} free, {3_Num} x {4_Num})
 			</Text>
 		</Replace>
+		<Replace Tag="TXT_KEY_CORRUPTION_TT_CIV_BONUS"> 
+			<Text>
+				Civilization bonus
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_CORRUPTION_TT_CIV_FLAT"> 
+			<Text>
+				Flat corruption reduction: -{1_Num}
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_CORRUPTION_TT_CIV_FREE"> 
+			<Text>
+				Extra cities without corruption: {1_Num}
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_CORRUPTION_TT_CIV_HEADER"> 
+			<Text>
+				{1_Civ} Bonus
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_CORRUPTION_TT_CIV_PERCENT"> 
+			<Text>
+				Tech and building reduction: +{1_Num}%
+			</Text>
+		</Replace>
 		<Replace Tag="TXT_KEY_CORRUPTION_TT_EFFECTS"> 
 			<Text>
 				Current effects
@@ -50016,6 +50041,16 @@ The second sack of Ulundi is considered by historians to be the definitive end o
 		<Replace Tag="TXT_KEY_CORRUPTION_TT_REDUCTIONS"> 
 			<Text>
 				Reductions
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_CORRUPTION_TT_REVOLT"> 
+			<Text>
+				Cities may revolt at {1_Num}% corruption.
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_CORRUPTION_TT_REVOLT_ACTIVE"> 
+			<Text>
+				Cities are revolting! Corruption has reached {1_Num}% or higher.
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_CORRUPTION_TT_SOURCES"> 
@@ -66383,7 +66418,7 @@ The ship has weather'd every rack; the prize we sought is won."
 		</Replace>
 		<Replace Tag="TXT_KEY_HANDICAP_KING"> 
 			<Text>
-				Suzerain
+				Republic
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_HANDICAP_KING_HELP"> 
@@ -89221,6 +89256,71 @@ The ship has weather'd every rack; the prize we sought is won."
 				[ICON_CULTURE] Culture from Plots and Wonders to [ICON_TOURISM] Tourism:
 			</Text>
 		</Replace>
+		<Replace Tag="TXT_KEY_LUXB"> 
+			<Text>
+				Luxury Surplus
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_LUXB_ATTACK_10"> 
+			<Text>
+				Luxuries: +10% attack strength
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_LUXB_ATTACK_15"> 
+			<Text>
+				Luxuries: +15% attack strength
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_LUXB_ATTACK_5"> 
+			<Text>
+				Luxuries: +5% attack strength
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_LUXB_COMBAT_10"> 
+			<Text>
+				Luxuries: +10% combat strength
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_LUXB_COMBAT_15"> 
+			<Text>
+				Luxuries: +15% combat strength
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_LUXB_COMBAT_5"> 
+			<Text>
+				Luxuries: +5% combat strength
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_LUXB_DEFENSE_10"> 
+			<Text>
+				Luxuries: +10% defense
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_LUXB_DEFENSE_15"> 
+			<Text>
+				Luxuries: +15% defense
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_LUXB_DEFENSE_5"> 
+			<Text>
+				Luxuries: +5% defense
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_LUXB_RANGEDATTACK_10"> 
+			<Text>
+				Luxuries: +10% ranged attack
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_LUXB_RANGEDATTACK_15"> 
+			<Text>
+				Luxuries: +15% ranged attack
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_LUXB_RANGEDATTACK_5"> 
+			<Text>
+				Luxuries: +5% ranged attack
+			</Text>
+		</Replace>
 		<Replace Tag="TXT_KEY_LUXURY_BONUS"> 
 			<Text>
 				Bonus per Luxury
@@ -107995,7 +108095,7 @@ The ship has weather'd every rack; the prize we sought is won."
 				[COLOR_POSITIVE_TEXT]Empires[ENDCOLOR] value conquest and expansion.
 
 				[NEWLINE][NEWLINE]Opening Effect:
-				[NEWLINE][ICON_BULLET]+50 [ICON_GOLD] Gold per city
+				[NEWLINE][ICON_BULLET]+20 [ICON_GOLD] Gold per city
 				[NEWLINE][ICON_BULLET]+33% Tile Improvement rate
 				[NEWLINE][ICON_BULLET][COLOR_WARNING_TEXT]City [ICON_FOOD] growth rate reduced by 5%[ENDCOLOR]	
 				[NEWLINE][ICON_BULLET]Wonder Unlocked: The Pyramids
@@ -108244,7 +108344,8 @@ The ship has weather'd every rack; the prize we sought is won."
 		<Replace Tag="TXT_KEY_POLICY_CITIZENSHIP_HELP"> 
 			<Text>
 				[COLOR_POSITIVE_TEXT]Indentured Labor[ENDCOLOR]
-				[NEWLINE][ICON_BULLET]New Cities start with +3 [ICON_CITIZEN] Population
+				[NEWLINE][ICON_BULLET]New Cities start with +3 [ICON_CITIZEN] Population
+				[NEWLINE][ICON_BULLET]Reduces [ICON_STABILITY]Corruption by 10
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_POLICY_CITIZENSHIP_NWS_HELP"> 
@@ -114879,6 +114980,36 @@ The ship has weather'd every rack; the prize we sought is won."
 		<Replace Tag="TXT_KEY_PROMOTION_COMBAT3"> 
 			<Text>
 				Combat III
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_PROMOTION_CONQUEROR_COMMAND"> 
+			<Text>
+				Conqueror's Command
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_PROMOTION_CONQUEROR_COMMAND_HELP"> 
+			<Text>
+				+15% [ICON_STRENGTH] Combat Strength while near a Conqueror.
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_PROMOTION_CONQUEROR_HORDE"> 
+			<Text>
+				Conqueror's Horde
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_PROMOTION_CONQUEROR_HORDE_HELP"> 
+			<Text>
+				+100% [ICON_STRENGTH] Combat Strength.
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_PROMOTION_CONQUEROR_SIEGE"> 
+			<Text>
+				Conqueror's Siege
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_PROMOTION_CONQUEROR_SIEGE_HELP"> 
+			<Text>
+				+50% [ICON_STRENGTH] Combat Strength when attacking Cities.
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_PROMOTION_COVER_1"> 
@@ -130085,7 +130216,7 @@ The ship has weather'd every rack; the prize we sought is won."
 		</Replace>
 		<Replace Tag="TXT_KEY_SP_VERSION"> 
 			<Text>
-				2.2.5
+				2.2.7
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_SS_BOOSTER"> 
@@ -137053,17 +137184,17 @@ The ship has weather'd every rack; the prize we sought is won."
 		</Replace>
 		<Replace Tag="TXT_KEY_TP_EMPIRE_SUPER_UNHAPPY"> 
 			<Text>
-				Because [ICON_HAPPINESS_4] Unhappiness has reached 20, the Empire is is in revolt! Cities may abandon your empire and flip to the civilization that is most culturally influential over your people.
+				Because [ICON_HAPPINESS_4] Unhappiness has reached 20, the Empire is is in revolt! Rebels will appear in your territory every few turns until you correct this situation!
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_TP_EMPIRE_UNHAPPY"> 
 			<Text>
-				Cities will only grow at 1/4 normal speed while empire is [ICON_HAPPINESS_3] unhappy! [NEWLINE][ICON_GOLD] Gold and [ICON_PRODUCTION] Production output is reduced by 2% for each point of Unhappiness. The same penalty applies to Units in combat!
+				Cities will only grow at 1/4 normal speed while empire is [ICON_HAPPINESS_3] unhappy!
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_TP_EMPIRE_VERY_UNHAPPY"> 
 			<Text>
-				Because [ICON_HAPPINESS_4] Unhappiness has reached 10, the Empire is in unrest! Uprisings may occur with rebel (barbarian) units appearing in your territory. This will occur every few turns until you correct this situation!
+				Because [ICON_HAPPINESS_4] Unhappiness has reached 10, the Empire is [ICON_HAPPINESS_4] VERY unhappy! Cities stop growing, Settlers may not be trained, [ICON_PRODUCTION] Production is greatly diminished and Units are less effective in combat!
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_TP_FAITH_ACCUMULATED"> 
@@ -137213,7 +137344,7 @@ The ship has weather'd every rack; the prize we sought is won."
 		</Replace>
 		<Replace Tag="TXT_KEY_TP_HAPPINESS_CITIES"> 
 			<Text>
-				{1_Num} from Local City Happiness.
+				{1_Num} from Local Happiness
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_TP_HAPPINESS_CITY_COUNT"> 
@@ -137248,12 +137379,12 @@ The ship has weather'd every rack; the prize we sought is won."
 		</Replace>
 		<Replace Tag="TXT_KEY_TP_HAPPINESS_EXTRA_PER_RESOURCE"> 
 			<Text>
-				{1_Num} extra Happiness added per Luxury Resource ({2_NumResources} total).
+				{1_Num} extra [ICON_HAPPINESS_1] per Luxury ({2_NumResources} total).
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_TP_HAPPINESS_FROM_RESOURCES"> 
 			<Text>
-				{1_Num} from having AT LEAST ONE source of the following Luxury Resources:
+				{1_Num} from one of these:
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_TP_HAPPINESS_GARRISONED_UNITS"> 
@@ -137283,12 +137414,12 @@ The ship has weather'd every rack; the prize we sought is won."
 		</Replace>
 		<Replace Tag="TXT_KEY_TP_HAPPINESS_RESOURCE_VARIETY"> 
 			<Text>
-				{1_Num} for having a variety of Luxury Resources.
+				{1_Num} from variety
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_TP_HAPPINESS_SOURCES"> 
 			<Text>
-				{1_Num} total [ICON_HAPPINESS_1] Happiness from all sources.
+				{1_Num} total [ICON_HAPPINESS_1] from all sources
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_TP_HAPPINESS_STATE_RELIGION"> 
@@ -150436,236 +150567,6 @@ The ship has weather'd every rack; the prize we sought is won."
 		</Replace>
 	</Language_en_US>
 	<Language_DE_DE>
-		<Replace Tag="TXT_KEY_DIPLO_CORNER_HOOK_TOP_CITY"> 
-			<Text>
-				WELTSTÄDTE DIPLOCORNER HOOK
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_DIPLO_CORNER_HOOK_TOP_CITY_TT"> 
-			<Text>
-				TOPSTÄDTE DIPLOCORNER HOOK TT
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_DIPLO_CORNER_HOOK_TOP_CITY_ADDINS"> 
-			<Text>
-				[COLOR_POSITIVE_TEXT]Weltgrößte Städte[ENDCOLOR]
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_TOP_CITIES_OVERVIEW"> 
-			<Text>
-				Weltgrößte Städte
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_TC_TAB_WORLDCITIES"> 
-			<Text>
-				Weltstädte
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_TC_WORLDCITIES_NONE"> 
-			<Text>
-				Bisher keine Städte!
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_TC_TAB_MYCITIES"> 
-			<Text>
-				Meine Städte
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_TC_MYCITIES_NONE"> 
-			<Text>
-				Wir haben keine Städte!
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_TC_TAB_HISTORIC"> 
-			<Text>
-				Ruhmeshalle
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_TC_HISTORIC_NONE"> 
-			<Text>
-				Wenn eine Zivilisation in eine neue Ära eintritt, wird die [COLOR_POSITIVE_TEXT]Weltgrößte Stadt[ENDCOLOR] in der Ruhmeshalle aufgenommen.
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_TC_LABEL_RANK"> 
-			<Text>
-				Rang
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_TC_LABEL_ERA"> 
-			<Text>
-				Ära gewonnen
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_TC_LABEL_CIVILIZATION"> 
-			<Text>
-				Ziv
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_TC_LABEL_CITY"> 
-			<Text>
-				Stadtname
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_TC_LABEL_POPULATION"> 
-			<Text>
-				Bevölkerung
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_TC_LABEL_SCORE"> 
-			<Text>
-				Punkte
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_TC_LABEL_SCORE_DETAILS"> 
-			<Text>
-				Punkte Details
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_TC_LABEL_STATUS"> 
-			<Text>
-				Status
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_TC_WORLD_CURRENT_TOPCITY"> 
-			<Text>
-				{1_CityName} ([ICON_TOPCITY])
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_TC_WORLD_QUESTION"> 
-			<Text>
-				???
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_TC_STATUS_TOPCITY"> 
-			<Text>
-				Weltgrößte Stadt
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_TC_STATUS_RAZING"> 
-			<Text>
-				Auslöschend
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_TC_STATUS_RESISTANCE"> 
-			<Text>
-				Widerstand
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_TC_STATUS_HOLYCITY"> 
-			<Text>
-				Heilige Stadt
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_TC_STATUS_PUPPET"> 
-			<Text>
-				Marionette
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_TC_STATUS_CAPITAL"> 
-			<Text>
-				Hauptstadt
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_TC_SCORE_WONDERS_TT"> 
-			<Text>
-				{1_Num} von [ICON_GREAT_PEOPLE] Wunder
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_TC_SCORE_HOLYCITY_TT"> 
-			<Text>
-				{1_Num} von [ICON_GREAT_PEOPLE] Wunder/[ICON_RELIGION] Heilige Stadt
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_TC_SCORE_POP_TT"> 
-			<Text>
-				{1_Num} von [ICON_CITIZEN] Bevölkerung
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_TC_SCORE_PROD_TT"> 
-			<Text>
-				{1_Num} von [ICON_PRODUCTION] Produktion
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_TC_SCORE_GOLD_TT"> 
-			<Text>
-				{1_Num} von [ICON_GOLD] Gold
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_TC_SCORE_SCIENCE_TT"> 
-			<Text>
-				{1_Num} von [ICON_RESEARCH] Wissenschaft
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_TC_SCORE_CULTURE_TT"> 
-			<Text>
-				{1_Num} von [ICON_CULTURE] Kultur
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_TC_SCORE_FAITH_TT"> 
-			<Text>
-				{1_Num} von [ICON_PEACE] Glauben
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_TC_SCORE_TOURISM_TT"> 
-			<Text>
-				{1_Num} von[ICON_TOURISM] Tourismus
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_TC_HOF_POPUP_WINNER"> 
-			<Text>
-				{1_CityName} wurde als
-				[NEWLINE][COLOR_POSITIVE_TEXT]Weltgrößte Stadt des {2_Era}[ENDCOLOR] ausgezeichnet!
-				[NEWLINE][NEWLINE]Diese Stadt, kann jetzt einen Triumphbogen errichten, ein Nationalwunder welches ein [ICON_GOLDEN_AGE] Goldenes Zeitalter einleitet.
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_TC_HOF_POPUP_LOSER"> 
-			<Text>
-				Die {1_CivAdj} Stadt {2_CityName} wurde als
-				[NEWLINE][COLOR_POSITIVE_TEXT]Weltgrößte Stadt des {3_Era}[ENDCOLOR] ausgezeichnet!
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_BUILDING_TC_TRIUMPHARCH"> 
-			<Text>
-				[COLOR_POSITIVE_TEXT]Triumphbogen[ENDCOLOR]
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_BUILDING_TC_TRIUMPHARCH_HELP"> 
-			<Text>
-				Beginnt ein [ICON_GOLDEN_AGE] Goldenes Zeitalter. Kann nur in der [ICON_TOPCITY] Weltgrößten Stadt errichtet werden.
-				[NEWLINE][NEWLINE]Die Kosten erhöhen sich mit der Anzahl der Städte.
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_BUILDING_TC_TRIUMPHARCH_STRATEGY"> 
-			<Text>
-				Der Triumphbogen ist ein Nationalwunder welches nur in der Weltgrößten Stadt errichtet werden kann. Wie alle Nationalwunder, kann dieses nur einaml errichtet werden, und die Kosten erhöhen sich mit der Anzahl der Städte.
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_CIV5_BUILDINGS_TC_TRIUMPHARCH_TEXT"> 
-			<Text>
-				Ein Triumphbogen (fornix oder arcus, ab den Severern arcus triumphalis) ist ein freistehendes, torförmiges Bauwerk, das ursprünglich in Rom zu Ehren triumphierender Feldherren oder Kaiser errichtet wurde.
-				[NEWLINE][NEWLINE]Der Bau eines Triumphbogens, in der Zeit der Römischen Republik stets fornix, ab der Kaiserzeit arcus genannt, sollte an Ereignisse von großer Tragweite erinnern, die von ranghohen Mitgliedern der römischen Führungsschicht zumeist in militärischen Aktionen bewirkt wurden. Bereits zu Beginn des 2. Jahrhunderts v. Chr. wurden erste Triumphbögen durch Feldherren in Rom erbaut.[1] Wurden in republikanischer Zeit Götter, deren Statuen man in einer Quadriga auf der Attika des Bogens aufstellte, durch den Bau des Bogens geehrt, hob man ab dem Prinzipat den Kaiser in entsprechender Aufstellung über die Welt hinaus.Die Bogeninschrift auf der Attika verkündete den Anlass der Errichtung und das Verdienst des Geehrten.
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_CITIES_GREATEST_HEADING3_TITLE"> 
-			<Text>
-				[COLOR_POSITIVE_TEXT]Größte Städte[ENDCOLOR]
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_CITIES_GREATEST_HEADING3_BODY"> 
-			<Text>
-				[ICON_BULLET]Liste der Größten Städte
-				[NEWLINE]Einsehbar via Diplo corner Pulldown Menü, dieser Bildschirm, zeigt aktuell Top Bewertesten Städte auf der Welt. Ebenso kann man hier die Ruhmeshalle einsehen, welche die aktuellen und vergangenen Gewinner auflistet.
-				[NEWLINE]
-				[NEWLINE][ICON_BULLET]Wie setzt sich das Ranking zusammen
-				[NEWLINE]Städte werden im Ranking nach verschieden Kategorien bewertet. Bevölkerung, Produktion, Gold, Wissenschaft, Kultur, Glaube (GnK) und Tourismus (BNW). Städte bekommen Punkte für Wunder und für die heilige Stadt. In jeder Kategorie, ist ein maximum von 10 Punkten möglich.
-				[NEWLINE]
-				[NEWLINE][ICON_BULLET]Wählen der Weltgrößten Stadt ([ICON_TOPCITY])
-				[NEWLINE]Wenn zum ersten mal eine neue Ära erreicht wird (egal welche Zivilisation), wird die Stadt mit der aktuell höchsten Punktzahl zur "Weltgrößten Stadt" erklärt. Bei gleicher Punktzahl, entscheidet das Los.
-				[NEWLINE]
-				[NEWLINE][ICON_BULLET]Belohnung als Auszeichnung zur Weltgrößten Stadt
-				[NEWLINE]Diese Stadt, kann jetzt einen Triumphbogen errichten, ein Nationalwunder welches ein Goldenes Zeitalter einleitet.
-			</Text>
-		</Replace>
 	</Language_DE_DE>
 	<Language_ES_ES>
 	</Language_ES_ES>
@@ -150680,16 +150581,6 @@ The ship has weather'd every rack; the prize we sought is won."
 	<Language_PL_PL>
 	</Language_PL_PL>
 	<Language_RU_RU>
-		<Replace Tag="TXT_KEY_CS_AIRBASE_UNABLE_TO_REBASE"> 
-			<Text>
-				Невозможно перебазироваться
-			</Text>
-		</Replace>
-		<Replace Tag="TXT_KEY_CS_AIRBASE_UNABLE_TO_REBASE_TEXT"> 
-			<Text>
-				Вашему {1_UnitType} не удалось перебазироваться на дружественную клетку
-			</Text>
-		</Replace>
 		<Replace Tag="TXT_KEY_TRO_LOCATE_RECALL_TT"> 
 			<Text>
 				Нажмите для обзора или зажмите Control и кликните для возврата каравана\корабля

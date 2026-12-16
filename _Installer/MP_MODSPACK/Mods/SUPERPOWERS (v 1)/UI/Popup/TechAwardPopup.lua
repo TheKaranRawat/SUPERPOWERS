@@ -28,6 +28,17 @@ local kBonusOverlapPct = 0.6;   -- fraction of each unlock icon that sits inside
 local kBonusSpacing    = -12;    -- pixels between neighbouring unlock icons. 0 = touching, negative = overlapping, positive = gaps
 
 -------------------------------------------------
+-- Drop shadows (light from the upper left)
+-- Darkness is the last number of each Color in the XML.
+-------------------------------------------------
+local kTechShadowStepX   = 5;   -- each of the 3 tech icon shadow layers moves this much further right...
+local kTechShadowStepY   = 7;   -- ...and this much further down
+local kBonusShadowStepX  = 2;   -- same for the unlock icons
+local kBonusShadowStepY  = 3;
+local kPanelShadowInset  = 2;   -- tucks the panel shadow under the frame's edge so there is no gap
+local kPanelShadowSize   = 2;   -- thickness of each panel shadow strip: 1 = 8px shadow, 2 = 16px
+
+-------------------------------------------------
 -- Position + animation settings
 -- (seconds / pixels). Set a duration to 0 to
 -- disable that animation entirely.
@@ -231,6 +242,54 @@ local function StartCloseAnim()
 end
 
 -------------------------------------------------------------------------------
+-- Drop shadow helpers
+-------------------------------------------------------------------------------
+-- Fills the unlock buttons exactly as before, while noting which icon the include puts on each one,
+-- so the same art can be put on that button's shadows. The include only ever sees the real buttons.
+local function AddButtonsWithShadows( pTechInfo )
+	local icons = {};
+	local realIconHookup = IconHookup;
+	IconHookup = function( index, size, atlas, control )
+		icons[control] = { index, size, atlas };
+		return realIconHookup( index, size, atlas, control );
+	end
+
+	AddSmallButtonsToTechButton( Controls, pTechInfo, maxSmallButtons, kBonusIconSize );
+	IconHookup = realIconHookup;
+
+	for i = 1, maxSmallButtons do
+		local icon = icons[ Controls["B" .. i] ];
+		for layer = 1, 3 do
+			local shadow = Controls["BS" .. layer .. "_" .. i];
+			if icon and not Controls["B" .. i]:IsHidden() then
+				realIconHookup( icon[1], icon[2], icon[3], shadow );
+				shadow:SetHide( false );
+			else
+				shadow:SetHide( true );
+			end
+		end
+	end
+end
+
+local function LayoutShadows( panelW, panelH )
+	local right  = panelW - kPanelShadowInset;
+	local bottom = panelH - kPanelShadowInset;
+	local s = kPanelShadowSize;
+	for k = 1, 8 do
+		-- the diagonal offsets make the corner meet cleanly without doubling up
+		Controls["PR" .. k]:SetSizeVal( s, bottom );
+		Controls["PR" .. k]:SetOffsetVal( right + (k - 1) * s, k * s );
+		Controls["PB" .. k]:SetSizeVal( right, s );
+		Controls["PB" .. k]:SetOffsetVal( (k - 1) * s, bottom + (k - 1) * s );
+	end
+
+	for layer = 1, 3 do
+		Controls["TS" .. layer]:SetOffsetVal( layer * kTechShadowStepX,
+		                                      kTechIconOffsetY + layer * kTechShadowStepY );
+	end
+end
+
+-------------------------------------------------------------------------------
 -- Lays out the visible unlock icons in a row using kBonusSpacing.
 -- Returns how many icons are shown.
 -------------------------------------------------------------------------------
@@ -239,15 +298,21 @@ local function LayoutBonusRow()
 	for i = 1, maxSmallButtons do
 		local button = Controls["B" .. i];
 		if button and not button:IsHidden() then
-			table.insert( visible, button );
+			table.insert( visible, { button = button, slot = i } );
 		end
 	end
 
 	local count = #visible;
 	local step = kBonusIconSize + kBonusSpacing;
-	for i, button in ipairs( visible ) do
-		button:SetSizeVal( kBonusIconSize, kBonusIconSize );
-		button:SetOffsetVal( (i - 1) * step, 0 );
+	for i, entry in ipairs( visible ) do
+		local x = (i - 1) * step;
+		entry.button:SetSizeVal( kBonusIconSize, kBonusIconSize );
+		entry.button:SetOffsetVal( x, 0 );
+		for layer = 1, 3 do
+			local shadow = Controls["BS" .. layer .. "_" .. entry.slot];
+			shadow:SetSizeVal( kBonusIconSize, kBonusIconSize );
+			shadow:SetOffsetVal( x + layer * kBonusShadowStepX, layer * kBonusShadowStepY );
+		end
 	end
 
 	local rowW = 1;
@@ -304,15 +369,18 @@ function RefreshDisplay( pTechInfo )
 		
 		-- if we have one, update the tech picture (the frame behind it is always shown)
 		Controls.TechIcon:SetSizeVal( kTechIconSize, kTechIconSize );
-		if IconHookup( pTechInfo.PortraitIndex, kTechIconSize, pTechInfo.IconAtlas, Controls.TechIcon ) then
-			Controls.TechIcon:SetHide( false );
-		else
-			Controls.TechIcon:SetHide( true );
+		local hasIcon = IconHookup( pTechInfo.PortraitIndex, kTechIconSize, pTechInfo.IconAtlas, Controls.TechIcon );
+		Controls.TechIcon:SetHide( not hasIcon );
+		for layer = 1, 3 do
+			local shadow = Controls["TS" .. layer];
+			shadow:SetSizeVal( kTechIconSize, kTechIconSize );
+			IconHookup( pTechInfo.PortraitIndex, kTechIconSize, pTechInfo.IconAtlas, shadow );
+			shadow:SetHide( not hasIcon );
 		end
 		
 		-- Update the little icons
 		techPediaSearchStrings = {};
-		AddSmallButtonsToTechButton( Controls, pTechInfo, maxSmallButtons, kBonusIconSize );
+		AddButtonsWithShadows( pTechInfo );
 		local bonusCount = LayoutBonusRow();
 		-- if the code ever supports first place awards add a handler here
 		
@@ -355,6 +423,8 @@ function RefreshDisplay( pTechInfo )
 		local frameOverlap = kPanelPadTop + kPanelExtraTop + kFrameBelowTitle;  -- how much of the frame is below the panel's top edge
 		Controls.TechFrame:SetOffsetVal( 0, -(kTechFrameH - frameOverlap) );
 		Controls.TechIcon:SetOffsetVal( 0, kTechIconOffsetY );                  -- centered in the frame, nudged by kTechIconOffsetY
+
+		LayoutShadows( panelW, panelH );
 
 		-- Unlock icons: overlapping the bottom edge
 		-- (anchored inside the bottom edge: negative Y moves it down, so only bonusInside stays inside the panel)

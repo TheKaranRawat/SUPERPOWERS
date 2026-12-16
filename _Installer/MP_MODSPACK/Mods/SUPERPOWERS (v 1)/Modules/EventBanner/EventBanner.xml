@@ -41,12 +41,12 @@
         <Image ID="LeftCivIcon"       Anchor="C,C" Size="128,128" Texture="CivSymbolsColor256.dds"/>
       </Box>
 
-      <!-- RIGHT: civ that triggered the event. Half outside the box.
-           All three images must match CIV_ICON_SIZE in the Lua. -->
+      <!-- RIGHT: civ that triggered the event. CivIcon holds the fallback until the Lua replaces it.
+      Index 23 at 128px, 8 icons per row = column 7, row 2 = offset 896,256 -->
       <Box ID="CivIconBox" Anchor="R,C" Offset="0,0" Size="128,128" Color="0,0,0,0">
-        <Image ID="CivIconBG"     Anchor="C,C" Size="128,128" Texture="CivIconBGSizes.dds"/>
-        <Image ID="CivIconShadow" Anchor="C,C" Size="128,128" Texture="CivSymbolsColor256.dds"/>
-        <Image ID="CivIcon"       Anchor="C,C" Size="128,128" Texture="CivSymbolsColor256.dds"/>
+        <Image ID="CivIconBG"     Anchor="C,C" Size="128,128" Texture="CivIconBGSizes.dds" Hidden="1"/>
+        <Image ID="CivIconShadow" Anchor="C,C" Size="128,128" Texture="CivSymbolsColor256.dds" Hidden="1"/>
+        <Image ID="CivIcon"       Anchor="C,C" Size="128,128" Texture="CivSymbolsColor256.dds" TextureOffset="896,256"/>
       </Box>
 
     </SlideAnim>

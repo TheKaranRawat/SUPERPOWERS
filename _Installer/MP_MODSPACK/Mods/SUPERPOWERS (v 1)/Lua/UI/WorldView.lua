@@ -84,7 +84,7 @@ local InterfaceModeMessageHandler =
 
 local DefaultMessageHandler = {};
 
-rotatingDirection = 0
+local rotatingDirection = 0
 
 DefaultMessageHandler[KeyEvents.KeyDown] =
 function( wParam, lParam )
@@ -158,7 +158,6 @@ function( wParam, lParam )
 		Events.CameraStopRotatingCW()
 		Events.CameraStartRotatingCCW()
 		rotatingDirection = 1
-		rotateKeyIsDown = true
 		return true;
 	end
 	--/alpaca
@@ -198,7 +197,6 @@ function( wParam, lParam )
 	elseif (wParam == Keys.VK_MULTIPLY) or (wParam == Keys.VK_DIVIDE) then
 		Events.CameraStopRotatingCW()
 		Events.CameraStopRotatingCCW()
-		rotateKeyIsDown = false
 		return true
 	end
 	--/alpaca
@@ -825,7 +823,7 @@ function EjectHandler( wParam, lParam )
 	local returnValue = false;
 		
 	if (unit ~= nil) then
-		local city = unitPlot:GetPlotCity();
+		local city = unit:GetPlot():GetPlotCity();
 		if (city ~= nil) then
 			if UI.CanPlaceUnitAt(unit, plot) then
 				--Network.SendCityEjectGarrisonChoice(city:GetID(), plotX, plotY);

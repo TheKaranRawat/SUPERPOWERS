@@ -5,7 +5,7 @@
 	<!--*******************************Handicap Adjust***********************************-->
 	<HandicapInfos>
 		<Update>
-			<Where Type="HANDICAP_SETTLER"/>
+			<Where Type="HANDICAP_SETTLER"/>		<!-- 1 -->
 			<Set>
 				<StartingLocPercent>50</StartingLocPercent>
 				<AdvancedStartPointsMod>150</AdvancedStartPointsMod>
@@ -15,7 +15,7 @@
 				<Gold>0</Gold>
 				<GoldFreeUnits>5</GoldFreeUnits>
 				<ProductionFreeUnits>5</ProductionFreeUnits>
-				<ProductionFreeUnitsPopulationPercent>7</ProductionFreeUnitsPopulationPercent>
+				<ProductionFreeUnitsPopulationPercent>10</ProductionFreeUnitsPopulationPercent>
 				<ProductionFreeUnitsPerCity>2</ProductionFreeUnitsPerCity>
 				<RouteCostPercent>100</RouteCostPercent>
 				<UnitCostPercent>100</UnitCostPercent>
@@ -41,7 +41,7 @@
 				<AIGrowthPercent>100</AIGrowthPercent>
 				<AITrainPercent>100</AITrainPercent>
 				<AIWorldTrainPercent>100</AIWorldTrainPercent>
-				<AIConstructPercent>100</AIConstructPercent>
+				<AIConstructPercent>80</AIConstructPercent>
 				<AIWorldConstructPercent>100</AIWorldConstructPercent>
 				<AICreatePercent>100</AICreatePercent>
 				<AIWorldCreatePercent>100</AIWorldCreatePercent>
@@ -49,18 +49,12 @@
 				<AIUnitCostPercent>30</AIUnitCostPercent>
 				<AIUnitSupplyPercent>-60</AIUnitSupplyPercent>
 				<AIUnitUpgradePercent>5</AIUnitUpgradePercent>
-				<!--<AIInflationPercent>80</AIInflationPercent>-->
 				<AIAdvancedStartPercent>100</AIAdvancedStartPercent>
 				<AIWorkRateModifier>50</AIWorkRateModifier>
-			
 			</Set>
-			
 		</Update>
-
-
-
 		<Update>
-			<Where Type="HANDICAP_CHIEFTAIN"/>
+			<Where Type="HANDICAP_CHIEFTAIN"/>	<!-- 2 -->
 			<Set>
 				<StartingLocPercent>50</StartingLocPercent>
 				<AdvancedStartPointsMod>150</AdvancedStartPointsMod>
@@ -70,7 +64,7 @@
 				<Gold>0</Gold>
 				<GoldFreeUnits>5</GoldFreeUnits>
 				<ProductionFreeUnits>5</ProductionFreeUnits>
-				<ProductionFreeUnitsPopulationPercent>7</ProductionFreeUnitsPopulationPercent>
+				<ProductionFreeUnitsPopulationPercent>10</ProductionFreeUnitsPopulationPercent>
 				<ProductionFreeUnitsPerCity>2</ProductionFreeUnitsPerCity>
 				<RouteCostPercent>100</RouteCostPercent>
 				<UnitCostPercent>100</UnitCostPercent>
@@ -96,7 +90,7 @@
 				<AIGrowthPercent>100</AIGrowthPercent>
 				<AITrainPercent>100</AITrainPercent>
 				<AIWorldTrainPercent>100</AIWorldTrainPercent>
-				<AIConstructPercent>100</AIConstructPercent>
+				<AIConstructPercent>70</AIConstructPercent>
 				<AIWorldConstructPercent>100</AIWorldConstructPercent>
 				<AICreatePercent>100</AICreatePercent>
 				<AIWorldCreatePercent>100</AIWorldCreatePercent>
@@ -104,16 +98,13 @@
 				<AIUnitCostPercent>30</AIUnitCostPercent>
 				<AIUnitSupplyPercent>-60</AIUnitSupplyPercent>
 				<AIUnitUpgradePercent>5</AIUnitUpgradePercent>
-				<!--<AIInflationPercent>80</AIInflationPercent>-->
 				<AIAdvancedStartPercent>120</AIAdvancedStartPercent>
 				<AIStartingDefenseUnits>2</AIStartingDefenseUnits>
 				<AIWorkRateModifier>100</AIWorkRateModifier>
-	
 			</Set>
 		</Update>
-
 		<Update>
-			<Where Type="HANDICAP_WARLORD"/>
+			<Where Type="HANDICAP_WARLORD"/>	<!-- 3 -->
 			<Set>
 				<StartingLocPercent>50</StartingLocPercent>
 				<AdvancedStartPointsMod>150</AdvancedStartPointsMod>
@@ -123,7 +114,7 @@
 				<Gold>0</Gold>
 				<GoldFreeUnits>5</GoldFreeUnits>
 				<ProductionFreeUnits>5</ProductionFreeUnits>
-				<ProductionFreeUnitsPopulationPercent>7</ProductionFreeUnitsPopulationPercent>
+				<ProductionFreeUnitsPopulationPercent>10</ProductionFreeUnitsPopulationPercent>
 				<ProductionFreeUnitsPerCity>2</ProductionFreeUnitsPerCity>
 				<RouteCostPercent>100</RouteCostPercent>
 				<UnitCostPercent>100</UnitCostPercent>
@@ -153,7 +144,7 @@
 				<AIGrowthPercent>90</AIGrowthPercent>
 				<AITrainPercent>100</AITrainPercent>
 				<AIWorldTrainPercent>100</AIWorldTrainPercent>
-				<AIConstructPercent>90</AIConstructPercent>
+				<AIConstructPercent>60</AIConstructPercent>
 				<AIWorldConstructPercent>100</AIWorldConstructPercent>
 				<AICreatePercent>100</AICreatePercent>
 				<AIWorldCreatePercent>100</AIWorldCreatePercent>
@@ -161,18 +152,14 @@
 				<AIUnitCostPercent>30</AIUnitCostPercent>
 				<AIUnitSupplyPercent>-60</AIUnitSupplyPercent>
 				<AIUnitUpgradePercent>5</AIUnitUpgradePercent>
-				<!--<AIInflationPercent>80</AIInflationPercent>-->
 				<AIPerEraModifier>-1</AIPerEraModifier>
 				<AIAdvancedStartPercent>135</AIAdvancedStartPercent>
 				<AIFreeXP>5</AIFreeXP>
 				<AIFreeXPPercent>100</AIFreeXPPercent>
-		
 			</Set>
 		</Update>
-
-
 		<Update>
-			<Where Type="HANDICAP_PRINCE"/>
+			<Where Type="HANDICAP_PRINCE"/>		<!-- 4 -->
 			<Set>
 				<StartingLocPercent>50</StartingLocPercent>
 				<AdvancedStartPointsMod>150</AdvancedStartPointsMod>
@@ -182,7 +169,7 @@
 				<Gold>0</Gold>
 				<GoldFreeUnits>5</GoldFreeUnits>
 				<ProductionFreeUnits>5</ProductionFreeUnits>
-				<ProductionFreeUnitsPopulationPercent>7</ProductionFreeUnitsPopulationPercent>
+				<ProductionFreeUnitsPopulationPercent>10</ProductionFreeUnitsPopulationPercent>
 				<ProductionFreeUnitsPerCity>2</ProductionFreeUnitsPerCity>
 				<RouteCostPercent>100</RouteCostPercent>
 				<UnitCostPercent>100</UnitCostPercent>
@@ -209,28 +196,25 @@
 				<AIDeclareWarProb>100</AIDeclareWarProb>
 				<AIWorkRateModifier>200</AIWorkRateModifier>
 				<AIUnhappinessPercent>90</AIUnhappinessPercent>
-				<AIGrowthPercent>90</AIGrowthPercent>
+				<AIGrowthPercent>80</AIGrowthPercent>
 				<AITrainPercent>90</AITrainPercent>
 				<AIWorldTrainPercent>90</AIWorldTrainPercent>
-				<AIConstructPercent>70</AIConstructPercent>
-				<AIWorldConstructPercent>75</AIWorldConstructPercent>
+				<AIConstructPercent>50</AIConstructPercent>
+				<AIWorldConstructPercent>65</AIWorldConstructPercent>
 				<AICreatePercent>90</AICreatePercent>
 				<AIWorldCreatePercent>90</AIWorldCreatePercent>
 				<AIBuildingCostPercent>50</AIBuildingCostPercent>
 				<AIUnitCostPercent>30</AIUnitCostPercent>
 				<AIUnitSupplyPercent>-60</AIUnitSupplyPercent>
 				<AIUnitUpgradePercent>5</AIUnitUpgradePercent>
-				<!--<AIInflationPercent>80</AIInflationPercent>-->
 				<AIPerEraModifier>-1</AIPerEraModifier>
 				<AIAdvancedStartPercent>150</AIAdvancedStartPercent>
 				<AIFreeXP>5</AIFreeXP>
 				<AIFreeXPPercent>100</AIFreeXPPercent>
-			
 			</Set>
 		</Update>
-
 		<Update>
-			<Where Type="HANDICAP_KING"/>
+			<Where Type="HANDICAP_KING"/>	<!-- 5 -->
 			<Set>
 				<StartingLocPercent>50</StartingLocPercent>
 				<AdvancedStartPointsMod>150</AdvancedStartPointsMod>
@@ -240,7 +224,7 @@
 				<Gold>0</Gold>
 				<GoldFreeUnits>5</GoldFreeUnits>
 				<ProductionFreeUnits>5</ProductionFreeUnits>
-				<ProductionFreeUnitsPopulationPercent>7</ProductionFreeUnitsPopulationPercent>
+				<ProductionFreeUnitsPopulationPercent>10</ProductionFreeUnitsPopulationPercent>
 				<ProductionFreeUnitsPerCity>2</ProductionFreeUnitsPerCity>
 				<RouteCostPercent>100</RouteCostPercent>
 				<UnitCostPercent>100</UnitCostPercent>
@@ -269,29 +253,25 @@
 				<AIDeclareWarProb>100</AIDeclareWarProb>
 				<AIWorkRateModifier>250</AIWorkRateModifier>
 				<AIUnhappinessPercent>80</AIUnhappinessPercent>
-				<AIGrowthPercent>90</AIGrowthPercent>
+				<AIGrowthPercent>75</AIGrowthPercent>
 				<AITrainPercent>75</AITrainPercent>
 				<AIWorldTrainPercent>100</AIWorldTrainPercent>
-				<AIConstructPercent>60</AIConstructPercent>
-				<AIWorldConstructPercent>75</AIWorldConstructPercent>
+				<AIConstructPercent>40</AIConstructPercent>
+				<AIWorldConstructPercent>60</AIWorldConstructPercent>
 				<AICreatePercent>100</AICreatePercent>
 				<AIWorldCreatePercent>100</AIWorldCreatePercent>
 				<AIBuildingCostPercent>40</AIBuildingCostPercent>
 				<AIUnitCostPercent>30</AIUnitCostPercent>
 				<AIUnitSupplyPercent>-60</AIUnitSupplyPercent>
 				<AIUnitUpgradePercent>5</AIUnitUpgradePercent>
-				<!--<AIInflationPercent>80</AIInflationPercent>-->
 				<AIPerEraModifier>-2</AIPerEraModifier>
 				<AIAdvancedStartPercent>170</AIAdvancedStartPercent>
 				<AIFreeXP>5</AIFreeXP>
 				<AIFreeXPPercent>100</AIFreeXPPercent>
-			
 			</Set>
 		</Update>
-
-
 		<Update>
-			<Where Type="HANDICAP_EMPEROR"/>
+			<Where Type="HANDICAP_EMPEROR"/>	<!-- 6 -->
 			<Set>
 				<StartingLocPercent>50</StartingLocPercent>
 				<AdvancedStartPointsMod>150</AdvancedStartPointsMod>
@@ -301,7 +281,7 @@
 				<Gold>0</Gold>
 				<GoldFreeUnits>10</GoldFreeUnits>
 				<ProductionFreeUnits>5</ProductionFreeUnits>
-				<ProductionFreeUnitsPopulationPercent>7</ProductionFreeUnitsPopulationPercent>
+				<ProductionFreeUnitsPopulationPercent>10</ProductionFreeUnitsPopulationPercent>
 				<ProductionFreeUnitsPerCity>2</ProductionFreeUnitsPerCity>
 				<RouteCostPercent>100</RouteCostPercent>
 				<UnitCostPercent>100</UnitCostPercent>
@@ -325,33 +305,28 @@
 				<AIStartingDefenseUnits>2</AIStartingDefenseUnits>
 				<AIStartingExploreUnits>1</AIStartingExploreUnits>
 				<AIStartingWorkerUnits>2</AIStartingWorkerUnits>
-				<!-- <AIStartingUnitMultiplier>1</AIStartingUnitMultiplier> -->
 				<AIDeclareWarProb>150</AIDeclareWarProb>
 				<AIWorkRateModifier>250</AIWorkRateModifier>
 				<AIUnhappinessPercent>80</AIUnhappinessPercent>
-				<AIGrowthPercent>90</AIGrowthPercent>
+				<AIGrowthPercent>70</AIGrowthPercent>
 				<AITrainPercent>60</AITrainPercent>
 				<AIWorldTrainPercent>100</AIWorldTrainPercent>
-				<AIConstructPercent>50</AIConstructPercent>
-				<AIWorldConstructPercent>75</AIWorldConstructPercent>
+				<AIConstructPercent>30</AIConstructPercent>
+				<AIWorldConstructPercent>55</AIWorldConstructPercent>
 				<AICreatePercent>140</AICreatePercent>
 				<AIWorldCreatePercent>140</AIWorldCreatePercent>
 				<AIBuildingCostPercent>40</AIBuildingCostPercent>
 				<AIUnitCostPercent>30</AIUnitCostPercent>
 				<AIUnitSupplyPercent>-60</AIUnitSupplyPercent>
 				<AIUnitUpgradePercent>5</AIUnitUpgradePercent>
-				<!--<AIInflationPercent>80</AIInflationPercent>-->
 				<AIPerEraModifier>-3</AIPerEraModifier>
 				<AIAdvancedStartPercent>170</AIAdvancedStartPercent>
 				<AIFreeXP>5</AIFreeXP>
 				<AIFreeXPPercent>100</AIFreeXPPercent>
-			
 			</Set>
 		</Update>
-
-
 		<Update>
-			<Where Type="HANDICAP_IMMORTAL"/>
+			<Where Type="HANDICAP_IMMORTAL"/>	<!-- 7 -->
 			<Set>
 				<StartingLocPercent>50</StartingLocPercent>
 				<AdvancedStartPointsMod>200</AdvancedStartPointsMod>
@@ -361,7 +336,7 @@
 				<Gold>0</Gold>
 				<GoldFreeUnits>15</GoldFreeUnits>
 				<ProductionFreeUnits>5</ProductionFreeUnits>
-				<ProductionFreeUnitsPopulationPercent>7</ProductionFreeUnitsPopulationPercent>
+				<ProductionFreeUnitsPopulationPercent>10</ProductionFreeUnitsPopulationPercent>
 				<ProductionFreeUnitsPerCity>2</ProductionFreeUnitsPerCity>
 				<RouteCostPercent>100</RouteCostPercent>
 				<UnitCostPercent>120</UnitCostPercent>
@@ -389,29 +364,25 @@
 				<AIDeclareWarProb>200</AIDeclareWarProb>
 				<AIWorkRateModifier>350</AIWorkRateModifier>
 				<AIUnhappinessPercent>75</AIUnhappinessPercent>
-				<AIGrowthPercent>80</AIGrowthPercent>
+				<AIGrowthPercent>70</AIGrowthPercent>
 				<AITrainPercent>55</AITrainPercent>
 				<AIWorldTrainPercent>100</AIWorldTrainPercent>
-				<AIConstructPercent>50</AIConstructPercent>
-				<AIWorldConstructPercent>75</AIWorldConstructPercent>
+				<AIConstructPercent>30</AIConstructPercent>
+				<AIWorldConstructPercent>50</AIWorldConstructPercent>5
 				<AICreatePercent>100</AICreatePercent>
 				<AIWorldCreatePercent>100</AIWorldCreatePercent>
 				<AIBuildingCostPercent>50</AIBuildingCostPercent>
 				<AIUnitCostPercent>30</AIUnitCostPercent>
 				<AIUnitSupplyPercent>-60</AIUnitSupplyPercent>
 				<AIUnitUpgradePercent>5</AIUnitUpgradePercent>
-				<!--<AIInflationPercent>80</AIInflationPercent>-->
 				<AIPerEraModifier>-4</AIPerEraModifier>
 				<AIAdvancedStartPercent>170</AIAdvancedStartPercent>
 				<AIFreeXP>5</AIFreeXP>
 				<AIFreeXPPercent>100</AIFreeXPPercent>
-			
 			</Set>
 		</Update>
-
-
 		<Update>
-			<Where Type="HANDICAP_DEITY"/>
+			<Where Type="HANDICAP_DEITY"/>	<!-- 8 -->
 			<Set>
 				<StartingLocPercent>50</StartingLocPercent>
 				<AdvancedStartPointsMod>150</AdvancedStartPointsMod>
@@ -421,7 +392,7 @@
 				<Gold>0</Gold>
 				<GoldFreeUnits>20</GoldFreeUnits>
 				<ProductionFreeUnits>5</ProductionFreeUnits>
-				<ProductionFreeUnitsPopulationPercent>7</ProductionFreeUnitsPopulationPercent>
+				<ProductionFreeUnitsPopulationPercent>10</ProductionFreeUnitsPopulationPercent>
 				<ProductionFreeUnitsPerCity>2</ProductionFreeUnitsPerCity>
 				<RouteCostPercent>100</RouteCostPercent>
 				<UnitCostPercent>200</UnitCostPercent>
@@ -449,35 +420,24 @@
 				<AIDeclareWarProb>400</AIDeclareWarProb>
 				<AIWorkRateModifier>400</AIWorkRateModifier>
 				<AIUnhappinessPercent>70</AIUnhappinessPercent>
-				<AIGrowthPercent>70</AIGrowthPercent>
+				<AIGrowthPercent>65</AIGrowthPercent>
 				<AITrainPercent>50</AITrainPercent>
 				<AIWorldTrainPercent>100</AIWorldTrainPercent>
-				<AIConstructPercent>50</AIConstructPercent>
-				<AIWorldConstructPercent>65</AIWorldConstructPercent>
+				<AIConstructPercent>30</AIConstructPercent>
+				<AIWorldConstructPercent>45</AIWorldConstructPercent>
 				<AICreatePercent>100</AICreatePercent>
 				<AIWorldCreatePercent>100</AIWorldCreatePercent>
 				<AIBuildingCostPercent>50</AIBuildingCostPercent>
 				<AIUnitCostPercent>30</AIUnitCostPercent>
 				<AIUnitSupplyPercent>-60</AIUnitSupplyPercent>
 				<AIUnitUpgradePercent>5</AIUnitUpgradePercent>
-				<!--<AIInflationPercent>80</AIInflationPercent>-->
 				<AIPerEraModifier>-5</AIPerEraModifier>
 				<AIAdvancedStartPercent>170</AIAdvancedStartPercent>
 				<AIFreeXP>5</AIFreeXP>
 				<AIFreeXPPercent>100</AIFreeXPPercent>
-			
 			</Set>
 		</Update>
-		
-		
 	</HandicapInfos>
-
-
-
-
-
-
-
 
 	<!-- *******************************Handicap Texts********************************************-->
 
@@ -507,7 +467,7 @@
 			<Text>The thirst for power propels nations to conflict, only Hegemony can ensure the prosperity and wellbeing of our people.</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_HANDICAP_KING" >
-			<Text>Suzerain</Text>
+			<Text>Republic</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_HANDICAP_KING_HELP" >
 			<Text>The world is a ruthless place, power is the only true currency, and the pursuit of power is the only rational objective.</Text>

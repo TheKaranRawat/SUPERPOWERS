@@ -59,6 +59,8 @@ local CFG = {
     REQUIRE_SAME_LANDMASS_AS_CAPITAL = false, -- besieged city must be on the same landmass as its capital
     MAX_DESTINATION_DISTANCE         = 12,   -- max hex distance to the destination city (nil = no limit)
     TRACKER_PRUNE_INTERVAL           = 25,   -- turns between cleanups of stale attack records
+    SEND_EVENT_BANNER           = true,  -- big slide-in banner via EventBanner.lua
+    EVENT_BANNER_CHANCE         = 100,     -- % chance per refugee flight (0-100)
 }
 
 local function Log(...)
@@ -373,6 +375,23 @@ local function SpawnRefugees(city, player, attackerID, firstAttacker)
         AlertAttacker(attackerID)
         AlertAttacker(firstAttacker)
     end
+
+        -- Occasional world banner. Game.Rand is synced, so every machine gets the same roll.
+    if CFG.SEND_EVENT_BANNER
+       and Game.Rand(100, "Refugee event banner") < CFG.EVENT_BANNER_CHANCE then
+        local ok, err = pcall(function()
+            LuaEvents.EventBanner_Post({
+                title = "Refugee Crisis",
+                desc  = "Displaced families flee {CITY} as {LEFT_CIV} lays siege to the city. Many outraged citizens are protesting this crime against humanity.",
+                icon  = { unit = GameInfo.Units[REFUGEE_UNIT_ID].Type },
+                leftCiv = attackerID, rightCiv = ownerID,
+                plot = { x = cx, y = cy },
+            })
+        end)
+        if not ok then Log("event banner failed", tostring(err)) end
+    end
+
+
     return true
 end
 

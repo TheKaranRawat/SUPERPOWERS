@@ -22,7 +22,9 @@
 -- are not affected by this.
 --
 -- Pillaged improvements are repaired slowly (REPAIR_*), but not while an
--- at-war unit is within REPAIR_ENEMY_RANGE tiles of the tile. Fallout is
+-- at-war unit is within REPAIR_ENEMY_RANGE tiles of the tile. Pillaged roads
+-- and railroads are repaired on the same turns and under the same enemy rule
+-- (REPAIR_ROADS), with their own per-city limit. Fallout is
 -- cleared on its own, slower schedule (FALLOUT_*). Optionally
 -- (OUTSIDE_RANGE_*) strategic/luxury resource tiles inside the player's
 -- borders but beyond every city's reach are improved too. When an
@@ -43,8 +45,8 @@
 --   * Stateless: schedules come from (game turn + city ID), so reloads and
 --     late joins cannot put machines out of step.
 --   * Fixed iteration order everywhere (engine city order, fixed tile scan).
---   * No cached game state: only database tables and plot handles are cached,
---     so a client that loads late computes exactly what the others do.
+--   * No cached game state: only database tables are cached, so a client that
+--     loads late works from the same information as the others.
 --   * Every engine call that fails is isolated with pcall (same result on all
 --     clients, and it can never break the turn for other scripts).
 --   * Every player must run the identical file INCLUDING the CONFIG table.
@@ -59,8 +61,8 @@
 --     full, the generic CanBuild search is skipped entirely.
 --   * The enemy-nearby repair check only runs for tiles that are actually
 --     pillaged, on a city's repair turns.
---   * The optional outside-range pass scans only a cached list of
---     strategic/luxury/antiquity resource tiles, not the whole map.
+--   * The optional outside-range pass walks the whole map, once per player
+--     every OUTSIDE_RANGE_INTERVAL turns.
 --==========================================================================
 
 local CONFIG = {
@@ -100,6 +102,10 @@ local CONFIG = {
 	-- tiles of it (0 = only when an enemy stands on the tile itself)
 	REPAIR_ENEMY_RANGE = 2,
 
+	-- Pillaged roads/railroads: same turns and enemy rule as repairs above
+	REPAIR_ROADS          = true,
+	ROAD_REPAIRS_PER_CITY = 2,
+
 	-- Fallout cleanup (separate from repairs)
 	REMOVE_FALLOUT    = true,
 	FALLOUT_INTERVAL  = 6,             -- each city, every N turns
@@ -108,10 +114,9 @@ local CONFIG = {
 	-- Strategic/luxury resource tiles that are inside our borders but not
 	-- covered by any city's range. With BUILD_RANGE 5 the city pass already
 	-- covers every tile a city can normally own, so this only matters for
-	-- tiles claimed by Citadels and similar edge cases. It checks a cached
-	-- list of every strategic/luxury/antiquity resource tile on the map, so it
-	-- is cheap. Up to PER_RUN tiles (plus the bonus-tech extras) are improved
-	-- per run.
+	-- tiles claimed by Citadels and similar edge cases. It walks the whole map
+	-- (set ENABLED to false if late turns are slow). Up to PER_RUN tiles (plus
+	-- the bonus-tech extras) are improved per run.
 	OUTSIDE_RANGE_ENABLED  = true,
 	OUTSIDE_RANGE_INTERVAL = 6,        -- each player runs this every N turns
 	OUTSIDE_RANGE_PER_RUN  = 3,        -- improvements allowed per run
@@ -196,6 +201,7 @@ local CONFIG = {
 --------------------------------------------------------------------------
 local NO_IMPROVEMENT = -1   -- Civ 5 has no NO_* globals for these
 local NO_FEATURE     = -1
+local NO_ROUTE       = -1
 
 local DEBUG = CONFIG.DEBUG
 local function dprint(...)
@@ -206,6 +212,7 @@ local BUILD_INTERVAL   = math.max(1, math.floor(CONFIG.BUILD_INTERVAL))
 local BUILD_RANGE      = math.max(1, math.floor(CONFIG.BUILD_RANGE))
 local REPAIR_INTERVAL  = math.max(1, math.floor(CONFIG.REPAIR_INTERVAL))
 local REPAIRS_PER_CITY = math.max(1, math.floor(CONFIG.REPAIRS_PER_CITY))
+local ROADS_PER_CITY   = math.max(1, math.floor(CONFIG.ROAD_REPAIRS_PER_CITY))
 local REPAIR_ENEMY_RANGE = math.max(0, math.floor(CONFIG.REPAIR_ENEMY_RANGE))
 local SKIP_ENEMY       = CONFIG.SKIP_OCCUPIED_BY_ENEMY
 local FALLOUT_ID       = GameInfoTypes["FEATURE_FALLOUT"]
@@ -778,40 +785,16 @@ end
 -- every city's reach. Only connecting improvements are placed here.
 --------------------------------------------------------------------------
 
--- Plot handles of every strategic/luxury/antiquity-site resource tile.
--- Built once, in plot index order (identical on every client). Only
--- handles are cached; everything is re-checked live when used.
-local resourcePlots = nil
-local function GetResourcePlots()
-	if resourcePlots == nil then
-		local list, n = {}, 0
-		for i = 0, Map.GetNumPlots() - 1 do
-			local pPlot = Map.GetPlotByIndex(i)
-			if pPlot then
-				local resID = pPlot:GetResourceType(-1)   -- -1 = real resource, ignores team visibility
-				if resID ~= nil and resID >= 0 then
-					local tier = resourceTier[resID]
-					if (tier and tier <= 2) or siteReveal[resID] ~= nil then
-						n = n + 1
-						list[n] = pPlot
-					end
-				end
-			end
-		end
-		resourcePlots = list
-	end
-	return resourcePlots
-end
-
 local function ImproveOutsideRange(iPlayer, iTeam, available, perRun, antActive)
 	local tiers = { {}, {} }
 	local team = Teams[iTeam]
 	local antDone, antCap = 0, ANT_PER_TURN * 2
-	local plots = GetResourcePlots()
 
-	for i = 1, #plots do
-		local pPlot = plots[i]
-		if pPlot:GetOwner() == iPlayer and not pPlot:IsCity() then
+	-- Scan the live map every time: a cached list could differ between
+	-- clients (resources can appear mid-game) and cause a desync
+	for i = 0, Map.GetNumPlots() - 1 do
+		local pPlot = Map.GetPlotByIndex(i)
+		if pPlot and pPlot:GetOwner() == iPlayer and not pPlot:IsCity() then
 			local resID = pPlot:GetResourceType(iTeam)   -- team view: hidden resources stay hidden
 			if resID ~= nil and resID >= 0 then
 				if siteReveal[resID] ~= nil then
@@ -864,6 +847,46 @@ local function RepairCity(iPlayer, iTeam, nPlots)
 end
 
 --------------------------------------------------------------------------
+-- ROAD REPAIR PASS (one city): pillaged roads/railroads on the same tiles,
+-- with the same enemy rule as RepairCity
+--------------------------------------------------------------------------
+local roadWarned = false
+
+-- Returns true when the route is no longer pillaged
+local function RepairRoute(pPlot)
+	if pPlot.SetRoutePillaged then          -- in case your DLL provides it
+		pPlot:SetRoutePillaged(false)
+	else
+		local route = pPlot:GetRouteType()
+		pPlot:SetRouteType(route)
+		if pPlot:IsRoutePillaged() then     -- still broken: remove and re-lay
+			pPlot:SetRouteType(NO_ROUTE)
+			pPlot:SetRouteType(route)
+		end
+	end
+	return not pPlot:IsRoutePillaged()
+end
+
+local function RepairRoadsCity(iPlayer, iTeam, nPlots)
+	local repaired = 0
+	for i = 1, nPlots do
+		local pPlot = scratchPlots[i]
+		if pPlot:GetRouteType() ~= NO_ROUTE
+			and pPlot:IsRoutePillaged()
+			and not EnemyNearby(pPlot, iTeam, REPAIR_ENEMY_RANGE) then
+			if RepairRoute(pPlot) then
+				if DEBUG then dprint("Player", iPlayer, "repaired road", pPlot:GetX(), pPlot:GetY()) end
+				repaired = repaired + 1
+				if repaired >= ROADS_PER_CITY then return end
+			elseif not roadWarned then
+				roadWarned = true
+				print("[AutoImprovements] Road repair had no effect on this game version.")
+			end
+		end
+	end
+end
+
+--------------------------------------------------------------------------
 -- FALLOUT PASS (one city): first tile with fallout in scan order, not blocked
 --------------------------------------------------------------------------
 local function ClearFalloutCity(iPlayer, iTeam, nPlots)
@@ -906,14 +929,24 @@ local function DoTurn(iPlayer)
 	for pCity in pPlayer:Cities() do
 		local key = turn + pCity:GetID()
 		local doFallout = FALLOUT_ENABLED and key % FALLOUT_INTERVAL == 0
-		local doRepair  = CONFIG.REPAIR_PILLAGED and key % REPAIR_INTERVAL == 0
+		local doRepair  = (CONFIG.REPAIR_PILLAGED or CONFIG.REPAIR_ROADS)
+			and key % REPAIR_INTERVAL == 0
 		local doBuild   = key % BUILD_INTERVAL == 0
 
 		if doFallout or doRepair or doBuild then
 			local nPlots = CollectCityPlots(pCity, iPlayer)   -- once per city
 
 			if doFallout then ClearFalloutCity(iPlayer, iTeam, nPlots) end
-			if doRepair then RepairCity(iPlayer, iTeam, nPlots) end
+			if doRepair then
+				if CONFIG.REPAIR_PILLAGED then RepairCity(iPlayer, iTeam, nPlots) end
+				if CONFIG.REPAIR_ROADS then
+					local ok, err = pcall(RepairRoadsCity, iPlayer, iTeam, nPlots)
+					if not ok and not roadWarned then
+						roadWarned = true
+						print("[AutoImprovements] Road repair failed: " .. tostring(err))
+					end
+				end
+			end
 
 			if doBuild then
 				if antActive then AntiquityForCity(iPlayer, iTeam, nPlots) end

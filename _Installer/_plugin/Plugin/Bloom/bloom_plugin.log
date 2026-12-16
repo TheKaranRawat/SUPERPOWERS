@@ -1,0 +1,12 @@
+PluginInit called (bloom 1.0)
+settings loaded: enabled=1 bloom=0.80 threshold=0.55 glow=0.25 flare=1 sun=0
+hook Draw                     7117b2e0 -> MH_OK
+hook DrawIndexed              7117baa0 -> MH_OK
+hook DrawIndexedInstanced     71184f80 -> MH_OK
+hook DrawInstanced            7111ba80 -> MH_OK
+hook Draw (deferred)          7111c080 -> MH_OK
+hook FinishCommandList        71120020 -> MH_OK
+hook Present                  70f35690 -> MH_OK
+settings loaded: enabled=1 bloom=0.80 threshold=0.55 glow=0.25 flare=1 sun=0
+shaders compiled
+textures created 1366x768 fmt=28

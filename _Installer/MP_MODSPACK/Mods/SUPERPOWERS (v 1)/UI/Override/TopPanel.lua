@@ -182,7 +182,7 @@ local function UpdateCorruption( activePlayer )
 	else
 		color = "[COLOR:255:60:60:255]"     -- red
 	end
-	Controls.CorruptionString:SetText( format( "%s%i%%[ENDCOLOR][ICON_BRIBE]", color, corruption ) )
+	Controls.CorruptionString:SetText( format( "%s%i%%[ENDCOLOR][ICON_STABILITY]", color, corruption ) )
 
 	-- Tooltip: plain string tooltip (same mechanism WarningString uses), refreshed with the panel
 	local ok, tip = pcall( CorruptionLib.BuildTooltip, activePlayer )
@@ -578,7 +578,7 @@ local function UpdateTopPanelNow()
 			local tourismraw = activePlayer:GetTourism()
 			local tourismformat = FormatK(tourismraw)
 			if showTourism then
-				Controls.TourismString:SetText( format( "%+i[ICON_TOURISM]", tourismformat ) )
+				Controls.TourismString:SetText( format( "+%s[ICON_TOURISM]", tourismformat ) )
 			end
 		end
 	else

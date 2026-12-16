@@ -1385,6 +1385,36 @@
 			</Text>
         </Row>
 
+
+		<Replace Tag="TXT_KEY_TP_EMPIRE_SUPER_UNHAPPY">
+			<Text>Because [ICON_HAPPINESS_4] Unhappiness has reached 20, the Empire is is in revolt! Rebels will appear in your territory every few turns until you correct this situation!</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_TP_EMPIRE_VERY_UNHAPPY">
+			<Text>Because [ICON_HAPPINESS_4] Unhappiness has reached 10, the Empire is [ICON_HAPPINESS_4] VERY unhappy! Cities stop growing, Settlers may not be trained, [ICON_PRODUCTION] Production is greatly diminished and Units are less effective in combat!</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_TP_EMPIRE_UNHAPPY">
+			<Text>Cities will only grow at 1/4 normal speed while empire is [ICON_HAPPINESS_3] unhappy!</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_TP_HAPPINESS_SOURCES">
+			<Text>{1_Num} total [ICON_HAPPINESS_1] from all sources</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_TP_HAPPINESS_FROM_RESOURCES">
+			<Text>{1_Num} from one of these:</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_TP_HAPPINESS_EACH_RESOURCE">
+			<Text>{1_Num} from {2_ResourceIcon} {3_ResourceName:textkey}</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_TP_HAPPINESS_RESOURCE_VARIETY">
+			<Text>{1_Num} from variety</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_TP_HAPPINESS_EXTRA_PER_RESOURCE">
+			<Text>{1_Num} extra [ICON_HAPPINESS_1] per Luxury ({2_NumResources} total).</Text>
+		</Replace>
+
+		<Replace Tag="TXT_KEY_TP_HAPPINESS_CITIES">
+			<Text>{1_Num} from Local Happiness</Text>
+		</Replace>
+
 		
 
 

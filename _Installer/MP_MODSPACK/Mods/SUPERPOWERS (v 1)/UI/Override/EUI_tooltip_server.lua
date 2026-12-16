@@ -68,6 +68,8 @@ local GetHelpTextForTech = GetHelpTextForTech
 include "ShowProgress"
 local ShowProgressToolTip = ShowProgressToolTip
 
+include "LuxuryBonus_Core.lua"
+
 --==========================================================
 -- Minor lua optimizations
 --==========================================================
@@ -2545,7 +2547,7 @@ local TopPanelTooltips = {
 		end
 		insert( tips, L( "TXT_KEY_TP_AVAILABLE_GOLD", totalWealth ) )
 		local totalExpenses = unitCost + unitSupply + buildingMaintenance + improvementMaintenance + goldPerTurnToOtherPlayers + vassalMaintenance + routeMaintenance + beaconEnergyDelta
-		insert( tips, "" )
+		--insert( tips, "" )
 
 		-- Gold per turn
 
@@ -2609,10 +2611,10 @@ local TopPanelTooltips = {
 
 		-- Basic explanation
 
-		if g_isBasicHelp then
-			insert( tips, "" )
-			insert( tips, L( format("TXT_KEY_TP_%s_EXPLANATION", g_currencyString) ) )
-		end
+		--if g_isBasicHelp then
+		--	insert( tips, "" )
+		--	insert( tips, L( format("TXT_KEY_TP_%s_EXPLANATION", g_currencyString) ) )
+		--end
 
 		return concat( tips, "[NEWLINE]" )
 	end,
@@ -2693,10 +2695,10 @@ local TopPanelTooltips = {
 			end
 			-- Basic explanation of Happiness
 
-			if g_isBasicHelp then
-				insert( tips, L"TXT_KEY_TP_HAPPINESS_EXPLANATION" )
-				insert( tips, "" )
-			end
+			--if g_isBasicHelp then
+			--	insert( tips, L"TXT_KEY_TP_HAPPINESS_EXPLANATION" )
+			--	insert( tips, "" )
+			--end
 
 			-- Individual Resource Info
 
@@ -2757,7 +2759,12 @@ local TopPanelTooltips = {
 			insertLocalizedBulletIfNonZero( tips, "TXT_KEY_TP_HAPPINESS_DIFFICULTY_LEVEL", handicapHappiness )
 			insertLocalizedBulletIfNonZero( tips, "TXT_KEY_TP_HAPPINESS_POLICIES", max(policiesHappiness,0) )
 			insertLocalizedBulletIfNonZero( tips, "TXT_KEY_TP_HAPPINESS_BUILDINGS", buildingHappiness )
-			insertLocalizedBulletIfNonZero( tips, "TXT_KEY_TP_HAPPINESS_CITIES", cityHappiness )
+			--insertLocalizedBulletIfNonZero( tips, "TXT_KEY_TP_HAPPINESS_CITIES", cityHappiness )
+			local cityLineIndex
+			if cityHappiness ~= 0 then
+				insert( tips, "[ICON_BULLET]" .. L( "TXT_KEY_TP_HAPPINESS_CITIES", cityHappiness ) )
+				cityLineIndex = #tips
+			end
 			insertLocalizedBulletIfNonZero( tips, "TXT_KEY_TP_HAPPINESS_GARRISONED_UNITS", garrisonedUnitsHappiness )
 			insertLocalizedBulletIfNonZero( tips, "TXT_KEY_TP_HAPPINESS_CONNECTED_CITIES", tradeRouteHappiness )
 			insertLocalizedBulletIfNonZero( tips, "TXT_KEY_TP_HAPPINESS_STATE_RELIGION", religionHappiness )
@@ -2768,23 +2775,62 @@ local TopPanelTooltips = {
 			insertLocalizedBulletIfNonZero( tips, "TXT_KEY_TP_HAPPINESS_VASSALS", happinessFromVassals )	-- Compatibility with Putmalk's Civ IV Diplomacy Features Mod
 
 			-- Happiness from Luxury Variety
-			insertLocalizedBulletIfNonZero( tips, "          ", "TXT_KEY_TP_HAPPINESS_RESOURCE_VARIETY", happinessFromExtraResources )
+			--insertLocalizedBulletIfNonZero( tips, "          ", "TXT_KEY_TP_HAPPINESS_RESOURCE_VARIETY", happinessFromExtraResources )
 
 			-- Extra Happiness from each Luxury
-			insertLocalizedBulletIfNonZero( tips, "          ", "TXT_KEY_TP_HAPPINESS_EXTRA_PER_RESOURCE", extraLuxuryHappiness, numHappinessResources )
+			--insertLocalizedBulletIfNonZero( tips, "          ", "TXT_KEY_TP_HAPPINESS_EXTRA_PER_RESOURCE", extraLuxuryHappiness, numHappinessResources )
 
 			-- Misc Happiness from Resources
+			--local miscHappiness = resourcesHappiness - baseHappinessFromResources - happinessFromExtraResources - (extraLuxuryHappiness * numHappinessResources)
+			--insertLocalizedBulletIfNonZero( tips, "          ", "TXT_KEY_TP_HAPPINESS_OTHER_SOURCES", miscHappiness )
+			
+			-- strips the trailing period so strings can be joined with commas
+			local function NoPeriod( s )
+				return ( s:gsub( "%.%s*$", "" ) )
+			end
+
+			-- Luxury variety + extra per luxury on one line
+			local luxParts = {}
+			if happinessFromExtraResources ~= 0 then
+				insert( luxParts, NoPeriod( L( "TXT_KEY_TP_HAPPINESS_RESOURCE_VARIETY", happinessFromExtraResources ) ) )
+			end
+			if extraLuxuryHappiness ~= 0 then
+				insert( luxParts, NoPeriod( L( "TXT_KEY_TP_HAPPINESS_EXTRA_PER_RESOURCE", extraLuxuryHappiness, numHappinessResources ) ) )
+			end
+			if #luxParts > 0 then
+				insert( tips, "          " .. concat( luxParts, ", " ) )
+			end
+
+			-- Misc happiness from resources goes on the Local City Happiness line
 			local miscHappiness = resourcesHappiness - baseHappinessFromResources - happinessFromExtraResources - (extraLuxuryHappiness * numHappinessResources)
-			insertLocalizedBulletIfNonZero( tips, "          ", "TXT_KEY_TP_HAPPINESS_OTHER_SOURCES", miscHappiness )
+			if miscHappiness ~= 0 then
+				local miscText = NoPeriod( L( "TXT_KEY_TP_HAPPINESS_OTHER_SOURCES", miscHappiness ) )
+				if cityLineIndex then
+					tips[cityLineIndex] = NoPeriod( tips[cityLineIndex] ) .. ", " .. miscText
+				else
+					insert( tips, "          " .. miscText )
+				end
+			end
 
 			if #availableResources > 0 then
 				insert( tips, "[ICON_BULLET]" .. L( "TXT_KEY_TP_HAPPINESS_FROM_RESOURCES", resourcesHappiness ) )
-				insert( tips, "  " .. availableResources )
+				--insert( tips, "  " .. availableResources )
+				insert( tips, LuxuryBonus_GetRows and LuxuryBonus_GetRows( activePlayerID ) or "  " .. availableResources )
 			end
 
-			insert( tips, "[ENDCOLOR]" )
+			--insert( tips, "[ENDCOLOR]" )
+			tips[#tips] = tips[#tips] .. "[ENDCOLOR]"
+			
+			--if LuxuryBonus_GetTooltip then
+			--	insert( tips, LuxuryBonus_GetTooltip( activePlayerID ) )
+			--	insert( tips, "" )
+			--end
 
-
+			--if LuxuryBonus_GetTooltip then
+			--	insert( tips, LuxuryBonus_GetTooltip( activePlayerID ) )
+			--end
+			
+			
 			----------------------------
 			-- Local Resources in Cities
 			local tip = ""
@@ -2795,40 +2841,26 @@ local TopPanelTooltips = {
 					tip = tip .. " " .. ColorizeAbs( quantity ) .. resource.IconString
 				end
 			end
-			insert( tips, L"TXT_KEY_EO_LOCAL_RESOURCES" .. (#tip > 0 and tip or (" : "..L"TXT_KEY_TP_NO_RESOURCES_DISCOVERED")) )
+			--insert( tips, L"TXT_KEY_EO_LOCAL_RESOURCES" .. (#tip > 0 and tip or (" : "..L"TXT_KEY_TP_NO_RESOURCES_DISCOVERED")) )
 
 			----------------------------
 			-- Resources from city terrain
+			if false then -- ADDED: hides the city-by-city list
 			for city in activePlayer:Cities() do
 				local numConnectedResource = {}
 				local numUnconnectedResource = {}
 				for plot in CityPlots( city ) do
-					local resourceID = plot:GetResourceType( activeTeamID )
-					local numResource = plot:GetNumResource()
-					if numResource > 0
-						and GetResourceUsageType( resourceID ) == RESOURCEUSAGE_LUXURY
-					then
-						if plot:IsCity() or (not plot:IsImprovementPillaged() and plot:IsResourceConnectedByImprovement( plot:GetImprovementType() )) then
-							numConnectedResource[resourceID] = (numConnectedResource[resourceID] or 0) + numResource
-						else
-							numUnconnectedResource[resourceID] = (numUnconnectedResource[resourceID] or 0) + numResource
-						end
-					end
+					-- (existing code, leave as it is)
 				end
 				local tip = ""
 				for resource in Resources( luxuries ) do
-					local resourceID = resource.ID
-					if (numConnectedResource[resourceID] or 0) > 0 then
-						tip = tip .. " " .. ColorizeAbs( numConnectedResource[resourceID] ) .. resource.IconString
-					end
-					if (numUnconnectedResource[resourceID] or 0) > 0 then
-						tip = tip .. " " .. ColorizeAbs( -numUnconnectedResource[resourceID] ) .. resource.IconString
-					end
+					-- (existing code, leave as it is)
 				end
 				if #tip > 0 then
 					insert( tips, "[ICON_BULLET]" .. city:GetName() .. tip )
 				end
 			end
+			end -- ADDED: closes "if false then"
 
 			----------------------------
 			-- Import & Export Breakdown
@@ -2945,40 +2977,10 @@ local TopPanelTooltips = {
 
 --			insert( tips, L"TXT_KEY_DIPLO_ITEMS_LUXURY_RESOURCES" )
 --			insert( tips, missingResources )
-			insert( tips, "" )
-			insert( tips, L"TXT_KEY_EO_RESOURCES_AVAILBLE" )
+			--insert( tips, "" )
+			--insert( tips, L"TXT_KEY_EO_RESOURCES_AVAILBLE" )
 
-			----------------------------
-			-- Available for Import
-			for resource in Resources( luxuries ) do
-				local resourceID = resource.ID
-				local resources = {}
-				for playerID = 0, MAX_CIV_PLAYERS_minus1 do
-
-					local player = Players[playerID]
-					local isMinorCiv = player:IsMinorCiv()
-
-					-- Valid player? - Can't be us, has to be alive and met, can't be allied city state
-					if playerID ~= activePlayerID
-						and player:IsAlive()
-						and activeTeam:IsHasMet( player:GetTeam() )
-						and not (isMinorCiv and player:IsAllies( activePlayerID ))
-					then
-
-
-						local numResource = ( isMinorCiv and player:GetNumResourceTotal(resourceID, false) + player:GetResourceExport( resourceID ) )
-							or ( ScratchDeal:IsPossibleToTradeItem( playerID, activePlayerID, TRADE_ITEM_RESOURCES, resourceID, 1 ) and player:GetNumResourceAvailable(resourceID, false) )
-							or 0
-						if numResource > 0 then
-							insert( resources, player:GetCivilizationShortDescription() .. " " .. numResource .. resource.IconString )
-						end
-					end
-				end
-				if #resources > 0 then
-					insert( tips, "[ICON_BULLET]" .. resource._Name .. ": " .. concat( resources, ", " ) )
-				end
-			end
-
+			
 			return concat( tips, "[NEWLINE]" )
 		else
 			return L"TXT_KEY_TOP_PANEL_HAPPINESS_OFF_TOOLTIP"

@@ -13,6 +13,33 @@
 --   * every panel update is isolated, one failing panel can't blank the screen
 --   * extra nil / stale-state guards, multiplayer turn guards on all actions
 ------------------------------------------------------
+------------------------------------------------------
+-- AUTO-FILL SPECIALISTS: user configuration
+------------------------------------------------------
+local AUTOFILL_CONFIG = {
+	-- every flagged city is checked once per N turns (cities are staggered
+	-- by city ID, so only ~1/N of them are processed on any given turn)
+	CHECK_EVERY_N_TURNS = 3,
+	-- upper limit for specialists of ALL types together, as a percentage of
+	-- the city's population (rounded down). Existing specialists count too.
+	MAX_POPULATION_PERCENT = 30,
+	-- remember the toggles in the savegame (UI-side data, never synced)
+	PERSIST = true,
+	-- %s = specialist name
+	COPY_ICON = "32X32Cityworker.dds",
+	-- the copy icon sheet is 4 frames of 32x32 stacked vertically
+	COPY_ICON_SIZE = 32,
+	COPY_FRAME_NORMAL = 0,
+	COPY_FRAME_HOVER = 1,
+	COPY_FRAME_DISABLED = 3,
+	COPY_TOOLTIP = "Copy this city's current production to every city (Shift: to the front of the queue)",
+	TOOLTIP_FORMAT = "Automatically fill %s specialist",
+}
+
+-- namespace for the auto-fill feature; lives outside the big closure below
+-- because Lua allows at most 200 local variables per function
+local AutoFill = {}
+
 include( "EUI_tooltips" )
 
 Events.SequenceGameInitComplete.Add(function()
@@ -740,6 +767,380 @@ local function ToggleSpecialist( buildingID, slotID )
 end
 
 -------------------------------
+-- Automatic specialist filling
+-------------------------------
+-- everything below is scoped in a do-block, so its locals are released afterwards
+do
+-- Design: nothing here touches game state directly. The only things that ever
+-- leave this file are the same network tasks a manual click sends
+-- (TASK_ADD_SPECIALIST / TASK_NO_AUTO_ASSIGN_SPECIALISTS). The core validates
+-- and executes them identically on every machine, so there is nothing to desync.
+-- The toggles themselves are per-client UI preferences and are never synced.
+
+-- every non-default specialist type that at least one building offers slots for
+local g_autoSpecialists = {}		-- ordered list of Specialists rows
+local g_specialistBuildings = {}	-- [specialistID] = { buildingID, ... }
+do
+	local defaultID = GameDefines.DEFAULT_SPECIALIST
+	for building in GameInfo.Buildings() do
+		local specialist = building.SpecialistType and GameInfo.Specialists[ building.SpecialistType ]
+		if specialist and specialist.ID ~= defaultID then
+			local list = g_specialistBuildings[ specialist.ID ]
+			if not list then
+				list = {}
+				g_specialistBuildings[ specialist.ID ] = list
+			end
+			list[ #list + 1 ] = building.ID
+		end
+	end
+	for specialist in GameInfo.Specialists() do	-- iterates in ID order
+		if g_specialistBuildings[ specialist.ID ] then
+			g_autoSpecialists[ #g_autoSpecialists + 1 ] = specialist
+		end
+	end
+end
+
+-- Artist, Writer and Musician share one toggle. Every other type keeps its own.
+local g_mergedSpecialists = {
+	SPECIALIST_ARTIST = "SPECIALIST_ARTIST",
+	SPECIALIST_WRITER = "SPECIALIST_ARTIST",
+	SPECIALIST_MUSICIAN = "SPECIALIST_ARTIST",
+}
+
+-- ordered list of toggles: { key, specialist (for name/tooltip), ids = { specialistID, ... } }
+local g_autoGroups = {}
+do
+	local byKey = {}
+	for _, specialist in ipairs( g_autoSpecialists ) do
+		local key = g_mergedSpecialists[ specialist.Type ] or specialist.Type
+		local group = byKey[ key ]
+		if not group then
+			group = { key = key, specialist = specialist, ids = {}, names = {} }
+			byKey[ key ] = group
+			g_autoGroups[ #g_autoGroups + 1 ] = group
+		end
+		group.ids[ #group.ids + 1 ] = specialist.ID
+		group.names[ #group.names + 1 ] = L( specialist.Description )
+		-- the artist row is the one that names / represents the merged toggle
+		if specialist.Type == key then
+			group.specialist = specialist
+		end
+	end
+end
+
+-- toggles: [playerID][cityID] = { [specialistID] = true }
+local g_autoFill = {}
+local g_autoFillRows = {}	-- UI rows, built once below
+
+local g_saveData
+if AUTOFILL_CONFIG.PERSIST then
+	local ok, db = pcall( function() return Modding.OpenSaveData() end )
+	if ok and type( db ) == "table" and db.GetValue and db.SetValue then
+		g_saveData = db
+	end
+end
+
+local function AutoFillKey( playerID )
+	return "AutoFillSpecialists" .. tostring( playerID )
+end
+
+local function LoadAutoFill( playerID )
+	local cities = {}
+	g_autoFill[ playerID ] = cities
+	if g_saveData then
+		local ok, text = pcall( g_saveData.GetValue, AutoFillKey( playerID ) )
+		if ok and type( text ) == "string" then
+			for entry in text:gmatch( "[^;]+" ) do
+				local cityID, list = entry:match( "^(%d+):(.*)$" )
+				if cityID then
+					local flags = {}
+					for specialistID in list:gmatch( "%d+" ) do
+						flags[ tonumber( specialistID ) ] = true
+					end
+					if next( flags ) then
+						cities[ tonumber( cityID ) ] = flags
+					end
+				end
+			end
+		end
+	end
+	return cities
+end
+
+local function SaveAutoFill( playerID )
+	if not g_saveData then return end
+	local text = ""
+	for cityID, flags in pairs( g_autoFill[ playerID ] or {} ) do
+		local ids = ""
+		for specialistID in pairs( flags ) do
+			ids = ids .. ( ids == "" and "" or "," ) .. specialistID
+		end
+		if ids ~= "" then
+			text = text .. ( text == "" and "" or ";" ) .. cityID .. ":" .. ids
+		end
+	end
+	pcall( g_saveData.SetValue, AutoFillKey( playerID ), text )
+end
+
+local function GetCityFlags( playerID, cityID, create )
+	local cities = g_autoFill[ playerID ] or LoadAutoFill( playerID )
+	local flags = cities[ cityID ]
+	if not flags and create then
+		flags = {}
+		cities[ cityID ] = flags
+	end
+	return flags
+end
+
+local function ClearAutoFill( city )
+	local cities = g_autoFill[ g_activePlayerID ] or LoadAutoFill( g_activePlayerID )
+	if cities[ city:GetID() ] then
+		cities[ city:GetID() ] = nil
+		SaveAutoFill( g_activePlayerID )
+	end
+end
+
+local function AutoFillCity( city, flags )
+	if city:IsPuppet() or city:IsRazing() then
+		return
+	end
+	local percent = math_max( 0, math_min( 100, AUTOFILL_CONFIG.MAX_POPULATION_PERCENT ) )
+	local budget = math_floor( city:GetPopulation() * percent / 100 )
+	for i = 1, #g_autoSpecialists do
+		budget = budget - city:GetSpecialistCount( g_autoSpecialists[i].ID )
+	end
+	if budget <= 0 then
+		return
+	end
+
+	-- plan: one entry per flagged toggle, with every free slot of all its specialist types
+	local plan = {}
+	for _, group in ipairs( g_autoGroups ) do
+		local flagged = false
+		for _, specialistID in ipairs( group.ids ) do
+			if flags[ specialistID ] then flagged = true end
+		end
+		if flagged then
+			local slots
+			for _, specialistID in ipairs( group.ids ) do
+				for _, buildingID in ipairs( g_specialistBuildings[ specialistID ] ) do
+					if city:IsHasBuilding( buildingID ) then
+						local free = city:GetNumSpecialistsAllowedByBuilding( buildingID ) - city:GetNumSpecialistsInBuilding( buildingID )
+						if free > 0 and city:IsCanAddSpecialistToBuilding( buildingID ) then
+							slots = slots or {}
+							slots[ #slots + 1 ] = { specialistID, buildingID, free }
+						end
+					end
+				end
+			end
+			if slots then
+				plan[ #plan + 1 ] = { slots = slots, current = 1 }
+			end
+		end
+	end
+	if #plan == 0 then
+		return
+	end
+
+	local cityID = city:GetID()
+	-- the game's own assignment would undo our work, so manual control must be on
+	if not city:IsNoAutoAssignSpecialists() then
+		Network.SendDoTask( cityID, TaskTypes.TASK_NO_AUTO_ASSIGN_SPECIALISTS, -1, -1, true )
+	end
+
+	-- round robin between the flagged toggles so the budget is shared fairly
+	local p = 1
+	while budget > 0 and #plan > 0 do
+		if p > #plan then p = 1 end
+		local entry = plan[ p ]
+		local slot = entry.slots[ entry.current ]
+		Network.SendDoTask( cityID, TaskTypes.TASK_ADD_SPECIALIST, slot[1], slot[2], false )
+		budget = budget - 1
+		slot[3] = slot[3] - 1
+		if slot[3] <= 0 then
+			entry.current = entry.current + 1
+		end
+		if entry.current > #entry.slots then
+			plan[ p ] = plan[ #plan ]
+			plan[ #plan ] = nil
+		else
+			p = p + 1
+		end
+	end
+end
+
+-- Runs at the start of every turn of the local player. Only cities that have a
+-- toggle are visited, and only one in N of them per turn.
+local function RunAutoFill()
+	local player = g_activePlayer
+	if not civ5_mode or not player or not player:IsAlive() then
+		return
+	end
+	-- in multiplayer nothing may be sent while it is not our turn
+	if Game.IsNetworkMultiPlayer() and not player:IsTurnActive() then
+		return
+	end
+	local cities = g_autoFill[ g_activePlayerID ] or LoadAutoFill( g_activePlayerID )
+	if next( cities ) == nil then
+		return
+	end
+	local turn = Game.GetGameTurn()
+	local interval = math_max( 1, math_floor( AUTOFILL_CONFIG.CHECK_EVERY_N_TURNS ) )
+	local changed = false
+	for cityID, flags in pairs( cities ) do
+		local city = player:GetCityByID( cityID )
+		if not city then	-- lost or destroyed
+			cities[ cityID ] = nil
+			changed = true
+		elseif ( turn + cityID ) % interval == 0 then
+			Try( "auto fill city", AutoFillCity, city, flags )
+		end
+	end
+	if changed then
+		SaveAutoFill( g_activePlayerID )
+	end
+end
+
+local function IsGroupOn( flags, group )
+	if flags then
+		for _, specialistID in ipairs( group.ids ) do
+			if flags[ specialistID ] then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- picks one frame from the copy icon sheet
+local function SetCopyFrame( copy )
+	local size = AUTOFILL_CONFIG.COPY_ICON_SIZE
+	local frame
+	if copy.Button:IsDisabled() then
+		frame = AUTOFILL_CONFIG.COPY_FRAME_DISABLED
+	elseif copy.hover then
+		frame = AUTOFILL_CONFIG.COPY_FRAME_HOVER
+	else
+		frame = AUTOFILL_CONFIG.COPY_FRAME_NORMAL
+	end
+	copy.Icon:SetTextureOffsetVal( 0, frame * size )
+end
+-- every toggle is always shown, enabled ones are checked
+local function UpdateAutoFillRows( city )
+	if #g_autoFillRows == 0 then
+		return
+	end
+	local canUse = not g_isViewingMode and city:GetOwner() == g_activePlayerID
+	local flags = canUse and GetCityFlags( g_activePlayerID, city:GetID() )
+	for _, row in ipairs( g_autoFillRows ) do
+		local show = canUse and not row.controlBox:IsHidden()
+		row.box:SetHide( not show )
+		if show then
+			for i, group in ipairs( g_autoGroups ) do
+				row.buttons[ i ].Check:SetCheck( IsGroupOn( flags, group ) )
+			end
+			if row.copy then
+				local hasQueue = city:GetOrderQueueLength() > 0
+				row.copy.Button:SetDisabled( not hasQueue )
+				if not hasQueue then
+					row.copy.hover = false
+				end
+				SetCopyFrame( row.copy )
+			end
+			row.stack:CalculateSize()
+			row.box:SetSizeY( row.stack:GetSizeY() + 14 )
+		end
+	end
+	Controls.SpecialBuildingsStack:CalculateSize()
+	Controls.WondersStack:CalculateSize()
+end
+
+local function OnAutoFillClicked( groupIndex )
+	local group = groupIndex and g_autoGroups[ groupIndex ]
+	local city = group and GetSelectedModifiableCity()
+	if not city then
+		return
+	end
+	local cityID = city:GetID()
+	local flags = GetCityFlags( g_activePlayerID, cityID, true )
+	local enable = not IsGroupOn( flags, group )
+	for _, specialistID in ipairs( group.ids ) do
+		flags[ specialistID ] = enable or nil
+	end
+	if next( flags ) == nil then
+		g_autoFill[ g_activePlayerID ][ cityID ] = nil
+	end
+	SaveAutoFill( g_activePlayerID )
+	if enable then
+		-- fill right away, the periodic check only keeps it topped up
+		Try( "auto fill city", AutoFillCity, city, flags )
+		Controls.NoAutoSpecialistCheckbox:SetCheck( true )
+		if bnw_mode then
+			Controls.NoAutoSpecialistCheckbox2:SetCheck( true )
+		end
+	end
+	UpdateAutoFillRows( city )
+	return ResizeRightStack()
+end
+
+-- the checkboxes are created once, per toggle, and only shown / hidden afterwards
+local function BuildAutoFillRows()
+	if not civ5_mode then
+		return
+	end
+	local rows = {
+		{ Controls.AutoFillBox, Controls.AutoFillStack, Controls.SpecialistControlBox },
+		{ Controls.AutoFillBox2, Controls.AutoFillStack2, Controls.SpecialistControlBox2 },
+	}
+	for _, def in ipairs( rows ) do
+		local row = { box = def[1], stack = def[2], controlBox = def[3], buttons = {} }
+		for i, group in ipairs( g_autoGroups ) do
+			local instance = {}
+			ContextPtr:BuildInstanceForControl( "AutoFillSlot", instance, row.stack )
+			instance.Icon:SetTexture( g_slotTexture[ group.specialist.Type ] or g_slackerTexture )	-- same icon as the building slots
+			local tip = AUTOFILL_CONFIG.TOOLTIP_FORMAT:format( table.concat( group.names, ", " ) )
+			-- clicking the icon or the checkbox does the same thing
+			for _, control in ipairs{ instance.Button, instance.Check } do
+				control:SetToolTipString( tip )
+				control:SetVoid1( i )
+				control:RegisterCallback( Mouse.eLClick, OnAutoFillClicked )
+			end
+			row.buttons[ i ] = instance
+		end
+		-- copy-production button, after the last specialist toggle
+				-- copy-production button, after the last specialist toggle
+		local copy = {}
+		ContextPtr:BuildInstanceForControl( "AutoFillCopySlot", copy, row.stack )
+		copy.Icon:SetTexture( AUTOFILL_CONFIG.COPY_ICON )
+		copy.Icon:SetSizeVal( AUTOFILL_CONFIG.COPY_ICON_SIZE, AUTOFILL_CONFIG.COPY_ICON_SIZE )	-- show one frame only
+		copy.hover = false
+		SetCopyFrame( copy )
+		copy.Button:SetToolTipString( AUTOFILL_CONFIG.COPY_TOOLTIP )
+		copy.Button:RegisterCallback( Mouse.eMouseEnter, function()
+			copy.hover = true
+			SetCopyFrame( copy )
+		end )
+		copy.Button:RegisterCallback( Mouse.eMouseExit, function()
+			copy.hover = false
+			SetCopyFrame( copy )
+		end )
+		copy.Button:RegisterCallback( Mouse.eLClick, function()
+			if AutoFill.CopyQueue then
+				return AutoFill.CopyQueue()
+			end
+		end )
+		row.copy = copy
+		g_autoFillRows[ #g_autoFillRows + 1 ] = row
+	end
+end
+
+AutoFill.Clear = ClearAutoFill
+AutoFill.Run = RunAutoFill
+AutoFill.UpdateRows = UpdateAutoFillRows
+AutoFill.BuildRows = BuildAutoFillRows
+end	-- auto-fill scope
+
+-------------------------------
 -- Great Work Management
 -------------------------------
 local function GreatWorkPopup( greatWorkID )
@@ -1411,6 +1812,68 @@ local function IsUnitAllowedForCiv( item )
 	return civInfo and civInfo.Type == civ
 end
 
+-------------------------------------------------
+-- Copy the current production to every city
+-------------------------------------------------
+-- Multiplayer: only our own cities, only on our turn (GetSelectedModifiableCity),
+-- at most one Game.CityPushOrder per city (the same network call a manual click
+-- uses). Eligibility is decided from synced, read-only state, nothing is predicted.
+local g_lastCopyClock = 0
+
+local function CanCopyOrderTo( city, orderID, itemID )
+	local queueLength = city:GetOrderQueueLength()
+	if queueLength >= g_maxQueueLength then
+		return false
+	end
+	for i = 0, queueLength - 1 do
+		local queuedOrder, queuedItem = city:GetOrderFromQueue( i )
+		if queuedOrder == orderID and queuedItem == itemID then
+			return false	-- already queued, so pressing twice is harmless
+		end
+	end
+	if orderID == OrderTypes.ORDER_TRAIN then
+		return city:CanTrain( itemID )
+	elseif orderID == OrderTypes.ORDER_CONSTRUCT then
+		return city:CanConstruct( itemID )
+	elseif orderID == OrderTypes.ORDER_MAINTAIN then
+		return city:CanMaintain( itemID )
+	end
+	return false
+end
+
+local function CopyProductionToAllCities()
+	local source = GetSelectedModifiableCity()	-- own city, not viewing mode, our turn in MP
+	if not source or source:GetOrderQueueLength() < 1 then
+		return
+	end
+	local now = os.clock()
+	if now - g_lastCopyClock < 0.5 then	-- ignore double clicks
+		return
+	end
+
+	-- only the FIRST item of the queue (index 0) is copied, never the rest of it
+	local orderID, itemID = source:GetOrderFromQueue( 0 )
+	-- limited items (wonders, projects) are never copied
+	if not orderID or not itemID or orderID < 0 or itemID < 0
+		or orderID == OrderTypes.ORDER_CREATE
+		or ( orderID == OrderTypes.ORDER_CONSTRUCT and g_isWonderBuilding[ itemID ] )
+	then
+		return Events.AudioPlay2DSound( "AS2D_INTERFACE_BUTTON_CLICK_DISABLED" )
+	end
+	g_lastCopyClock = now
+
+	local sourceID = source:GetID()
+	local atBottom = not UI.ShiftKeyDown()
+	local count = 0
+	for city in g_activePlayer:Cities() do
+		if city:GetID() ~= sourceID and not city:IsPuppet() and CanCopyOrderTo( city, orderID, itemID ) then
+			Game.CityPushOrder( city, orderID, itemID, false, false, atBottom )
+			count = count + 1
+		end
+	end
+	Events.GameplayAlertMessage( "Production copied to " .. count .. ( count == 1 and " city" or " cities" ) )
+end
+AutoFill.CopyQueue = CopyProductionToAllCities
 -- Redraws the production queue strip only. This is all a drag needs, because
 -- swapping items changes neither the queue length nor which items are queued.
 -- Returns the set of queued items (for the selection lists).
@@ -1913,6 +2376,7 @@ local function UpdateBuildings( city )
 	Try( "wonders", SetupBuildingList, city, wonders, g_WondersIM )
 	Try( "great work buildings", SetupBuildingList, city, greatWorkBuildings, g_GreatWorkIM )
 	Try( "other buildings", SetupBuildingList, city, otherBuildings, g_BuildingsIM )
+	Try( "auto fill specialists", AutoFill.UpdateRows, city )
 	ResizeRightStack()
 end
 
@@ -2257,6 +2721,9 @@ local g_callBacks = {
 		[Mouse.eLClick] = function()
 			local city = GetSelectedModifiableCity()
 			if city then
+				if city:IsNoAutoAssignSpecialists() then
+					AutoFill.Clear( city )	-- game assignment takes over again, auto-fill would only fight it
+				end
 				return Game.SelectedCitiesGameNetMessage( GameMessageTypes.GAMEMESSAGE_DO_TASK, TaskTypes.TASK_NO_AUTO_ASSIGN_SPECIALISTS, -1, -1, not city:IsNoAutoAssignSpecialists() )
 			end
 		end,
@@ -2265,6 +2732,8 @@ local g_callBacks = {
 	CityNameTitleBarLabel = { [Mouse.eRClick] = RenameCity },
 }
 g_callBacks.NoAutoSpecialistCheckbox2 = g_callBacks.NoAutoSpecialistCheckbox
+
+AutoFill.BuildRows()
 
 Controls.GPFocusButton:SetHide( civBE_mode )
 Controls.FaithBox:SetHide( civBE_mode or not gk_mode )
@@ -2405,6 +2874,7 @@ function()
 end)
 
 Events.ActivePlayerTurnStart.Add( UpdateCityView )
+Events.ActivePlayerTurnStart.Add( function() Try( "auto fill specialists", AutoFill.Run ) end )
 
 Events.SerialEventGameMessagePopup.Add(
 function( popupInfo )

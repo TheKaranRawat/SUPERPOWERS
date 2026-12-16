@@ -1,5 +1,6 @@
 --==========================================================
 -- UnitFlagManager (Optimized & Bug-Fixed for Multiplayer)
+-- Fix: no cached unit userdata is kept; units are always re-fetched by ID
 --==========================================================
 
 local math_max = math.max
@@ -9,6 +10,7 @@ local math_pi = math.pi
 local math_cos = math.cos
 local math_sin = math.sin
 local pairs = pairs
+local pcall = pcall
 local string_format = string.format
 local table_insert = table.insert
 local table_remove = table.remove
@@ -71,7 +73,7 @@ local g_spareAirbaseFlags = {}
 local g_usedPromotions = {}
 local g_sparePromotions = {}
 
--- Dirty-plot batching queue to coalesce multiple unit updates per plot within the same frame
+-- Dirty-plot batching queue: stores plot INDEXES only (numbers), never plot objects
 local g_DirtyPlots = {}
 local g_HasDirtyPlots = false
 
@@ -82,8 +84,6 @@ local g_TempGFlags = {}
 
 local g_activePlayerID = Game.GetActivePlayer()
 local g_activeTeamID = Game.GetActiveTeam()
-local g_activePlayer = Players[ g_activePlayerID ]
-local g_activeTeam = Teams[ g_activeTeamID ]
 
 local g_colorGreen = Color( 0, 1, 0, 1 )
 local g_colorYellow = Color( 1, 1, 0, 1 )
@@ -99,10 +99,29 @@ local function DebugUnit( playerID, unitID, ... )
 end
 local function DebugFlag( flag, ... )
 	if type(flag)=="table" then
-		DebugUnit( flag.m_PlayerID, flag.m_UnitID, "flagXY=", flag.m_Plot and flag.m_Plot:GetX(), flag.m_Plot and flag.m_Plot:GetY(), ... )
+		local plot = flag.m_PlotIndex and Map_GetPlotByIndex( flag.m_PlotIndex )
+		DebugUnit( flag.m_PlayerID, flag.m_UnitID, "flagXY=", plot and plot:GetX(), plot and plot:GetY(), ... )
 	else
 		DebugPrint( "flag=", flag, ... )
 	end
+end
+
+--==========================================================
+-- Always fetch a fresh unit; never trust a cached userdata
+--==========================================================
+local function GetUnitSafe( playerID, unitID )
+	if not playerID or not unitID then return nil end
+	local player = Players[ playerID ]
+	if not player then return nil end
+	local unit = player:GetUnitByID( unitID )
+	if unit and not unit:IsDead() then
+		return unit
+	end
+	return nil
+end
+
+local function GetFlagUnit( flag )
+	return GetUnitSafe( flag.m_PlayerID, flag.m_UnitID )
 end
 
 --==========================================================
@@ -113,8 +132,7 @@ local function UnitFlagClicked( playerID, unitID )
 end
 
 local function CargoFlagClicked( playerID, unitID )
-	local player = Players[ playerID ]
-	local unit = player and player:GetUnitByID( unitID )
+	local unit = GetUnitSafe( playerID, unitID )
 	if unit then
 		local plot = unit:GetPlot()
 		if plot then
@@ -152,7 +170,7 @@ local function SetFlagParent( flag )
 	local targetParent
 	if flag.m_IsSelected then
 		targetParent = g_SelectedFlags
-	elseif flag.m_TransportUnit or flag.m_IsAirCraft then
+	elseif flag.m_TransportUnitID or flag.m_IsAirCraft then
 		targetParent = g_AirCraftFlags
 	elseif flag.m_IsCivilian then
 		targetParent = g_CivilianFlags
@@ -170,7 +188,8 @@ local function SetFlagParent( flag )
 end
 
 --==========================================================
-local function UpdatePlotFlags( plot )
+local function UpdatePlotFlags( plotIndex )
+	local plot = plotIndex and Map_GetPlotByIndex( plotIndex )
 	if not plot then return end
 
 	-- Clear reusable scratch arrays
@@ -193,11 +212,11 @@ local function UpdatePlotFlags( plot )
 			if unit then
 				local playerFlags = g_UnitFlags[ unit:GetOwner() ]
 				flag = playerFlags and playerFlags[ unit:GetID() ]
-				if flag and flag.m_Plot then
+				if flag and flag.m_PlotIndex then
 					if unit:IsCargo() then
 						-- Cargo flags are positioned relative to their transport when selected
 					elseif flag.m_IsAirCraft then
-						aflags[ #aflags + 1 ] = unit
+						aflags[ #aflags + 1 ] = flag
 					elseif unit:IsGarrisoned() then
 						gflags[ #gflags + 1 ] = flag
 					else
@@ -238,11 +257,11 @@ local function UpdatePlotFlags( plot )
 			if unit then
 				local playerFlags = g_UnitFlags[ unit:GetOwner() ]
 				flag = playerFlags and playerFlags[ unit:GetID() ]
-				if flag and flag.m_Plot then
+				if flag and flag.m_PlotIndex then
 					if unit:IsCargo() then
 						-- Cargo flags handled on selection
 					elseif flag.m_IsAirCraft then
-						aflags[ #aflags + 1 ] = unit
+						aflags[ #aflags + 1 ] = flag
 					else
 						flags[ #flags + 1 ] = flag
 					end
@@ -264,7 +283,6 @@ local function UpdatePlotFlags( plot )
 	end
 
 	n = #aflags
-	local plotIndex = plot:GetPlotIndex()
 	flag = g_AirbaseFlags[ plotIndex ]
 	if n > 0 then
 		if not flag then
@@ -289,6 +307,9 @@ local function UpdatePlotFlags( plot )
 		flag.Anchor:ChangeParent( g_ScrapControls )
 		table_insert( g_spareAirbaseFlags, flag )
 	end
+
+	-- Don't keep references to anything between calls
+	for i = #aflags, 1, -1 do aflags[i] = nil end
 end
 
 --==========================================================
@@ -299,16 +320,18 @@ local function FlushDirtyPlots()
 	g_HasDirtyPlots = false
 	ContextPtr:ClearUpdate()
 
-	for plotIndex, plot in pairs( g_DirtyPlots ) do
+	for plotIndex in pairs( g_DirtyPlots ) do
 		g_DirtyPlots[ plotIndex ] = nil
-		UpdatePlotFlags( plot )
+		local ok, err = pcall( UpdatePlotFlags, plotIndex )
+		if not ok then
+			DebugPrint( "UpdatePlotFlags failed:", err )
+		end
 	end
 end
 
-local function QueuePlotUpdate( plot )
-	if not plot then return end
-	local plotIndex = plot:GetPlotIndex()
-	g_DirtyPlots[ plotIndex ] = plot
+local function QueuePlotUpdate( plotIndex )
+	if not plotIndex then return end
+	g_DirtyPlots[ plotIndex ] = true
 	if not g_HasDirtyPlots then
 		g_HasDirtyPlots = true
 		ContextPtr:SetUpdate( FlushDirtyPlots )
@@ -325,7 +348,7 @@ local function SetFlagSelected( flag, isSelected )
 		g_SelectedCargo[i] = nil
 	end
 	if isSelected then
-		local selectedUnit = flag.m_Player:GetUnitByID( flag.m_UnitID )
+		local selectedUnit = GetFlagUnit( flag )
 		local plot = selectedUnit and selectedUnit:GetPlot()
 		if plot then
 			local transportUnit = selectedUnit:GetTransportUnit()
@@ -393,10 +416,14 @@ local function SetFlagSelected( flag, isSelected )
 end
 
 --==========================================================
-local function UpdateCarrierCargoBadge( carrierUnit )
+-- Carrier lookups are done by owner/ID so no stale unit is ever held
+--==========================================================
+local function UpdateCarrierCargoBadge( carrierPlayerID, carrierUnitID )
+	if not carrierPlayerID or not carrierUnitID then return end
+	local carrierUnit = GetUnitSafe( carrierPlayerID, carrierUnitID )
 	if not carrierUnit then return end
-	local playerFlags = g_UnitFlags[ carrierUnit:GetOwner() ]
-	local carrierFlag = playerFlags and playerFlags[ carrierUnit:GetID() ]
+	local playerFlags = g_UnitFlags[ carrierPlayerID ]
+	local carrierFlag = playerFlags and playerFlags[ carrierUnitID ]
 	if carrierFlag then
 		local cargo = carrierUnit:GetCargo()
 		carrierFlag.CargoBG:SetHide( cargo < 1 )
@@ -405,37 +432,41 @@ local function UpdateCarrierCargoBadge( carrierUnit )
 end
 
 local function FinishMove( flag )
-	local unit = flag.m_Unit
+	local unit = GetFlagUnit( flag )
 	if not unit then return end
 
 	-- Have we changed carrier?
 	local transportUnit = unit:GetTransportUnit()
-	if flag.m_TransportUnit ~= transportUnit then
-		UpdateCarrierCargoBadge( flag.m_TransportUnit )
-		flag.m_TransportUnit = transportUnit
-		UpdateCarrierCargoBadge( transportUnit )
+	local newTransportPlayerID = transportUnit and transportUnit:GetOwner() or nil
+	local newTransportUnitID = transportUnit and transportUnit:GetID() or nil
+	if flag.m_TransportUnitID ~= newTransportUnitID or flag.m_TransportPlayerID ~= newTransportPlayerID then
+		UpdateCarrierCargoBadge( flag.m_TransportPlayerID, flag.m_TransportUnitID )
+		flag.m_TransportPlayerID = newTransportPlayerID
+		flag.m_TransportUnitID = newTransportUnitID
+		UpdateCarrierCargoBadge( newTransportPlayerID, newTransportUnitID )
 		SetFlagParent( flag )
 	end
 
 	-- Have we changed location?
-	local oldPlot = flag.m_Plot
+	local oldPlotIndex = flag.m_PlotIndex
 	local newPlot = unit:GetPlot()
-	if oldPlot ~= newPlot then
-		flag.m_Plot = newPlot
-		if oldPlot then
-			QueuePlotUpdate( oldPlot )
+	local newPlotIndex = newPlot and newPlot:GetPlotIndex() or nil
+	if oldPlotIndex ~= newPlotIndex then
+		flag.m_PlotIndex = newPlotIndex
+		if oldPlotIndex then
+			QueuePlotUpdate( oldPlotIndex )
 		end
 		if newPlot then
 			local x, y, z = GridToWorld( newPlot:GetX(), newPlot:GetY() )
 			flag.Anchor:SetWorldPositionVal( x, y, z + 35 )
-			QueuePlotUpdate( newPlot )
+			QueuePlotUpdate( newPlotIndex )
 		end
 	end
 end
 
 --==========================================================
 local function UpdateFlagType( flag )
-	local unit = flag.m_Unit
+	local unit = GetFlagUnit( flag )
 	if not unit then return end
 
 	-- Determine visual state key so we skip redundant texture/mask/anchoring calls
@@ -500,7 +531,11 @@ local function UpdateFlagHealth( flag, damage )
 	flag.m_LastDamage = damage
 
 	if damage > 0 then
-		local healthPercent = 1 - damage / flag.m_MaxHitPoints
+		local unit = GetFlagUnit( flag )
+		if unit then
+			flag.m_MaxHitPoints = unit:GetMaxHitPoints()
+		end
+		local healthPercent = 1 - damage / math_max( flag.m_MaxHitPoints or 1, 1 )
 		if healthPercent > 0.66 then
 			flag.HealthBar:SetFGColor( g_colorGreen )
 		elseif healthPercent > 0.33 then
@@ -581,22 +616,22 @@ local function CreateNewFlag( playerID, unitID, isSelected, isHiddenByFog, isInv
 
 		---------------------------------------------------------
 		-- Store the flag and reset cached state fields
+		-- NOTE: the unit object itself is deliberately NOT cached
 		g_UnitFlags[ playerID ][ unitID ] = flag
 		flag.m_Parent = parentContainer
-		flag.m_TransportUnit = nil
+		flag.m_TransportPlayerID = nil
+		flag.m_TransportUnitID = nil
 		flag.m_IsAirCraft = isAircraft
 		flag.m_IsCivilian = isCivilian
 		flag.m_IsGarrisoned = unit:IsGarrisoned()
 		flag.m_IsHiddenByFog = isHiddenByFog
 		flag.m_IsInvisibleToActiveTeam = isInvisibleToActiveTeam
 		flag.m_IsForceHidden = false
-		flag.m_Plot = nil
+		flag.m_PlotIndex = nil
 		flag.m_IsSelected = isSelected
 		flag.m_IsTrade = unit.IsTrade and unit:IsTrade()
 		flag.m_MaxHitPoints = unit:GetMaxHitPoints()
-		flag.m_Player = player
 		flag.m_PlayerID = playerID
-		flag.m_Unit = unit
 		flag.m_UnitID = unitID
 		flag.m_VisualState = nil
 		flag.m_LastDamage = nil
@@ -632,7 +667,7 @@ local function CreateNewFlag( playerID, unitID, isSelected, isHiddenByFog, isInv
 		UpdateFlagType( flag )
 		UpdateFlagHealth( flag, unit:GetDamage() )
 		SetFlagSelected( flag, isSelected )
-		if not isSelected and g_activeTeam:IsAtWar( teamID ) then
+		if not isSelected and Teams[ g_activeTeamID ]:IsAtWar( teamID ) then
 			flag.FlagHighlight:SetHide( false )
 			flag.FlagHighlight:SetColor( g_colorRed )
 		end
@@ -655,9 +690,10 @@ local function DestroyFlag( flag )
 	end
 
 	-- Update former carrier cargo badge if destroyed while loaded
-	if flag.m_TransportUnit then
-		UpdateCarrierCargoBadge( flag.m_TransportUnit )
-		flag.m_TransportUnit = nil
+	if flag.m_TransportUnitID then
+		UpdateCarrierCargoBadge( flag.m_TransportPlayerID, flag.m_TransportUnitID )
+		flag.m_TransportPlayerID = nil
+		flag.m_TransportUnitID = nil
 	end
 
 	flag.m_Parent = g_ScrapControls
@@ -665,11 +701,10 @@ local function DestroyFlag( flag )
 	table_insert( g_spareNewUnitFlags, flag )
 	g_UnitFlags[ flag.m_PlayerID ][ flag.m_UnitID ] = nil
 
-	local oldPlot = flag.m_Plot
-	flag.m_Plot = nil
-	flag.m_Unit = nil
-	if oldPlot then
-		QueuePlotUpdate( oldPlot )
+	local oldPlotIndex = flag.m_PlotIndex
+	flag.m_PlotIndex = nil
+	if oldPlotIndex then
+		QueuePlotUpdate( oldPlotIndex )
 	end
 end
 
@@ -701,14 +736,16 @@ function( playerID, unitID, unitPosition )
 	local flag = playerFlags and playerFlags[ unitID ]
 	if flag then
 		flag.Anchor:SetWorldPositionVal( unitPosition.x, unitPosition.y, unitPosition.z + 35 )
-		local plot = flag.m_Plot
-		if plot then
+		local plotIndex = flag.m_PlotIndex
+		if plotIndex then
 			if UnitMoving( playerID, unitID ) then
-				flag.m_Plot = nil
+				flag.m_PlotIndex = nil
 			end
-			local targetPlot = flag.m_Unit and flag.m_Unit:GetPlot()
-			if targetPlot ~= plot then
-				QueuePlotUpdate( plot )
+			local unit = GetFlagUnit( flag )
+			local targetPlot = unit and unit:GetPlot()
+			local targetPlotIndex = targetPlot and targetPlot:GetPlotIndex() or nil
+			if targetPlotIndex ~= plotIndex then
+				QueuePlotUpdate( plotIndex )
 				return flag.Container:SetOffsetVal( 0, 0 )
 			end
 		end
@@ -877,8 +914,8 @@ function( playerID, unitID, isGarrisoned )
 		flag.m_IsGarrisoned = isGarrisoned
 		SetFlagParent( flag )
 		UpdateFlagType( flag )
-		if flag.m_Plot then
-			QueuePlotUpdate( flag.m_Plot )
+		if flag.m_PlotIndex then
+			QueuePlotUpdate( flag.m_PlotIndex )
 		end
 	end
 end)
@@ -889,7 +926,7 @@ end)
 local function OnCity( hexPos )
 	local plot = Map_GetPlot( ToGridFromHex( hexPos.x, hexPos.y ) )
 	if plot then
-		QueuePlotUpdate( plot )
+		QueuePlotUpdate( plot:GetPlotIndex() )
 	end
 end
 Events.SerialEventCityDestroyed.Add( OnCity )
@@ -983,8 +1020,7 @@ Events.GameplaySetActivePlayer.Add( function( activePlayerID )
 	FlushDirtyPlots()
 	g_activePlayerID = activePlayerID
 	g_activeTeamID = Game.GetActiveTeam()
-	g_activePlayer = Players[ activePlayerID ]
-	g_activeTeam = Teams[ g_activeTeamID ]
+	local activeTeam = Teams[ g_activeTeamID ]
 	if g_SelectedFlag then
 		SetFlagSelected( g_SelectedFlag, false )
 	end
@@ -993,7 +1029,7 @@ Events.GameplaySetActivePlayer.Add( function( activePlayerID )
 		if player and player:IsAlive() then
 			local teamID = player:GetTeam()
 			local isActiveTeam = teamID == g_activeTeamID
-			local isAtPeace = not g_activeTeam:IsAtWar( teamID )
+			local isAtPeace = not activeTeam:IsAtWar( teamID )
 			local playerFlags = g_UnitFlags[playerID]
 			if playerFlags then
 				for unitID, flag in pairs( playerFlags ) do
@@ -1036,4 +1072,3 @@ if ContextPtr:IsHotLoad() then
 	end
 	FlushDirtyPlots()
 end
-

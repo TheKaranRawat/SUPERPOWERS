@@ -209,14 +209,19 @@ end
 -------------------------------------------------
 -- Determines whether or not to show the Range Strike Button
 -------------------------------------------------
+local HIDE_RANGE_STRIKE_BUTTON = true;
+
 function ShouldShowRangeStrikeButton( city )
-	if city == nil then
-		return false;
-	end
-	if city:GetOwner() ~= Game.GetActivePlayer() then
-		return false;
-	end
-	return city:CanRangeStrikeNow();
+    if HIDE_RANGE_STRIKE_BUTTON then
+        return false;
+    end
+    if city == nil then
+        return false;
+    end
+    if city:GetOwner() ~= Game.GetActivePlayer() then
+        return false;
+    end
+    return city:CanRangeStrikeNow();
 end
 
 -------------------------------------------------
@@ -317,6 +322,13 @@ local function RefreshNameAndTooltip( cityBanner, controls, player, city, iActiv
 	end
 
 	-- City management icons (focus, avoid growth, no-auto-specialists, unemployed citizens)
+	-- City management icons (only avoid growth is shown)
+	if player:IsHuman() and ( isActiveTeamCity or SHOW_MANAGEMENT_ICONS_FOR_OTHER_HUMANS ) then
+		if city:IsForcedAvoidGrowth() then
+			displayName = displayName .. " [ICON_LOCKED]";
+		end
+	end
+	--[[
 	if player:IsHuman() and ( isActiveTeamCity or SHOW_MANAGEMENT_ICONS_FOR_OTHER_HUMANS ) then
 		if city:IsForcedAvoidGrowth() then
 			displayName = displayName .. " [ICON_LOCKED]";
@@ -335,7 +347,7 @@ local function RefreshNameAndTooltip( cityBanner, controls, player, city, iActiv
 			displayName = displayName .. " [ICON_HAPPINESS_3]";
 		end
 	end
-
+	]]--
 	local layoutDirty = false;
 	if cityBanner.LastName ~= displayName then
 		controls.CityName:SetText( displayName );

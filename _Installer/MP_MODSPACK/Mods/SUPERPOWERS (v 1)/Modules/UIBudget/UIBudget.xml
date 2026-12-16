@@ -1,59 +1,82 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Context ColorSet="Beige_Black" Font="TwCenMT16" FontStyle="Shadow">
-  <Container ID="Popup" Anchor="C,C" Size="920,780" Hidden="1">
+  <!-- Sizes and offsets of the shadow, Panel, Popup, Body, Lower, StatusText and SummaryText are re-set from Lua
+       (Layout) on every refresh; the values here are just defaults. Panel width 1000 must match PANEL_W in the Lua. -->
+  <Container ID="Popup" Anchor="C,C" Size="1000,740" Hidden="1">
     <!-- soft drop shadow: stacked translucent boxes, largest first -->
-    <Box Anchor="C,C" Offset="0,5" Size="984,844" Color="0,0,0,10" />
-    <Box Anchor="C,C" Offset="0,5" Size="976,836" Color="0,0,0,10" />
-    <Box Anchor="C,C" Offset="0,5" Size="968,828" Color="0,0,0,10" />
-    <Box Anchor="C,C" Offset="0,5" Size="960,820" Color="0,0,0,10" />
-    <Box Anchor="C,C" Offset="0,5" Size="952,812" Color="0,0,0,10" />
-    <Box Anchor="C,C" Offset="0,5" Size="944,804" Color="0,0,0,10" />
-    <Box Anchor="C,C" Offset="0,5" Size="936,796" Color="0,0,0,10" />
-    <Box Anchor="C,C" Offset="0,5" Size="928,788" Color="0,0,0,10" />
-    <Box ID="Panel" Anchor="C,C" Size="920,780" Color="14,21,28,245" ConsumeMouse="1">
-    <Box Anchor="L,T" Size="920,2" Color="70,150,230,255" />
-    <Label ID="Title" Anchor="C,T" Offset="0,10" Font="TwCenMT24" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="Budget Overview" />
-    <Label ID="SummaryText" Anchor="C,T" Offset="0,42" Font="TwCenMT16" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="" WrapWidth="860"/>
+    <Box ID="Shadow1" Anchor="C,C" Offset="0,5" Size="1064,804" Color="0,0,0,10" />
+    <Box ID="Shadow2" Anchor="C,C" Offset="0,5" Size="1056,796" Color="0,0,0,10" />
+    <Box ID="Shadow3" Anchor="C,C" Offset="0,5" Size="1048,788" Color="0,0,0,10" />
+    <Box ID="Shadow4" Anchor="C,C" Offset="0,5" Size="1040,780" Color="0,0,0,10" />
+    <Box ID="Shadow5" Anchor="C,C" Offset="0,5" Size="1032,772" Color="0,0,0,10" />
+    <Box ID="Shadow6" Anchor="C,C" Offset="0,5" Size="1024,764" Color="0,0,0,10" />
+    <Box ID="Shadow7" Anchor="C,C" Offset="0,5" Size="1016,756" Color="0,0,0,10" />
+    <Box ID="Shadow8" Anchor="C,C" Offset="0,5" Size="1008,748" Color="0,0,0,10" />
+    <Box ID="Panel" Anchor="C,C" Size="1000,740" Color="14,21,28,245" ConsumeMouse="1">
+    <Box Anchor="L,T" Size="1000,2" Color="70,150,230,255" />
+    <Label ID="Title" Anchor="C,T" Offset="0,10" Font="InstrumentSerif24Italic" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="Budget Overview" />
 
-    <Label ID="IncomeHead" Anchor="C,T" Offset="-295,128" Font="TwCenMT20" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="Income" />
-    <Label ID="ExpenseHead" Anchor="C,T" Offset="0,128" Font="TwCenMT20" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="Expenses" />
-    <Label ID="MilitaryHead" Anchor="C,T" Offset="295,128" Font="TwCenMT20" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="Military Upkeep" />
-    <Container ID="ChartStack" Offset="30,154" Size="885,220" />
-    <Label ID="IncomeTotal" Anchor="C,T" Offset="-295,277" Font="TwCenMT16" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="" />
-    <Label ID="ExpenseTotal" Anchor="C,T" Offset="0,277" Font="TwCenMT16" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="" />
-    <Label ID="MilitaryTotal" Anchor="C,T" Offset="295,277" Font="TwCenMT16" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="" />
+    <!-- one-word status, centred directly under the title -->
+    <Label ID="StatusText" Anchor="C,T" Offset="0,40" Font="Worldstar20" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="" />
+    <!-- left-aligned text block; its height is measured in Lua and everything below follows it -->
+    <Label ID="SummaryText" Anchor="L,T" Offset="30,68" Font="TwCenMT16" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="" WrapWidth="940"/>
 
-    <Label ID="GraphTitle" Anchor="C,T" Offset="0,394" Font="TwCenMT14" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="" />
-    <Box Offset="30,414" Size="860,180" Color="0,0,0,120">
-      <Container ID="GraphArea" Offset="0,0" Size="860,180" />
-    </Box>
-    <Label ID="AxisStart" Anchor="L,T" Offset="30,597" Font="TwCenMT14" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="" />
-    <Label ID="AxisEnd" Anchor="R,T" Offset="30,597" Font="TwCenMT14" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="" />
+    <!-- slim divider between the summary and the pie headings; positioned from Lua (Layout) -->
+    <Box ID="Divider" Anchor="L,T" Offset="30,156" Size="940,1" Color="230,184,50,90" />
 
-    <Container ID="StatArea" Offset="30,622" Size="860,104" />
+    <Container ID="Body" Anchor="L,T" Offset="0,170" Size="1000,560">
+      <Label ID="IncomeHead" Anchor="C,T" Offset="-400,0" Font="Worldstar20" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="INCOME" />
+      <Label ID="ExpenseHead" Anchor="C,T" Offset="-80,0" Font="Worldstar20" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="EXPENSES" />
+      <Label ID="MilitaryHead" Anchor="C,T" Offset="240,0" Font="Worldstar20" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="MILITARY UPKEEP" />
+      <Container ID="ChartStack" Offset="20,26" Size="960,160" />
+      <Label ID="IncomeTotal" Anchor="C,T" Offset="-400,190" Font="TwCenMT16" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="" />
+      <Label ID="ExpenseTotal" Anchor="C,T" Offset="-80,190" Font="TwCenMT16" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="" />
+      <Label ID="MilitaryTotal" Anchor="C,T" Offset="240,190" Font="TwCenMT16" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="" />
 
-    <GridButton ID="WindowButton" Style="BaseButton" String="" Anchor="L,B" Offset="30,10" Size="180,30">
-    </GridButton>
-    <GridButton ID="CloseButton" Style="BaseButton" Anchor="R,B" Offset="30,10" Size="120,30">
-      <Label Anchor="C,C" Offset="0,0" Font="TwCenMT16" String="Close" />
-    </GridButton>
+      <!-- graph and stat tiles: positioned relative to each other, the whole block is moved from Lua -->
+      <Container ID="Lower" Anchor="L,T" Offset="0,212" Size="1000,348">
+        <Label ID="GraphTitle" Anchor="C,T" Offset="0,0" Font="TwCenMT14" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="" />
+        <Box Offset="30,18" Size="940,180" Color="0,0,0,120">
+          <Container ID="GraphArea" Offset="0,0" Size="940,180" />
+          <Container ID="HoverArea" Offset="0,0" Size="940,180" />
+        </Box>
+        <Label ID="AxisStart" Anchor="L,T" Offset="30,201" Font="TwCenMT14" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="" />
+        <Label ID="AxisEnd" Anchor="R,T" Offset="30,201" Font="TwCenMT14" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="" />
+        <Container ID="StatArea" Offset="30,226" Size="940,104" />
+      </Container>
+    </Container>
+
+    <!-- small red X, top right corner -->
+    <Button ID="CloseButton" Anchor="R,T" Offset="10,8" Size="24,24" ToolTip="Close">
+      <Label Anchor="C,C" Offset="0,0" Font="TwCenMT20" String="[COLOR_NEGATIVE_TEXT]X[ENDCOLOR]" />
+      <ShowOnMouseOver>
+        <Box Size="24,24" Color="255,60,50,70" />
+      </ShowOnMouseOver>
+    </Button>
     </Box>
   </Container>
 
+  <!-- pie strip: an invisible button (carries the hover tooltip) with the coloured box inside -->
   <Instance Name="StripInstance">
-    <Box ID="Box" Size="1,1" Color="255,255,255,255" />
+    <Button ID="Root" Size="1,1" NoStateChange="1">
+      <Box ID="Box" Size="1,1" Color="255,255,255,255" />
+    </Button>
   </Instance>
   <Instance Name="BarInstance">
     <Box ID="Box" Size="1,1" Color="255,255,255,255" />
   </Instance>
+  <!-- invisible hover cell for the graph tooltips -->
+  <Instance Name="HoverInstance">
+    <Button ID="Root" Size="1,1" NoStateChange="1" />
+  </Instance>
   <Instance Name="LegendInstance">
-    <Container ID="Root" Size="230,15">
+    <Container ID="Root" Size="154,15">
       <Box ID="Swatch" Offset="0,3" Size="10,10" Color="255,255,255,255" />
-      <Label ID="Text" Offset="16,0" Font="TwCenMT14" ColorSet="Beige_Black_Alpha" String="" />
+      <Label ID="Text" Offset="14,0" Font="TwCenMT14" ColorSet="Beige_Black_Alpha" String="" />
     </Container>
   </Instance>
   <Instance Name="StatInstance">
-    <Box ID="Root" Size="168,48" Color="40,55,70,255">
+    <Box ID="Root" Size="184,48" Color="40,55,70,255">
       <Label ID="Name" Anchor="C,T" Offset="0,5" Font="TwCenMT14" String="" />
       <Label ID="Value" Anchor="C,B" Offset="0,4" Font="TwCenMT16" String="" />
     </Box>

@@ -27,6 +27,7 @@ PopupLayouts[ButtonPopupTypes.BUTTONPOPUP_CITY_CAPTURED] = function(popupInfo)
 	
 	-- Initialize popup text.	
 	local cityNameKey = newCity:GetNameKey();
+	local popupText;
 	if (iCaptureCulture > 0 or iCaptureGold > 0 or iCaptureGreatWorks > 0) then
 	    if (iCaptureCulture >0 or iCaptureGreatWorks > 0) then
 			popupText = Locale.ConvertTextKey("TXT_KEY_POPUP_GOLD_AND_CULTURE_CITY_CAPTURE", iCaptureGold, iCaptureCulture, iCaptureGreatWorks, cityNameKey);
@@ -101,8 +102,8 @@ PopupLayouts[ButtonPopupTypes.BUTTONPOPUP_CITY_CAPTURED] = function(popupInfo)
 		Network.SendDoTask(cityID, TaskTypes.TASK_CREATE_PUPPET, -1, -1, false, false, false, false);
 	end
 	
-	buttonText = Locale.ConvertTextKey("TXT_KEY_POPUP_PUPPET_CAPTURED_CITY");
-	strToolTip = Locale.ConvertTextKey("TXT_KEY_POPUP_CITY_CAPTURE_INFO_PUPPET", iUnhappinessForPuppeting);
+	local buttonText = Locale.ConvertTextKey("TXT_KEY_POPUP_PUPPET_CAPTURED_CITY");
+	local strToolTip = Locale.ConvertTextKey("TXT_KEY_POPUP_CITY_CAPTURE_INFO_PUPPET", iUnhappinessForPuppeting);
 	if (newCity:GetOriginalOwner() ~= Game.GetActivePlayer() and bConquest == true) then
 		strToolTip = strToolTip .. "[NEWLINE][NEWLINE]"
 		strToolTip = strToolTip .. activePlayer:GetWarmongerPreviewString(iPreviousOwner);

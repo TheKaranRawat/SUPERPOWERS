@@ -22,6 +22,49 @@
 --    old events.
 --  * Random text uses math.random on the UI side only. It never touches the
 --    gameplay RNG, so it cannot desync.
+
+
+-------------------------------------------------
+--   "-- HOOKUP" section (it needs Enqueue, IsUnknown, CivName, CivAdj
+--   and g_ready, which are all defined earlier in the file).
+-------------------------------------------------
+
+-------------------------------------------------
+-- PUBLIC API: let any other UI script post a banner
+--
+--   LuaEvents.EventBanner_Post( opts )
+--   LuaEvents.EventBanner_Post( "Title", "Description" )     -- shortcut
+--
+-- opts (all optional except title/desc or variants):
+--   title, desc    text or TXT_KEY. {TOKENS} are allowed.
+--   variants       { {title=..., desc=...}, ... }  one is picked at random
+--   tokens         { NAME = "value" }  your own {NAME} tokens
+--   icon           left icon, one of:
+--                    "File.dds"
+--                    { texture = "File.dds" }
+--                    { atlas = "SOME_ATLAS", index = 3 }
+--                    { unit = "UNIT_X" } / { tech = "TECH_X" } / { building = "BUILDING_X" }
+--   leftCiv        player ID. Shown as a flag if no icon is given.
+--   rightCiv       player ID. Shown as the right-hand flag.
+--   accent         player ID whose colour tints the accent bar (default: leftCiv)
+--   hideUnknown    true = skip the banner if a civ shown is one you haven't met
+--   plot           { x = gridX, y = gridY }  fills {CITY} with the city on that plot
+--
+-- Built-in tokens: {CIV} {CIV_ADJ} {LEFT_CIV} {LEFT_CIV_ADJ} {RIGHT_CIV} {RIGHT_CIV_ADJ} {CITY}
+-- Civs the viewer hasn't met are shown as unknown, same as the built-in events.
+--[[ HOW TO CALL
+LuaEvents.EventBanner_Post( "Title", "Description" )
+
+LuaEvents.EventBanner_Post({
+	title = "Pact Broken",
+	desc  = "{LEFT_CIV} has abandoned {RIGHT_CIV} near {CITY}.",
+	icon  = { unit = "UNIT_KNIGHT" },
+	leftCiv = 0, rightCiv = 3,
+	plot = { x = 20, y = 14 },
+})
+
+]]--
+
 -------------------------------------------------
 include("IconSupport")
 
@@ -865,15 +908,15 @@ local function PlayerColorVec(pid, which)
     return Vector4(c.Red, c.Green, c.Blue, 1)
 end
 
--- "?" placeholder for civs the viewer hasn't met. The unknown-civ icon is the game's
--- CIVILIZATION_RANDOM entry (index 22 of CIV_COLOR_ATLAS), a complete round badge,
--- so the BG and shadow images are hidden.
+-- "?" badge (index 22/23 of CIV_COLOR_ATLAS in your setup). Used for civs the viewer
+-- hasn't met, and as the fallback when a civ flag can't be placed.
+-- It is a complete round badge, so the BG and shadow images are hidden.
 local function SetUnknownFlag(f)
     f.bg:SetHide(true)
     f.shadow:SetHide(true)
+    f.icon:SetHide(false)
     pcall(function() f.icon:SetColor(Vector4(1, 1, 1, 1)) end)   -- clear any civ tint
     IconHookup(23, 128, "CIV_COLOR_ATLAS", f.icon)
-    --questionTextureSheet = IconLookup( 23, 32, "CIV_COLOR_ATLAS" );
 end
 
 -- Round civ flag via the game's own CivIconHookup (same call shape the base UI uses).
@@ -885,7 +928,14 @@ end
 
 local function SetFlag(f, pid, unknown)
     f.box:SetHide(false)
-    if unknown then SetUnknownFlag(f) else SetKnownFlag(f, pid) end
+    SetUnknownFlag(f)                       -- fallback first, also clears the previous banner's civ
+    if unknown then return end
+
+    local ok, err = pcall(SetKnownFlag, f, pid)
+    if not ok then
+        print("EventBanner: civ icon failed for player " .. tostring(pid) .. ": " .. tostring(err))
+        SetUnknownFlag(f)
+    end
 end
 
 local function SetAccent(spec)
@@ -1119,16 +1169,17 @@ local function ShowNext()
     if not item then
         state = "IDLE"
         current = nil
-        ContextPtr:ClearUpdate()            -- zero cost while idle
         Controls.BannerAlpha:SetHide(true)
         return
     end
 
+    print("EB show", item.group.id or "world/post")
     local ok, err = pcall(Populate, item)
     if not ok then
         print("EventBanner populate error: " .. tostring(err))
-        return ShowNext()                   -- skip the broken item, try the next one
+        return ShowNext()
     end
+    print("EB populated")
     current = item
     Controls.BannerAlpha:SetHide(false)
     Controls.BannerAlpha:SetToBeginning()
@@ -1138,11 +1189,11 @@ local function ShowNext()
 
     state = "IN"
     timer = SLIDE_TIME
-    ContextPtr:SetUpdate(OnUpdate)
 end
 
 -- Runs only while a banner is active.
 OnUpdate = function(dt)
+    if state == "IDLE" then return end
     timer = timer - (dt or 0.033)
     if timer > 0 then return end
 
@@ -1166,11 +1217,12 @@ end
 
 local function Enqueue(item)
     if #queue >= MAX_QUEUE then
-        table.remove(queue, 1)              -- drop the oldest
+        table.remove(queue, 1)
     end
     table.insert(queue, item)
     if state == "IDLE" then
-        ShowNext()
+        state = "GAP"   -- OnUpdate shows it on the next frame
+        timer = 0
     end
 end
 
@@ -1526,46 +1578,159 @@ local function OnNuclearDetonation(launcherID, x, y, bWar, bBystander)
     Enqueue(BuildNukeStrike(active, cfg, launcherID, ownerID, cx, cy, before))
 end
 
+
+-------------------------------------------------
+local function PostBanner( opts, desc )
+	if type( opts ) == "string" then
+		opts = { title = opts, desc = desc }
+	end
+	if type( opts ) ~= "table" or not g_ready then return end
+
+	local active = Game.GetActivePlayer()
+	if active == nil or active < 0 or Players[ active ] == nil then return end
+
+	local function ValidCiv( pid )
+		return type( pid ) == "number" and pid >= 0 and Players[ pid ] ~= nil
+	end
+
+	local leftID  = ValidCiv( opts.leftCiv )  and opts.leftCiv  or nil
+	local rightID = ValidCiv( opts.rightCiv ) and opts.rightCiv or nil
+	local leftUnknown  = leftID  and IsUnknown( active, leftID )  or false
+	local rightUnknown = rightID and IsUnknown( active, rightID ) or false
+	if opts.hideUnknown and ( leftUnknown or rightUnknown ) then return end
+
+	-- tokens
+	local tokens = {}
+	if leftID then
+		local name, adj = CivName( leftID, leftUnknown ), CivAdj( leftID, leftUnknown )
+		tokens.CIV, tokens.LEFT_CIV = name, name
+		tokens.CIV_ADJ, tokens.LEFT_CIV_ADJ = adj, adj
+	end
+	if rightID then
+		tokens.RIGHT_CIV     = CivName( rightID, rightUnknown )
+		tokens.RIGHT_CIV_ADJ = CivAdj( rightID, rightUnknown )
+	end
+	tokens.CITY = CITY_FALLBACK
+	if type( opts.tokens ) == "table" then
+		for k, v in pairs( opts.tokens ) do tokens[ k ] = tostring( v ) end
+	end
+
+	-- left icon
+	local left
+	local icon = opts.icon
+	if type( icon ) == "string" then
+		left = { type = "custom", texture = icon }
+	elseif type( icon ) == "table" then
+		if icon.texture or ( icon.atlas and icon.index ) then
+			left = { type = "treaty", icon = icon }
+		else
+			local info = ( icon.unit and GameInfo.Units[ icon.unit ] )
+			          or ( icon.tech and GameInfo.Technologies[ icon.tech ] )
+			          or ( icon.building and GameInfo.Buildings[ icon.building ] )
+			if info then left = { type = "game", info = info } end
+		end
+	end
+	if not left and leftID then
+		left = { type = "civ", pid = leftID, unknown = leftUnknown }
+	end
+
+	-- right flag (if there is an icon on the left, leftCiv moves to the right slot)
+	local right
+	if rightID then
+		right = { pid = rightID, unknown = rightUnknown }
+	elseif left and left.type ~= "civ" and leftID then
+		right = { pid = leftID, unknown = leftUnknown }
+	end
+
+	-- accent colour
+	local accentID = ValidCiv( opts.accent ) and opts.accent or leftID
+	local accent = accentID and { pid = accentID, unknown = IsUnknown( active, accentID ) } or nil
+
+	-- text group
+	local group
+	if type( opts.variants ) == "table" and #opts.variants > 0 then
+		group = { variants = opts.variants }
+	else
+		group = { title = opts.title or "", desc = opts.desc or "" }
+	end
+
+	local plot
+	if type( opts.plot ) == "table" and opts.plot.x and opts.plot.y then
+		plot = { x = opts.plot.x, y = opts.plot.y }
+	end
+
+	Enqueue( { group = group, tokens = tokens, left = left, right = right, accent = accent, plot = plot } )
+end
+
+local function OnPostBanner( ... )
+	local ok, err = pcall( PostBanner, ... )
+	if not ok then print( "EventBanner PostBanner error: " .. tostring( err ) ) end
+end
+
+-- listen for other UI scripts (never lets a missing LuaEvents stop the rest of the script)
+local okLE, errLE = pcall( function() LuaEvents.EventBanner_Post.Add( OnPostBanner ) end )
+print( "EventBanner: LuaEvents.EventBanner_Post " .. ( okLE and "hooked" or ( "NOT hooked: " .. tostring( errLE ) ) ) )
+
 -------------------------------------------------
 -- HOOKUP
 -------------------------------------------------
+local hooks = {}   -- everything we add, so it can be removed again
+
+local function Hook(tableName, root, eventName, fn)
+    local ok, err = pcall(function() root[eventName].Add(fn) end)
+    if ok then
+        hooks[#hooks + 1] = { root = root, name = eventName, fn = fn }
+    end
+    print("EventBanner: " .. tableName .. "." .. eventName ..
+          (ok and " hooked" or (" NOT hooked: " .. tostring(err))))
+end
+
 local function OnActivePlayerChanged()
-    -- hotseat / observer switch: clear anything on screen
+    queue = {}
+    current = nil
+    state = "IDLE"
+    Controls.BannerAlpha:SetHide(true)
+end
+
+local function OnLoadScreenClose()
+    g_ready = true
+    SafePoll()
+end
+
+local function OnInitComplete()
+    g_ready = true
+end
+
+local function OnNuke(...)
+    local ok, err = pcall(OnNuclearDetonation, ...)
+    if not ok then print("EventBanner nuclear strike error: " .. tostring(err)) end
+end
+
+local function OnShutdown()
+    print("EventBanner: shutting down, removing " .. #hooks .. " hooks")
+    g_ready = false
+    for _, h in ipairs(hooks) do
+        pcall(function() h.root[h.name].Remove(h.fn) end)
+    end
+    -- hooked earlier in the file, so removed separately
+    pcall(function() LuaEvents.EventBanner_Post.Remove(OnPostBanner) end)
+    hooks = {}
     queue = {}
     current = nil
     state = "IDLE"
     ContextPtr:ClearUpdate()
-    Controls.BannerAlpha:SetHide(true)
 end
 
 ResolveEvents()
 Controls.BannerAlpha:SetHide(true)
 
-Events.ActivePlayerTurnStart.Add(SafePoll)
-Events.LoadScreenClose.Add(function()
-    g_ready = true
-    SafePoll()                                       -- silent baseline after loading a save / new game
-end)
+Hook("Events", Events, "ActivePlayerTurnStart", SafePoll)
+Hook("Events", Events, "LoadScreenClose", OnLoadScreenClose)
+Hook("Events", Events, "SequenceGameInitComplete", OnInitComplete)
+Hook("Events", Events, "GameplaySetActivePlayer", OnActivePlayerChanged)
+Hook("Events", Events, "WarStateChanged", OnWarStateChanged)
+Hook("Events", Events, "SerialEventCityCaptured", OnCityCaptured)
+Hook("GameEvents", GameEvents, "NuclearDetonation", OnNuke)
 
--- optional hooks: wrapped so a missing event can never stop the rest of the script loading
-local function SafeHook(eventName, fn)
-    local ok, err = pcall(function() Events[eventName].Add(fn) end)
-    if not ok then print("EventBanner: could not hook Events." .. eventName .. ": " .. tostring(err)) end
-end
-
--- GameEvents are game-core events. They only reach this UI script if your game / DLL exposes
--- them in the UI state; the print below tells you in Lua.log whether it worked.
-local function SafeGameEventHook(name, fn)
-    local ok, err = pcall(function() GameEvents[name].Add(fn) end)
-    print("EventBanner: GameEvents." .. name .. (ok and " hooked" or (" NOT hooked: " .. tostring(err))))
-end
-
-SafeHook("SequenceGameInitComplete", function() g_ready = true end)
-SafeHook("GameplaySetActivePlayer", OnActivePlayerChanged)
-SafeHook("WarStateChanged", OnWarStateChanged)
-SafeHook("SerialEventCityCaptured", OnCityCaptured)
-
-SafeGameEventHook("NuclearDetonation", function(...)
-    local ok, err = pcall(OnNuclearDetonation, ...)
-    if not ok then print("EventBanner nuclear strike error: " .. tostring(err)) end
-end)
+ContextPtr:SetShutdown(OnShutdown)
+ContextPtr:SetUpdate(OnUpdate)
