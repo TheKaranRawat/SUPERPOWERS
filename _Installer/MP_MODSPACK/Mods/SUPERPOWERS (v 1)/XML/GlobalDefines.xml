@@ -346,12 +346,12 @@
 		</Update>
 
 		<Update>
-			<Set Value="-40"/>
+			<Set Value="-33"/>
 			<Where Name="VERY_UNHAPPY_GROWTH_PENALTY" />
 		</Update>
 
 		<Update>
-			<Set Value="-100"/>
+			<Set Value="-50"/>
 			<Where Name="VERY_UNHAPPY_THRESHOLD" />
 		</Update>
 
@@ -361,13 +361,13 @@
 		</Update>
 
 		<Update>
-			<Set Value="-40"/>
+			<Set Value="-50"/>
 			<Where Name="VERY_UNHAPPY_MAX_COMBAT_PENALTY" />
 		</Update>
 
 
 		<Update>
-			<Set Value="-40"/>
+			<Set Value="-50"/>
 			<Where Name="STRATEGIC_RESOURCE_EXHAUSTED_PENALTY" />
 		</Update>
 
@@ -377,7 +377,7 @@
 		</Update>
 
 		<Update>
-			<Set Value="-40"/>
+			<Set Value="-25"/>
 			<Where Name="VERY_UNHAPPY_MAX_PRODUCTION_PENALTY" />
 		</Update>
 
@@ -387,41 +387,41 @@
 		</Update>
 
 		<Update>
-			<Set Value="-40"/>
+			<Set Value="-25"/>
 			<Where Name="VERY_UNHAPPY_MAX_GOLD_PENALTY" />
 		</Update>
 
 		<Update>
-			<Set Value="-40"/>
+			<Set Value="-50"/>
 			<Where Name="SUPER_UNHAPPY_THRESHOLD" />
 		</Update>
 
 		<!-- UPRISING/ REBELLION-->
 
 		<Update>
-			<Set Value="3"/>
+			<Set Value="10"/>
 			<Where Name="UPRISING_COUNTER_POSSIBLE" />
 		</Update>
 
 		<Update>
-			<Set Value="4"/>
+			<Set Value="10"/>
 			<Where Name="UPRISING_COUNTER_MIN" />
 		</Update>
 
 		<Update>
-			<Set Value="150"/>
+			<Set Value="200"/>
 			<Where Name="UPRISING_NUM_BASE" />
 		</Update>
 
 		<Update>
-			<Set Value="200"/>
+			<Set Value="350"/>
 			<Where Name="UPRISING_NUM_CITY_COUNT" />
 		</Update>
 
 		<!-- REVOLT/ CITY FLIP-->
 
 		<Update>
-			<Set Value="6"/>
+			<Set Value="10"/>
 			<Where Name="REVOLT_COUNTER_MIN" />
 		</Update>
 

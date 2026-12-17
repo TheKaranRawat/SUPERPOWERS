@@ -53,7 +53,7 @@
 			<Type>UNIT_ARCHER</Type>
 			<BaseSightRange>1</BaseSightRange>
 			<Combat>5</Combat>
-			<RangedCombat>10</RangedCombat>
+			<RangedCombat>15</RangedCombat>
 			<Cost>35</Cost>
 			<Moves>2</Moves>
 			<Range>2</Range>
@@ -85,7 +85,7 @@
 			<PrereqTech>TECH_HUNTING</PrereqTech>
 			<BaseSightRange>1</BaseSightRange>
 			<Combat>5</Combat>
-			<RangedCombat>10</RangedCombat>
+			<RangedCombat>15</RangedCombat>
 			<Cost>35</Cost>
 			<Moves>2</Moves>
 			<Range>2</Range>
@@ -117,7 +117,7 @@
 			<PrereqTech>TECH_CONSTRUCTION</PrereqTech>
 			<BaseSightRange>1</BaseSightRange>
 			<Combat>10</Combat>
-			<RangedCombat>15</RangedCombat>
+			<RangedCombat>20</RangedCombat>
 			<Cost>65</Cost>
 			<Moves>2</Moves>
 			<Range>2</Range>
@@ -149,8 +149,8 @@
 			<Type>UNIT_BABYLONIAN_BOWMAN</Type>
 			<PrereqTech>TECH_CONSTRUCTION</PrereqTech>
 			<BaseSightRange>1</BaseSightRange>
-			<Combat>10</Combat>
-			<RangedCombat>25</RangedCombat>
+			<Combat>15</Combat>
+			<RangedCombat>30</RangedCombat>
 			<Cost>65</Cost>
 			<Moves>2</Moves>
 			<Range>2</Range>
@@ -185,8 +185,8 @@
 			<Type>UNIT_CROSSBOWMAN</Type>
 			<PrereqTech>TECH_PHYSICS</PrereqTech>
 			<BaseSightRange>1</BaseSightRange>
-			<Combat>10</Combat>
-			<RangedCombat>25</RangedCombat>
+			<Combat>15</Combat>
+			<RangedCombat>30</RangedCombat>
 			<Cost>90</Cost>
 			<Moves>2</Moves>
 			<Range>2</Range>
@@ -217,8 +217,8 @@
 			<Type>UNIT_CHINESE_CHUKONU</Type>
 			<PrereqTech>TECH_PHYSICS</PrereqTech>
 			<BaseSightRange>1</BaseSightRange>
-			<Combat>10</Combat>
-			<RangedCombat>35</RangedCombat>
+			<Combat>20</Combat>
+			<RangedCombat>40</RangedCombat>
 			<Cost>90</Cost>
 			<Moves>2</Moves>
 			<Range>2</Range>
@@ -250,7 +250,7 @@
 			<PrereqTech>TECH_PHYSICS</PrereqTech>
 			<BaseSightRange>1</BaseSightRange>
 			<Combat>20</Combat>
-			<RangedCombat>30</RangedCombat>
+			<RangedCombat>40</RangedCombat>
 			<Cost>75</Cost>
 			<Moves>4</Moves>
 			<Range>2</Range>
@@ -285,8 +285,8 @@
 			<Type>UNIT_VOLLEY_GUN</Type>
 			<BaseSightRange>1</BaseSightRange>
 			<PrereqTech>TECH_GUNPOWDER</PrereqTech>
-			<Combat>10</Combat>
-			<RangedCombat>30</RangedCombat>
+			<Combat>20</Combat>
+			<RangedCombat>40</RangedCombat>
 			<Cost>130</Cost>
 			<Moves>2</Moves>
 			<Range>2</Range>
@@ -318,8 +318,8 @@
 			<Type>UNIT_INCAN_SLINGER</Type>
 			<PrereqTech>TECH_GUNPOWDER</PrereqTech>
 			<BaseSightRange>1</BaseSightRange>
-			<Combat>15</Combat>
-			<RangedCombat>40</RangedCombat>
+			<Combat>20</Combat>
+			<RangedCombat>45</RangedCombat>
 			<Cost>100</Cost>
 			<Moves>4</Moves>
 			<Range>1</Range>
@@ -352,8 +352,8 @@
 			<Type>UNIT_GATLINGGUN</Type>
 			<PrereqTech>TECH_RIFLING</PrereqTech>
 			<BaseSightRange>1</BaseSightRange>
-			<Combat>15</Combat>
-			<RangedCombat>45</RangedCombat>
+			<Combat>25</Combat>
+			<RangedCombat>55</RangedCombat>
 			<Cost>180</Cost>
 			<Moves>2</Moves>
 			<Range>2</Range>
@@ -386,8 +386,8 @@
 			<Type>UNIT_MACHINE_GUN</Type>
 			<PrereqTech>TECH_BALLISTICS</PrereqTech>
 			<BaseSightRange>1</BaseSightRange>
-			<Combat>20</Combat>
-			<RangedCombat>55</RangedCombat>
+			<Combat>30</Combat>
+			<RangedCombat>70</RangedCombat>
 			<Cost>225</Cost>
 			<Moves>3</Moves>
 			<Range>2</Range>

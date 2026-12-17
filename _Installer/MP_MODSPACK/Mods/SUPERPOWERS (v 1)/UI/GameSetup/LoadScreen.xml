@@ -24,7 +24,7 @@
 					<Box Anchor="C.C" Size="400,6" Color="White.0"/>
 					<Image Anchor="C,C" Texture="bar340x2.dds" Size="340.1"/>
 					<Label Anchor="C,C" ID="BonusTitle" ColorSet="Beige_Black_Alpha" Font="TwCenMT24" FontStyle="Shadow"/>
-					<Label Anchor="C,C" WrapWidth="460" ID="BonusDescription" LeadingOffset="-4" ColorSet="Beige_Black_Alpha" Font="TwCenMT16" FontStyle="Shadow"/>
+					<Label Anchor="C,C" WrapWidth="490" ID="BonusDescription" LeadingOffset="-4" ColorSet="Beige_Black_Alpha" Font="TwCenMT16" FontStyle="Shadow"/>
 					<Image Anchor="C,C" Texture="bar340x2.dds" Size="340.1"/>
 
 					<Stack Anchor="L,C" StackGrowth="Right" WrapGrowth="Down" WrapWidth="460" ID="SubStack" />

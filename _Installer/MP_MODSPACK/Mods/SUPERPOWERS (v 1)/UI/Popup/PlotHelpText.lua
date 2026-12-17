@@ -51,6 +51,39 @@ function GetDistanceIcon( iDist )
 	end
 end
 
+-- Returns the distance (in tiles) from the given plot to the nearest known city,
+-- or nil if there is none.
+-- To count only your own cities, loop over just Game.GetActivePlayer() instead of all players.
+function GetNearestCityDistance( plot )
+	local iActiveTeam = Game.GetActiveTeam();
+	local iNearest = nil;
+
+	for iPlayer = 0, GameDefines.MAX_CIV_PLAYERS - 1 do
+		local pPlayer = Players[iPlayer];
+		if (pPlayer ~= nil and pPlayer:IsAlive()) then
+			for pCity in pPlayer:Cities() do
+				local cityPlot = pCity:Plot();
+				if (cityPlot ~= nil and cityPlot:IsRevealed(iActiveTeam, false)) then
+					local d = Map.PlotDistance(pCity:GetX(), pCity:GetY(), plot:GetX(), plot:GetY());
+					if (iNearest == nil or d < iNearest) then
+						iNearest = d;
+					end
+				end
+			end
+		end
+	end
+
+	return iNearest;
+end
+
+-- "1 tile" / "4 tiles"
+function TileString( n )
+	if (n == 1) then
+		return "1 tile";
+	end
+	return tostring(n) .. " tiles";
+end
+
 function OnMouseOverHex( hexX, hexY )
 	local TextString = "";
 	local bShowDist = false;
@@ -108,18 +141,33 @@ function OnMouseOverHex( hexX, hexY )
 			TextString = TextString .. "[NEWLINE]" .. strInternationalTradeRoutes;
 		end
 
-		-- Distance from capital, shown in a small label next to the cursor
+		-- Distance from capital and nearest city, shown in a small label next to the cursor
 		-- (only while a settler-type unit is selected)
 		local pUnit = UI.GetHeadSelectedUnit();
 		if (pUnit ~= nil and pUnit:IsFound()) then
 			local pCapital = Players[Game.GetActivePlayer()]:GetCapitalCity();
-			if (pCapital ~= nil) then
-				local iDist = Map.PlotDistance(pCapital:GetX(), pCapital:GetY(), plot:GetX(), plot:GetY());
+			local iNearest = GetNearestCityDistance(plot);
+
+			if (pCapital ~= nil or iNearest ~= nil) then
+				local parts = {};
+				local strIcon = "";
+
+				if (pCapital ~= nil) then
+					local iDist = Map.PlotDistance(pCapital:GetX(), pCapital:GetY(), plot:GetX(), plot:GetY());
+					strIcon = GetDistanceIcon(iDist) .. " ";
+					table.insert(parts, "Capital: " .. TileString(iDist));
+				end
+
+				if (iNearest ~= nil) then
+					table.insert(parts, "Nearest City: " .. TileString(iNearest));
+				end
+
+				local strLabel = strIcon .. "[COLOR_YELLOW]" .. table.concat(parts, "   ") .. "[ENDCOLOR]";
 
 				-- Floating label next to the cursor (protected so an error can't break the tooltip)
 				local ok, err = pcall(function()
 					local mouseX, mouseY = UIManager:GetMousePos();
-					Controls.DistText:SetText( GetDistanceIcon(iDist) .. " [COLOR_YELLOW]Distance from Capital: " .. tostring(iDist) .. "[ENDCOLOR]" );
+					Controls.DistText:SetText( strLabel );
 					Controls.DistBox:DoAutoSize();
 					Controls.DistBox:SetOffsetVal( mouseX + DIST_OFFSET_X, mouseY + DIST_OFFSET_Y );
 					Controls.DistBox:SetHide(false);

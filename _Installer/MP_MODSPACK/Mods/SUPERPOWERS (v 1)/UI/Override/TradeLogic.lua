@@ -60,6 +60,7 @@ local g_bNewDeal = true;
 
 local WAR     = 0;
 local PEACE   = 1;
+local EMBARGO = 99;
 
 local PROPOSE_TYPE = 1;  -- player is making a proposal
 local WITHDRAW_TYPE = 2;  -- player is withdrawing their offer
@@ -1767,6 +1768,8 @@ function DoClearTable()
 	    table.UsTablePeace.Button:SetHide( true );
 	    table.ThemTableWar.Button:SetHide( true );
 	    table.ThemTablePeace.Button:SetHide( true );
+	    table.UsTableEmbargo.Button:SetHide( true );
+	    table.ThemTableEmbargo.Button:SetHide( true );
     end
 	
 	-- loop over resources
@@ -1992,6 +1995,15 @@ function DisplayDeal()
             
         elseif( TradeableItems.TRADE_ITEM_THIRD_PARTY_WAR == itemType ) then
             DisplayOtherPlayerItem( bFromUs, itemType, duration, data1 );
+
+        elseif( TradeableItems.TRADE_ITEM_THIRD_PARTY_EMBARGO == itemType ) then
+            -- data1 is a player ID here, not a team ID
+            local buttons = g_OtherPlayersButtons[ data1 ];
+            if( bFromUs ) then
+                buttons.UsTableEmbargo.Button:SetHide( false );
+            else
+                buttons.ThemTableEmbargo.Button:SetHide( false );
+            end
         
         elseif( TradeableItems.TRADE_ITEM_ALLOW_EMBASSY == itemType ) then
 			if( bFromUs ) then
@@ -2054,6 +2066,8 @@ function DisplayDeal()
 	                g_UsTableResources[ data1 ].AmountEdit:SetText( data2 );
                 else
                     Controls.UsTableLuxuryStack:SetHide( false );
+                    local row = GameInfo.Resources[ data1 ];
+                    g_UsTableResources[ data1 ].Button:SetText( row.IconString .. " " .. Locale.ConvertTextKey( row.Description ) .. " (" .. data2 .. ")" );
                 end
             else
 				
@@ -2065,6 +2079,7 @@ function DisplayDeal()
 	                g_ThemTableResources[ data1 ].AmountEdit:SetText( data2 );
                 else
                     Controls.ThemTableLuxuryStack:SetHide( false );
+                    g_ThemTableResources[ data1 ].AmountEdit:SetText( data2 );
                 end
             end
             
@@ -2749,7 +2764,8 @@ do
     AddPocketResource( row, 1, Controls.UsPocketLuxuryStack   );
     AddPocketResource( row, 0, Controls.ThemPocketLuxuryStack );
     AddTableLuxury(    row, 1, Controls.UsTableLuxuryStack    );
-    AddTableLuxury(    row, 0, Controls.ThemTableLuxuryStack  );
+    AddTableStrategic( row, 0, Controls.ThemTableLuxuryStack  );	-- gives their luxuries a quantity box
+    g_LuxuryList[ row.ID ] = true;
 end 
 
 
@@ -3090,6 +3106,8 @@ function ShowOtherPlayerChooser( isUs, type )
         tradeType = TradeableItems.TRADE_ITEM_THIRD_PARTY_WAR;
     elseif( type == PEACE ) then
         tradeType = TradeableItems.TRADE_ITEM_THIRD_PARTY_PEACE;
+    elseif( type == EMBARGO ) then
+        tradeType = TradeableItems.TRADE_ITEM_THIRD_PARTY_EMBARGO;
     end
     
     local pocketStack;
@@ -3134,7 +3152,11 @@ function ShowOtherPlayerChooser( isUs, type )
     		    
     		    otherPlayerButtonSubTableNameButton:SetHide( true );
 
-   		    elseif( g_Deal:IsPossibleToTradeItem( iFromPlayer, iToPlayer, tradeType, iLoopTeam ) ) then
+   		    elseif( type == EMBARGO and pLoopPlayer:IsMinorCiv() ) then
+
+    		    otherPlayerButtonSubTableNameButton:SetHide( true );
+
+   		    elseif( g_Deal:IsPossibleToTradeItem( iFromPlayer, iToPlayer, tradeType, (type == EMBARGO) and iLoopPlayer or iLoopTeam ) ) then
                 
      		    otherPlayerButtonSubTableNameButton:SetHide( false );
    				otherPlayerButtonSubTableNameButton:SetDisabled( false );
@@ -3180,7 +3202,7 @@ function ShowOtherPlayerChooser( isUs, type )
     				end
     			
     			-- Why won't they make war?
-    			else
+    			elseif (type == WAR) then
 					
 					-- Already at war
 					if (Teams[iLoopTeam]:IsAtWar(iFromTeam)) then
@@ -3276,7 +3298,10 @@ function LeaderSelected( iOtherPlayer, isUs )
     local pOtherPlayer = Players[ iOtherPlayer ];
 	local iOtherTeam = pOtherPlayer:GetTeam();
 
-	if( mode == WAR ) then
+	if( mode == EMBARGO ) then
+		g_Deal:RemoveThirdPartyEmbargo( iWho, iOtherPlayer );	-- avoid duplicates
+		g_Deal:AddThirdPartyEmbargo( iWho, iOtherPlayer, g_iDealDuration );
+	elseif( mode == WAR ) then
     	g_Deal:AddThirdPartyWar( iWho, iOtherTeam );
 	else
     	g_Deal:AddThirdPartyPeace( iWho, iOtherTeam, GameDefines.PEACE_TREATY_LENGTH );
@@ -3346,6 +3371,16 @@ function OnOtherPlayerTableWar( iOtherPlayer, isUs )
 	local iOtherTeam = pOtherPlayer:GetTeam();
     g_Deal:RemoveThirdPartyWar( firstParty, iOtherTeam );
    
+    DoClearTable();
+    DisplayDeal();
+    DoUIDealChangedByHuman();
+end
+
+
+function OnOtherPlayerTableEmbargo( iOtherPlayer, isUs )
+    local firstParty = (isUs == 1) and g_iUs or g_iThem;
+    g_Deal:RemoveThirdPartyEmbargo( firstParty, iOtherPlayer );
+
     DoClearTable();
     DisplayDeal();
     DoUIDealChangedByHuman();
@@ -3446,7 +3481,31 @@ else
         	controlTable.Button:RegisterCallback( Mouse.eLClick, OnOtherPlayerTableWar );
             newButtonsTable.ThemTableWar = controlTable;
 
+    	    -- Embargo entries on the table
+    	    for isUs = 0, 1 do
+        	    controlTable = {};
+                ContextPtr:BuildInstanceForControl( "OtherPlayerEntry", controlTable, (isUs == 1) and Controls.UsTableStack or Controls.ThemTableStack );
+        	    CivIconHookup( iLoopPlayer, 32, controlTable.CivSymbol, controlTable.CivIconBG, controlTable.CivIconShadow, false, true );
+        	    TruncateString(controlTable.Name, controlTable.ButtonSize:GetSizeX() - controlTable.Name:GetOffsetX(), "Embargo: " .. szName);
+        	    controlTable.Button:SetVoids( iLoopPlayer, isUs );
+        	    controlTable.Button:RegisterCallback( Mouse.eLClick, OnOtherPlayerTableEmbargo );
+        	    controlTable.Button:SetHide( true );
+        	    newButtonsTable[ (isUs == 1) and "UsTableEmbargo" or "ThemTableEmbargo" ] = controlTable;
+    	    end
+
     	end
+    end
+
+    -- "Trade Embargo" buttons under Other Players
+    for isUs = 0, 1 do
+        local controlTable = {};
+        ContextPtr:BuildInstanceForControl( "OtherPlayerEntry", controlTable, (isUs == 1) and Controls.UsPocketOtherPlayerStack or Controls.ThemPocketOtherPlayerStack );
+        controlTable.CivSymbol:SetHide( true );
+        controlTable.CivIconBG:SetHide( true );
+        controlTable.CivIconShadow:SetHide( true );
+        controlTable.Name:SetText( "TRADE EMBARGO" );
+        controlTable.Button:SetVoids( isUs, EMBARGO );
+        controlTable.Button:RegisterCallback( Mouse.eLClick, ShowOtherPlayerChooser );
     end
 end
 -----------------------------------------------------------------------------------------------------------------------

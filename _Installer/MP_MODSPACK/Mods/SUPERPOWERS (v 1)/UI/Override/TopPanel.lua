@@ -107,6 +107,7 @@ local g_ResourceIcons = {}
 local g_isSmallScreen = UIManager:GetScreenSizeVal() < (IsCiv5BNW and 720 or 360)
 local g_isPopupUp = false
 local g_requestTopPanelUpdate
+local g_ConquerorIcon, g_ConquerorTip = "", ""
 
 local g_clockFormats = { "%H:%M", "%I:%M %p", "%X", "%c" }
 local g_clockFormat, g_alarmTime
@@ -474,8 +475,12 @@ local function UpdateTopPanelNow()
 		if globalProductionModifier < 0
 			or unhappyFoodModifier < 0
 			or unhappyGoldModifier < 0
+			or g_ConquerorIcon ~= ""
 		then
 			local tips = {}
+			if g_ConquerorTip ~= "" then
+				insert( tips, g_ConquerorTip )
+			end
 
 			if activePlayer:IsEmpireVeryUnhappy() then
 				insert( tips, L"TXT_KEY_TP_EMPIRE_VERY_UNHAPPY" )
@@ -502,8 +507,9 @@ local function UpdateTopPanelNow()
 					warningText = warningText .. format("%+g%%%s", unhappyGoldModifier, g_currencyIcon )
 				end
 			end
-			Controls.WarningString:SetText( " [COLOR:255:60:60:255]" .. warningText .. "[ENDCOLOR]" )
-
+			--Controls.WarningString:SetText( " [COLOR:255:60:60:255]" .. warningText .. "[ENDCOLOR]" )
+			Controls.WarningString:SetText( " [COLOR:255:60:60:255]" .. warningText .. "[ENDCOLOR]" .. g_ConquerorIcon )
+			
 			Controls.WarningString:SetToolTipString( concat( tips, "[NEWLINE][NEWLINE]" ) )
 			Controls.WarningString:SetHide(false)
 			Controls.UnitSupplyString:SetHide(false)
@@ -1045,6 +1051,11 @@ Events.SerialEventCityInfoDirty.Add( UpdateTopPanel )
 Events.SerialEventImprovementCreated.Add( UpdateTopPanel )	-- required to update happiness & resources if a resource got hooked up
 Events.GameplaySetActivePlayer.Add( SetActivePlayer )
 Events.GameOptionsChanged.Add( UpdateOptions )
+
+LuaEvents.ConquerorTopBarStatus.Add( function( icon, tip )
+	g_ConquerorIcon, g_ConquerorTip = icon or "", tip or ""
+	UpdateTopPanel()
+end )
 
 -------------------------------------------------
 -- Alarm Clock

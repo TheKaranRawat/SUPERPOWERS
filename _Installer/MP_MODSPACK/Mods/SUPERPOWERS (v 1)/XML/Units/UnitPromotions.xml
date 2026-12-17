@@ -3913,6 +3913,29 @@
 			<Modifier>30</Modifier>
 		</Row>
 
+		<!-- naval debuff against land units -->
+		<Row>
+			<PromotionType>PROMOTION_NAVAL_HIT_AND_RUN</PromotionType>
+			<DomainType>DOMAIN_LAND</DomainType>
+			<Modifier>60</Modifier>
+		</Row>
+		<Row>
+			<PromotionType>PROMOTION_NAVAL_RANGED_SHIP</PromotionType>
+			<DomainType>DOMAIN_LAND</DomainType>
+			<Modifier>60</Modifier>
+		</Row>
+		<Row>
+			<PromotionType>PROMOTION_NAVAL_RANGED_CRUISER</PromotionType>
+			<DomainType>DOMAIN_LAND</DomainType>
+			<Modifier>60</Modifier>
+		</Row>
+		<Row>
+			<PromotionType>PROMOTION_NAVAL_CAPITAL_SHIP</PromotionType>
+			<DomainType>DOMAIN_LAND</DomainType>
+			<Modifier>60</Modifier>
+		</Row>
+
+
 	</UnitPromotions_Domains>
 
 

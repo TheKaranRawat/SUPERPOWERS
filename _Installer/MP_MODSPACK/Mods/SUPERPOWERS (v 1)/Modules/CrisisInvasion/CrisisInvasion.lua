@@ -60,9 +60,9 @@ local Config = {
 	INCLUDE_HUMANS         = true,    -- ... and so can every human player, whatever their rank
 	ANY_ERA                = false,    -- true = any era; false = only the eras in ELIGIBLE_ERAS
 	ELIGIBLE_ERAS          = { "ERA_MEDIEVAL", "ERA_RENAISSANCE", "ERA_INDUSTRIAL", "ERA_MODERN", "ERA_WORLDWAR", "ERA_POSTMODERN" },
-	MIN_CITIES             = 1,       -- at least this many cities (human or AI)
+	MIN_CITIES             = 3,       -- at least this many cities (human or AI)
 	UNHAPPY_TURNS_REQUIRED = 10,      -- consecutive turns below the threshold (the countdown)
-	HAPPINESS_THRESHOLD    = 0,       -- excess happiness BELOW this counts as unhappy
+	HAPPINESS_THRESHOLD    = -15,       -- excess happiness BELOW this counts as unhappy
 	MAX_ACTIVE_CONQUERORS  = 3,       -- never more than this many alive at once
 	INVASION_COOLDOWN_TURNS = 30,    -- after an invasion is defeated (its last Conqueror dies), no new
 	                                  -- invasion can start for at least this many turns. The unhappiness
@@ -125,6 +125,22 @@ local Config = {
 	REINFORCE_BELOW            = 20,  -- only reinforce if fewer than this many barbarian units ...
 	REINFORCE_RADIUS           = 10,  -- ... within this many tiles of the general Does he need more troops?
 	REINFORCE_SPAWN_RADIUS     = 3,   -- reinforcements appear within this many tiles of the general
+
+		-- ===== Top bar icons (shown next to the happiness icon) =====
+	-- Icons are Civ 5 text icons: any [ICON_...] works, also plain text or a mod icon. "" = never show.
+	TOPBAR_ENABLED             = true,
+
+	COUNTDOWN_ICON             = "[ICON_WAR]",         -- shown while the Conqueror countdown runs
+	COUNTDOWN_ICON_COLOR       = "",                   -- e.g. "[COLOR_NEGATIVE_TEXT]", "" = none
+
+	SUPER_UNHAPPY_ICON         = "[ICON_RESISTANCE]",  -- shown while super unhappy
+	SUPER_UNHAPPY_ICON_COLOR   = "",
+	SUPER_UNHAPPY_REVOLT_TURNS = 10,                   -- only used in the tooltip text
+
+	-- Placeholders: {TURNS} turns until the invasion, {THRESHOLD} the happiness you need to reach,
+	-- {REVOLT} revolt turns, {SUPER} the super unhappy threshold
+	TOOLTIP_COUNTDOWN      = "[COLOR_NEGATIVE_TEXT]A Conqueror will invade your empire in {TURNS} turns unless your happiness is raised to {THRESHOLD} or higher.[ENDCOLOR]",
+	TOOLTIP_SUPER_UNHAPPY  = "[COLOR_NEGATIVE_TEXT]Your empire is super unhappy (at or below {SUPER}). A revolt will break out in {REVOLT} turns unless happiness is raised above {SUPER}.[ENDCOLOR]",
 
 	-- ===== Tech level of the spawned units =====
 	-- Each pool is sorted by the cost of the tech that unlocks the unit. The script finds the
@@ -265,7 +281,7 @@ local AI_ARTILLERY = (UnitAITypes and UnitAITypes.UNITAI_CITY_BOMBARD) or GameIn
 print("[Conqueror] AI types resolved: ATTACK=" .. tostring(AI_ATTACK) .. " CITY_BOMBARD/ARTILLERY=" .. tostring(AI_ARTILLERY))
 
 local POOL_ROLES   = { "CAVALRY", "CAVALRY_ARCHER", "ARTILLERY" }
-local PLACEHOLDERS = { "CIV", "NAME", "TURNS", "CITY" }
+local PLACEHOLDERS = { "CIV", "NAME", "TURNS", "CITY", "THRESHOLD", "REVOLT", "SUPER" }
 
 ---------------------------------------------------------------------------
 -- SMALL HELPERS
@@ -1392,6 +1408,63 @@ local function OnTick(turn)
 	end
 end
 
+---------------------------------------------------------------------------
+-- TOP BAR STATUS  (icons next to the happiness icon, display only)
+---------------------------------------------------------------------------
+-- Works out what the LOCAL player should see and hands it to the TopPanel through
+-- LuaEvents.ConquerorTopBarStatus(iconText, tooltipText). Both are "" when nothing applies,
+-- so the icons only exist while their condition is true. It never changes game state.
+local lastStatusKey = nil
+
+local function WrapColor(color, text)
+	if color and color ~= "" then return color .. text .. "[ENDCOLOR]" end
+	return text
+end
+
+local function BuildTopBarStatus()
+	local pid = Game.GetActivePlayer()
+	local p = Players[pid]
+	if not p or not p:IsAlive() or pid >= Cache.maxMajor then return "", "" end
+	if Game.IsOption(GameOptionTypes.GAMEOPTION_NO_HAPPINESS) then return "", "" end
+
+	local excess = p:GetExcessHappiness()
+	local superThreshold = GameDefines.SUPER_UNHAPPY_THRESHOLD or -20
+	local icons, tips = "", {}
+
+	-- 1) Conqueror countdown running (and happiness still below the threshold right now)
+	local c = State.unhappy[pid] or 0
+	if c > 0 and excess < Config.HAPPINESS_THRESHOLD and Config.COUNTDOWN_ICON ~= "" then
+		icons = icons .. " " .. WrapColor(Config.COUNTDOWN_ICON_COLOR, Config.COUNTDOWN_ICON)
+		tips[#tips + 1] = Fill(Config.TOOLTIP_COUNTDOWN, {
+			TURNS = math.max(0, Config.UNHAPPY_TURNS_REQUIRED - c),
+			THRESHOLD = Config.HAPPINESS_THRESHOLD,
+		})
+	end
+
+	-- 2) Super unhappy threshold crossed
+	if excess <= superThreshold and Config.SUPER_UNHAPPY_ICON ~= "" then
+		icons = icons .. " " .. WrapColor(Config.SUPER_UNHAPPY_ICON_COLOR, Config.SUPER_UNHAPPY_ICON)
+		tips[#tips + 1] = Fill(Config.TOOLTIP_SUPER_UNHAPPY, {
+			REVOLT = Config.SUPER_UNHAPPY_REVOLT_TURNS,
+			SUPER = superThreshold,
+		})
+	end
+
+	return icons, table.concat(tips, "[NEWLINE][NEWLINE]")
+end
+
+local function PublishTopBarStatus(force)
+	if not Config.TOPBAR_ENABLED then return end
+	if not Cache.ready then return end   -- wait for the turn tick to initialise; never Init() from a UI event
+	local ok, icon, tip = pcall(BuildTopBarStatus)
+	if not ok then print("[Conqueror] TopBar status ERROR: " .. tostring(icon)) return end
+	local key = icon .. "|" .. tip
+	if not force and key == lastStatusKey then return end
+	lastStatusKey = key
+	local ok2, err = pcall(function() LuaEvents.ConquerorTopBarStatus(icon, tip) end)
+	if not ok2 then print("[Conqueror] ConquerorTopBarStatus failed: " .. tostring(err)) end
+end
+
 local lastRushTurn = -1       -- not saved: re-issuing the orders after a reload is harmless
 local ticksSinceBarbTurn = 0  -- FIX/DIAG: game turns that started without PlayerDoTurn firing for the barbarians
 
@@ -1413,6 +1486,7 @@ local function OnPlayerDoTurn(iPlayer)
 	if not ok then print("[Conqueror] ERROR: " .. tostring(err)) end
 	RunRush("turn tick")
 	SaveState()
+	PublishTopBarStatus(true)
 end
 
 GameEvents.PlayerDoTurn.Add(OnPlayerDoTurn)
@@ -1435,3 +1509,6 @@ local function OnUnitSetXY(iPlayer, iUnit)
 end
 
 GameEvents.UnitSetXY.Add(OnUnitSetXY)
+-- keep the icons in sync with happiness changes during the turn (only re-sends when something changed)
+Events.SerialEventGameDataDirty.Add(function() PublishTopBarStatus(false) end)
+Events.ActivePlayerTurnStart.Add(function() PublishTopBarStatus(true) end)

@@ -631,7 +631,36 @@ policies give supply
 civ corruption texts
 RELIGION OVERVIEW SLIDING
 make AI settle bad areas near them
-civ leader traits screen word wrap
+	civ leader traits screen word wrap
+	BIG REVOLTS AGAIN
+	ZOOM PLUGIN
+SETTINGS PLUGIN
+TECH FONT CHANGE
+CHANGE VIDEO SETTINGS INGAME
+WIDESCREEN WALLPAPERS
+	TEXT IN CIV TRAITS LOADING
+explorer game into the midgame
+diplo messages/bigget accept deny buttons
+unit scale down/ unit icon bg adjust
+	draw 4 tiles of other city range
+	england spawn at sea
+next turn button press sound effect
+era popup slide in/ slide out
+tech popup screen topbar black
+cloud graphics improve
+REVOLT RISK TOOLBAR
+SHOW RESOURCE ON TOOLTIP CITY GHOVER
+AI BUILD CANALS
+LUX BUFF FROM LEVEL 0
+ALERT WHEN INVADER CANCELLED
+	GREAT INVASION WHEN -10
+MOUNTAIN TEXTURE
+	INVADER STRENGTH PROMOTION
+military tradition/naval tradition/naval
+sailors/CG
+ships vs land_domain debuff
+RANGED UNIT BUFF
+AI INTERCEPT
 ------------------------------------------------
 BUILDING_CITYSTATE_RESOURCE	TXT_KEY_TP_HAPPINESS_SOURCES
 UI thinks that we can't end turn, but the notification system disagrees
@@ -642,12 +671,26 @@ PROMOTION_NAVAL_RANGED_SHIP
 UNIT_ANTI_TANK_GUN
 UNIT_TANK_DESTROYER
 
+mur -> bloom
+krawoff -> embargo
+1913 -> water
+2023 -> shadow start
+2024 -> tilt shift -> bloom
+2028 -> clouds
+loman2 -> fxaa
+mur -> more bloom
+2026 -> fixed bloom terrain
 
 DESTROYER [UNITCOMBAT_NAVALMELEE] -> PROMOTION_DESTROYER_COMBAT	(destroyer)
 CRUISER [UNITCOMBAT_NAVALRANGED] -> PROMOTION_ANTI_AIR_SHIP (ciws) 	PROMOTION_NAVAL_RANGED_CRUISER (cruiser)
 BATTLESHIP -> PROMOTION_NAVAL_CAPITAL_SHIP
 SUBMARINE -> PROMOTION_SUBMARINE_COMBAT
 CARRIER JET -> 
+
+PROMOTION_NAVAL_HIT_AND_RUN
+PROMOTION_NAVAL_RANGED_SHIP
+PROMOTION_NAVAL_RANGED_CRUISER
+PROMOTION_NAVAL_CAPITAL_SHIP
 
 GRAND NARRATIVE
 Building_TradeRouteYieldChange

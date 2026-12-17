@@ -1632,13 +1632,13 @@ CivPanel
 			<!-- Misc Status Icons & Info -->
 			<Stack Anchor="R,C" Offset="60,-10" Padding="4" StackGrowth="Left" >
 				<Label ID="Score" Font="TwCenMT16" FontStyle="Stroke" Color0="Beige,255" Color1="Black,155" />
-				<Label ID="TheirTradeItems" Font="TwCenMT16" FontStyle="Stroke" Color0="Beige,255" Color1="Black,155" /> 
+				<Label ID="TheirTradeItems" Font="TwCenMT16" FontStyle="Stroke" Color0="Beige,255" Color1="Black,155" Hidden="1" /> 
 			</Stack>
 			<Stack Anchor="R,C" Offset="60,+10" Padding="4" StackGrowth="Left" >
 				<Button ID="Connection" Anchor="C,C" Size="24,24" NoStateChange="1" Texture="MarcPips.dds" />
 				<Image ID="Diplomacy" Anchor="C,C" Texture="Diplomacy_24.dds" Size="24.24" />
-				<Label ID="Gold" Anchor="C,C" Font="TwCenMT16" FontStyle="Stroke" Color0="Gold,255" Color1="Black,155" />
-				<Label ID="OurTradeItems" Anchor="C,C" Font="TwCenMT16" FontStyle="Stroke" Color0="Beige,255" Color1="Black,155" /> 
+				<Label ID="Gold" Anchor="C,C" Font="TwCenMT16" FontStyle="Stroke" Color0="Gold,255" Color1="Black,155" Hidden="1" />
+				<Label ID="OurTradeItems" Anchor="C,C" Font="TwCenMT16" FontStyle="Stroke" Color0="Beige,255" Color1="Black,155" Hidden="1" /> 
 			</Stack>
 			<!-- Icon Flags -->
 			<Label ID="DeclarationOfFriendship" Anchor="C,C" Offset="21,-18" String="[ICON_FLOWER]" />

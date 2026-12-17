@@ -50928,6 +50928,7 @@ The second sack of Ulundi is considered by historians to be the definitive end o
 		<Replace Tag="TXT_KEY_CS_HELP"> 
 			<Text>
 				[ICON_WONDER]City State Policies
+			[NEWLINE][ICON_BULLET]Incapable of training military
 			[NEWLINE][ICON_BULLET]Cannot enter without alliance/permission
 			[NEWLINE][ICON_BULLET]Can airlift units to allied city states
 			[NEWLINE][ICON_BULLET]Can rebase aircraft to allied city states
@@ -114999,7 +115000,7 @@ The ship has weather'd every rack; the prize we sought is won."
 		</Replace>
 		<Replace Tag="TXT_KEY_PROMOTION_CONQUEROR_HORDE_HELP"> 
 			<Text>
-				+100% [ICON_STRENGTH] Combat Strength.
+				+50% [ICON_STRENGTH] Combat Strength.
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_PROMOTION_CONQUEROR_SIEGE"> 
