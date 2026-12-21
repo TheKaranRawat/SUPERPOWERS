@@ -1,0 +1,176 @@
+-- TurnPing_UI.lua  (InGameUIAddin)
+-- Prints  CIV_TURN_<NAME>  lines to Lua.log. The TurnPing plugin watches the log and plays
+-- the sound listed for that exact token under [SOUND] in turnping.ini
+-- (and only if it isn't switched off under [ENABLED]).
+--
+-- Your own events: from any UI/gameplay script, just  print("CIV_TURN_MYEVENT")
+-- and add   CIV_TURN_MYEVENT = mysound.mp3   to [SOUND]. Text after the token is ignored.
+--
+-- MULTIPLAYER SAFETY: every handler here is read-only. They never change game state, never
+-- use randomness, never send anything over the network and never return a value to the game,
+-- so they cannot cause a desync. The small tables below are local bookkeeping that is allowed
+-- to differ between players' machines because nothing in the game depends on it.
+
+local function ping(name, extra)
+    if extra ~= nil then
+        print("CIV_TURN_" .. name .. " " .. tostring(extra))
+    else
+        print("CIV_TURN_" .. name)
+    end
+end
+
+-- Diagnostics are printed WITHOUT the CIV_TURN_ prefix so they never trigger a sound.
+-- Capped so they can't flood the log.
+local diagCount = 0
+local function diag(msg)
+    if diagCount < 40 then
+        diagCount = diagCount + 1
+        print("TurnPing_UI: " .. msg)
+    end
+end
+
+-- Runs a handler so a Lua error can never leak into the game.
+local function safe(fn)
+    return function(...)
+        local ok, err = pcall(fn, ...)
+        if not ok then diag("handler error: " .. tostring(err)) end
+    end
+end
+
+-- Registers a handler without ever breaking the script if an event doesn't exist.
+local function hook(label, getEvent, fn)
+    local ok = pcall(function() getEvent().Add(fn) end)
+    print("TurnPing_UI: hook " .. label .. (ok and " ok" or " FAILED (event not available)"))
+end
+
+------------------------------------------------------------------------------------------
+-- Multiplayer: another human finished their turn / you are the last one still playing
+------------------------------------------------------------------------------------------
+local MAXP = (GameDefines and GameDefines.MAX_MAJOR_CIVS) or 22
+local curTurn      = -1
+local doneThisTurn = {}     -- [playerID] = true once we know that human finished this turn
+local seenActive   = {}     -- [playerID] = true once we saw that human's turn active this turn
+local doneCount    = 0
+local lastFired    = false
+
+local function isNetMP()
+    local ok, r = pcall(function() return Game.IsNetworkMultiPlayer() end)
+    return ok and r and true or false
+end
+
+-- New turn -> forget last turn's bookkeeping.
+local function syncTurn()
+    local t = Game.GetGameTurn()
+    if t ~= curTurn then
+        curTurn = t
+        doneThisTurn, seenActive = {}, {}
+        doneCount = 0
+        lastFired = false
+    end
+end
+
+-- Fires CIV_TURN_LAST_PLAYER once per turn: at least one other human has finished, EVERY other
+-- living human has finished, and your own turn is still active.
+local function checkLast()
+    if lastFired or doneCount == 0 then return end
+    local me = Game.GetActivePlayer()
+    local mine = Players[me]
+    if not (mine and mine:IsAlive() and mine:IsTurnActive()) then return end
+    for pid = 0, MAXP - 1 do
+        if pid ~= me then
+            local p = Players[pid]
+            if p and p:IsHuman() and p:IsAlive() and not doneThisTurn[pid] then return end
+        end
+    end
+    lastFired = true
+    ping("LAST_PLAYER", curTurn)
+end
+
+local function markDone(pid)
+    if not isNetMP() then return end
+    syncTurn()
+    if pid == Game.GetActivePlayer() or doneThisTurn[pid] then return end
+    local p = Players[pid]
+    if not (p and p:IsHuman() and p:IsAlive()) then return end
+    doneThisTurn[pid] = true
+    doneCount = doneCount + 1
+    ping("PLAYER_DONE", pid)
+    checkLast()
+end
+
+-- Fallback detector: a human we saw active this turn is no longer active.
+local function scan()
+    if not isNetMP() then return end
+    syncTurn()
+    local me = Game.GetActivePlayer()
+    for pid = 0, MAXP - 1 do
+        if pid ~= me then
+            local p = Players[pid]
+            if p and p:IsHuman() and p:IsAlive() then
+                if p:IsTurnActive() then
+                    seenActive[pid] = true
+                elseif seenActive[pid] and not doneThisTurn[pid] then
+                    markDone(pid)
+                end
+            end
+        end
+    end
+    checkLast()
+end
+
+-- Primary detector: the sim reports a player finished their turn.
+hook("mp-player-done", function() return GameEvents.PlayerDoneTurn end, safe(function(pid, ...)
+    if isNetMP() then diag("PlayerDoneTurn " .. tostring(pid)) end
+    markDone(pid)
+end))
+
+-- Fallback detectors: lobby/player status updates, and a light check every ~30 frames.
+hook("mp-player-updated", function() return Events.MultiplayerGamePlayerUpdated end, safe(function() scan() end))
+
+local frames = 0
+local okPoll = pcall(function()
+    ContextPtr:SetUpdate(function()
+        frames = frames + 1
+        if frames >= 30 then
+            frames = 0
+            safe(scan)()
+        end
+    end)
+end)
+print("TurnPing_UI: hook mp-poll " .. (okPoll and "ok" or "FAILED (no per-frame update)"))
+
+------------------------------------------------------------------------------------------
+-- 0. It's your turn (after AI turns finish) -> CIV_TURN_READY <turn>
+------------------------------------------------------------------------------------------
+local lastTurn = -1
+hook("turn-ready", function() return Events.ActivePlayerTurnStart end, function()
+    local turn = Game.GetGameTurn()
+    if turn ~= lastTurn then          -- once per turn
+        lastTurn = turn
+        ping("READY", turn)
+    end
+    safe(scan)()                      -- (multiplayer) note who is active at turn start
+end)
+
+------------------------------------------------------------------------------------------
+-- 1. A nuke detonates anywhere in the world -> CIV_TURN_NUKE <playerID> <x> <y>
+------------------------------------------------------------------------------------------
+hook("nuke", function() return GameEvents.NuclearDetonation end, function(playerID, x, y, ...)
+    ping("NUKE", tostring(playerID) .. " " .. tostring(x) .. " " .. tostring(y))
+end)
+
+------------------------------------------------------------------------------------------
+-- 2 + 3. A city changes hands.
+--   you take a city        -> CIV_TURN_CITY_CAPTURED <x> <y>
+--   you lose one of yours  -> CIV_TURN_CITY_LOST <x> <y>
+------------------------------------------------------------------------------------------
+hook("city-captured", function() return GameEvents.CityCaptureComplete end,
+    function(oldOwnerID, isCapital, x, y, newOwnerID, ...)
+        local me = Game.GetActivePlayer()
+        if oldOwnerID == newOwnerID then return end
+        if newOwnerID == me then
+            ping("CITY_CAPTURED", tostring(x) .. " " .. tostring(y))
+        elseif oldOwnerID == me then
+            ping("CITY_LOST", tostring(x) .. " " .. tostring(y))
+        end
+    end)

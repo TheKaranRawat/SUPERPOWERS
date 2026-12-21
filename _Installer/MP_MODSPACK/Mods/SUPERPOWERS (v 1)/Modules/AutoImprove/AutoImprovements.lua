@@ -12,7 +12,8 @@
 --
 -- Unique improvements are tried before every other improvement for the civ
 -- that owns them (UNIQUE_REPLACE_GENERIC also lets them replace plain
--- improvements on tiles without a resource).
+-- improvements on tiles without a resource). The number of each unique
+-- improvement per city can be capped (UNIQUE_LIMIT_*), e.g. 6 Polders/city.
 --
 -- Iroquois only: a Farm built on a forest does not clear the forest
 -- (IROQUOIS_FARM_KEEPS_FOREST).
@@ -43,7 +44,8 @@
 --   * Deterministic: no randomness, no clocks, no UI, no "active player"
 --     queries; only explicit player/team queries on real game state.
 --   * Stateless: schedules come from (game turn + city ID), so reloads and
---     late joins cannot put machines out of step.
+--     late joins cannot put machines out of step. Unique improvement counts
+--     are rebuilt from the live map every build turn, never stored.
 --   * Fixed iteration order everywhere (engine city order, fixed tile scan).
 --   * No cached game state: only database tables are cached, so a client that
 --     loads late works from the same information as the others.
@@ -59,6 +61,8 @@
 --     builds are tried best-first so most tiles need one or two CanBuild calls;
 --     water/mountain tiles skip the generic search; once the "other" quota is
 --     full, the generic CanBuild search is skipped entirely.
+--   * The unique improvement count pass only runs when limits exist and the
+--     player has a unique improvement unlocked.
 --   * The enemy-nearby repair check only runs for tiles that are actually
 --     pillaged, on a city's repair turns.
 --   * The optional outside-range pass walks the whole map, once per player
@@ -90,7 +94,7 @@ local CONFIG = {
 	-- has the tech for the Lumber Mill. Forest tiles with a resource are not
 	-- affected, and neither are forests within range.
 	FOREST_RESTRICT_ENABLED = true,
-	FOREST_RANGE            = 3,       -- tiles from the city
+	FOREST_RANGE            = 4,       -- tiles from the city
 	-- Only used if the Lumber Mill build's tech cannot be read from the database
 	FOREST_UNLOCK_TECH      = "TECH_CONSTRUCTION",
 
@@ -118,7 +122,7 @@ local CONFIG = {
 	-- (set ENABLED to false if late turns are slow). Up to PER_RUN tiles (plus
 	-- the bonus-tech extras) are improved per run.
 	OUTSIDE_RANGE_ENABLED  = true,
-	OUTSIDE_RANGE_INTERVAL = 6,        -- each player runs this every N turns
+	OUTSIDE_RANGE_INTERVAL = 10,        -- each player runs this every N turns
 	OUTSIDE_RANGE_PER_RUN  = 3,        -- improvements allowed per run
 
 	-- ANTIQUITY SITES ------------------------------------------------------
@@ -167,9 +171,9 @@ local CONFIG = {
 	-- listed ones first (in this order), unlisted next, last-resort ones last.
 	-- (A civ's own unique improvements always come before all of these.)
 	PREFERRED_IMPROVEMENTS = {
-		"IMPROVEMENT_LUMBERMILL",
 		"IMPROVEMENT_FARM",
-		"IMPROVEMENT_MINE",		
+		"IMPROVEMENT_MINE",	
+		"IMPROVEMENT_LUMBERMILL",			
 	},
 	LAST_RESORT_IMPROVEMENTS = {
 		"IMPROVEMENT_TRADING_POST",
@@ -189,6 +193,18 @@ local CONFIG = {
 	-- that owns them. If true, an existing plain improvement on a tile with
 	-- NO resource is replaced by the civ's unique improvement when it is legal there.
 	UNIQUE_REPLACE_GENERIC = true,
+
+	-- Max number of each unique improvement per city (counted on the tiles that
+	-- city works, whoever built them).
+	--   -1 = unlimited, 0 = never auto-built, N = at most N per city.
+	UNIQUE_LIMIT_ENABLED = true,
+	UNIQUE_LIMIT_DEFAULT = 5,          -- applies to every unique improvement not listed below
+	UNIQUE_LIMITS = {                  -- per-improvement overrides
+		IMPROVEMENT_POLDER = 6,
+		IMPROVEMENT_ASSYRIA_FORT = 1,
+		-- IMPROVEMENT_MOAI = 4,
+		-- IMPROVEMENT_KASBAH = -1,
+	},
 
 	-- Iroquois only: a Farm built on a forest does not clear the forest
 	IROQUOIS_FARM_KEEPS_FOREST = true,
@@ -356,6 +372,46 @@ end
 -- Improvements this script could have placed (only these may be replaced)
 local buildable = {}
 for i = 1, #improvementBuilds do buildable[improvementBuilds[i].improvement] = true end
+
+-- Per-city limits on unique improvements: [improvementID] = max per city
+-- (only improvements with a limit appear here)
+local limitFor = {}
+do
+	if CONFIG.UNIQUE_LIMIT_ENABLED then
+		local default = math.floor(CONFIG.UNIQUE_LIMIT_DEFAULT or -1)
+		local overrides = {}
+		for name, lim in pairs(CONFIG.UNIQUE_LIMITS or {}) do
+			local id = GameInfoTypes[name]
+			if id then overrides[id] = math.floor(lim) end
+		end
+		for impID in pairs(improvementCiv) do
+			if buildable[impID] then
+				local lim = overrides[impID]
+				if lim == nil then lim = default end
+				if lim >= 0 then limitFor[impID] = lim end
+			end
+		end
+	end
+end
+local HAS_LIMITS = next(limitFor) ~= nil
+
+-- True when the city that works this tile is the one with this ID
+-- (falls back to true if the engine has no GetWorkingCity)
+local function BelongsToCity(pPlot, cityID)
+	if not pPlot.GetWorkingCity then return true end
+	local c = pPlot:GetWorkingCity()
+	return c ~= nil and c:GetID() == cityID
+end
+
+-- True when this build must not be used now. counts = nil means there is no
+-- city context (outside-range pass): limited improvements are never placed.
+local function IsCapped(b, counts, pPlot)
+	local lim = limitFor[b.improvement]
+	if not lim then return false end
+	if counts == nil then return true end
+	if (counts[b.improvement] or 0) >= lim then return true end
+	return not BelongsToCity(pPlot, counts.city)   -- tile belongs to another city
+end
 
 -- Builds that connect each resource: [resourceID] = ordered build list
 local connectBuilds = {}
@@ -624,15 +680,17 @@ end
 --------------------------------------------------------------------------
 -- CHOOSING A BUILD FOR A TILE
 -- Returns build, tier (1 strategic, 2 luxury, 3 other) or nil.
+-- counts: per-city unique improvement counts (nil = no city context)
 --------------------------------------------------------------------------
 
 -- First available build that connects the tile's resource and is legal here
-local function ConnectBuild(pPlot, iPlayer, resID, available)
+local function ConnectBuild(pPlot, iPlayer, resID, available, counts)
 	local list = connectBuilds[resID]
 	if list then
 		for i = 1, #list do
 			local b = list[i]
-			if available[b.build] and pPlot:CanBuild(b.build, iPlayer) then return b end
+			if available[b.build] and not IsCapped(b, counts, pPlot)
+				and pPlot:CanBuild(b.build, iPlayer) then return b end
 		end
 	end
 	return nil
@@ -643,11 +701,11 @@ end
 -- own improvement is unlocked; ChooseUpgrade replaces it later).
 -- allowGeneric=false skips the plain-improvement search (used once the
 -- "other" quota is already full, or for forests that are still protected).
-local function ChooseForEmpty(pPlot, iPlayer, iTeam, builds, nBuilds, available, allowGeneric)
+local function ChooseForEmpty(pPlot, iPlayer, iTeam, builds, nBuilds, available, allowGeneric, counts)
 	local resID = pPlot:GetResourceType(iTeam)
 	if resID ~= nil and resID >= 0 then
 		if siteReveal[resID] ~= nil then return nil end   -- antiquity site: never cover it
-		local b = ConnectBuild(pPlot, iPlayer, resID, available)
+		local b = ConnectBuild(pPlot, iPlayer, resID, available, counts)
 		if b then return b, resourceTier[resID] or 3 end
 	end
 	if not allowGeneric then return nil end
@@ -657,7 +715,7 @@ local function ChooseForEmpty(pPlot, iPlayer, iTeam, builds, nBuilds, available,
 	end
 	for i = 1, nBuilds do
 		local b = builds[i]
-		if pPlot:CanBuild(b.build, iPlayer) then return b, 3 end
+		if not IsCapped(b, counts, pPlot) and pPlot:CanBuild(b.build, iPlayer) then return b, 3 end
 	end
 	return nil
 end
@@ -665,8 +723,8 @@ end
 -- Improved tile: replace a non-connecting improvement of ours once the
 -- resource's proper improvement is available. On a tile with no resource,
 -- a plain improvement is swapped for the civ's unique improvement (if any
--- is legal there and UNIQUE_REPLACE_GENERIC is on).
-local function ChooseUpgrade(pPlot, iPlayer, iTeam, imp, available)
+-- is legal there, under its per-city cap, and UNIQUE_REPLACE_GENERIC is on).
+local function ChooseUpgrade(pPlot, iPlayer, iTeam, imp, available, counts)
 	if not buildable[imp] then return nil end
 	local resID = pPlot:GetResourceType(iTeam)
 	if resID == nil or resID < 0 then
@@ -680,7 +738,7 @@ local function ChooseUpgrade(pPlot, iPlayer, iTeam, imp, available)
 			local unique = available.unique
 			for i = 1, #unique do
 				local b = unique[i]
-				if pPlot:CanBuild(b.build, iPlayer) then return b, 3 end
+				if not IsCapped(b, counts, pPlot) and pPlot:CanBuild(b.build, iPlayer) then return b, 3 end
 			end
 		end
 		return nil
@@ -688,7 +746,7 @@ local function ChooseUpgrade(pPlot, iPlayer, iTeam, imp, available)
 	local current = improvementConnects[imp]
 	if current and current[resID] then return nil end   -- already proper
 
-	local b = ConnectBuild(pPlot, iPlayer, resID, available)
+	local b = ConnectBuild(pPlot, iPlayer, resID, available, counts)
 	if b then return b, resourceTier[resID] or 3 end
 	return nil
 end
@@ -747,6 +805,22 @@ local function BuildForCity(pCity, iPlayer, iTeam, builds, nBuilds, available, p
 	local cx, cy
 	if forestLocked then cx, cy = pCity:GetX(), pCity:GetY() end
 
+	-- Unique improvement counts for this city (rebuilt from the map every time)
+	local counts = nil
+	if HAS_LIMITS then
+		local cityID = pCity:GetID()
+		counts = { city = cityID }   -- string key, cannot clash with improvement IDs
+		if #available.unique > 0 then
+			for i = 1, nPlots do
+				local pPlot = scratchPlots[i]
+				local imp = pPlot:GetImprovementType()
+				if limitFor[imp] and BelongsToCity(pPlot, cityID) then
+					counts[imp] = (counts[imp] or 0) + 1
+				end
+			end
+		end
+	end
+
 	for i = 1, nPlots do
 		local pPlot = scratchPlots[i]
 		local imp = pPlot:GetImprovementType()
@@ -758,10 +832,10 @@ local function BuildForCity(pCity, iPlayer, iTeam, builds, nBuilds, available, p
 					and Map.PlotDistance(cx, cy, pPlot:GetX(), pPlot:GetY()) > FOREST_RANGE then
 					generic = false   -- far forest stays untouched until Lumber Mill
 				end
-				b, tier = ChooseForEmpty(pPlot, iPlayer, iTeam, builds, nBuilds, available, generic)
+				b, tier = ChooseForEmpty(pPlot, iPlayer, iTeam, builds, nBuilds, available, generic, counts)
 			end
 		else
-			b, tier = ChooseUpgrade(pPlot, iPlayer, iTeam, imp, available)
+			b, tier = ChooseUpgrade(pPlot, iPlayer, iTeam, imp, available, counts)
 			if b and SKIP_ENEMY and BlockedByEnemy(pPlot, iTeam) then b = nil end
 		end
 
@@ -769,6 +843,9 @@ local function BuildForCity(pCity, iPlayer, iTeam, builds, nBuilds, available, p
 			local list = tiers[tier]
 			if #list < perTurn then
 				list[#list + 1] = { plot = pPlot, build = b }
+				if counts and limitFor[b.improvement] then   -- reserve a slot for this turn
+					counts[b.improvement] = (counts[b.improvement] or 0) + 1
+				end
 				-- Strategic list full: nothing can beat it, stop scanning
 				if tier == 1 and #list >= perTurn then break end
 			end
@@ -783,6 +860,7 @@ end
 -- Strategic / luxury resource tiles (and antiquity sites) anywhere inside the
 -- player's borders. City passes run first, so this mostly finds tiles beyond
 -- every city's reach. Only connecting improvements are placed here.
+-- Capped unique improvements are never placed here (no city to count against).
 --------------------------------------------------------------------------
 
 local function ImproveOutsideRange(iPlayer, iTeam, available, perRun, antActive)
@@ -812,7 +890,7 @@ local function ImproveOutsideRange(iPlayer, iTeam, available, perRun, antActive)
 							wants = not (current and current[resID])
 						end
 						if wants and not (SKIP_ENEMY and BlockedByEnemy(pPlot, iTeam)) then
-							local b = ConnectBuild(pPlot, iPlayer, resID, available)
+							local b = ConnectBuild(pPlot, iPlayer, resID, available)   -- no counts: capped builds skipped
 							if b then
 								local list = tiers[tier]
 								list[#list + 1] = { plot = pPlot, build = b }

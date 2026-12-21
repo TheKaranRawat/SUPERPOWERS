@@ -117,7 +117,8 @@ end
 -- True if corruption applies to this player (alive major civ of an enabled class).
 function L.IsAffected(player)
 	if player == nil then return false end
-	if not player:IsMajorCiv() then return false end     -- excludes minors and barbarians
+	if player:IsMinorCiv() then return false end    -- city-states
+	if player:IsBarbarian() then return false end   -- barbarians
 	if not player:IsAlive() then return false end
 	if player:IsHuman() then return L.AFFECT_HUMANS == true end
 	return L.AFFECT_AI == true

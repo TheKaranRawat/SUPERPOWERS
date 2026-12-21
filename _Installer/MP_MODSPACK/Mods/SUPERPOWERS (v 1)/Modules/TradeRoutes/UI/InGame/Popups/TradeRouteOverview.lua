@@ -402,9 +402,17 @@ function round(num, idp)
   return tonumber(string.format("%." .. (idp or 0) .. "f", num))
 end
 
--- Trader recall (ctrl-click) is disabled for now: it changed game state directly
--- from the UI (not network-synced). Clicking only centres the camera and selects the unit flag.
-function LookAtTradeUnit(v)
+-- Shows the trade unit's recalled state in the Status cell (centered red "REC", no icon).
+function ShowRecalledStatus(instance)
+  instance.TurnsLeft:SetAnchor("C,C")
+  instance.TurnsLeft:SetOffsetVal(0, 0)
+  instance.TurnsLeft:SetText("[COLOR_NEGATIVE_TEXT]REC[ENDCOLOR]")
+  instance.TurnsIcon:SetHide(true)
+  instance.TurnsButton:SetToolTipString("Trade route has been recalled and will return after completing its journey.")
+end
+
+-- Centers the camera on the trade unit and selects it.
+function LookAtTrader(v)
   local pPlayer = Players[v.FromID]
   if (pPlayer) then
     local pUnit = pPlayer:GetUnitByID(v.UnitID)
@@ -415,13 +423,44 @@ function LookAtTradeUnit(v)
   end
 end
 
+-- Recalls the trader (international route) or ends it now (domestic route).
+-- The recall is NOT applied here: it is sent to the DLL as a network message
+-- (Game.SendRecallTrader) so that every player in a multiplayer game applies it identically.
+-- The DLL decides domestic vs international and the Radio tech check itself.
+-- Returns true if a recall was sent.
+function RecallTrader(instance, v)
+  -- Only your own traders can be recalled, and only if the DLL provides the network call.
+  if (v.FromID ~= Game.GetActivePlayer() or Game.SendRecallTrader == nil) then
+    return false
+  end
+  local pPlayer = Players[v.FromID]
+  local pUnit = pPlayer and pPlayer:GetUnitByID(v.UnitID)
+  if (pUnit and pUnit:IsTrade() and not pUnit:IsRecalledTrader()) then
+    Game.SendRecallTrader(v.UnitID)
+    -- Cosmetic only; the real state change arrives via the network message.
+    ShowRecalledStatus(instance)
+    return true
+  end
+  return false
+end
+
+-- Status cell: click = recall, Ctrl+click = look at the unit.
+-- If the route can't be recalled (not yours / already recalled), click looks at it instead.
+function OnStatusClick(instance, v)
+  if (UIManager:GetControl()) then
+    LookAtTrader(v)
+  elseif (not RecallTrader(instance, v)) then
+    LookAtTrader(v)
+  end
+end
+
 function DisplayData()
 	Controls.MainStack:DestroyAllChildren(); 
     for i,v in ipairs(g_Data) do
         local instance = {};
 		ContextPtr:BuildInstanceForControl( "TRInstance", instance, Controls.MainStack );
 
-		instance.DomainButton:RegisterCallback(Mouse.eLClick, function() LookAtTradeUnit(v); end);
+		instance.DomainButton:RegisterCallback(Mouse.eLClick, function() LookAtTrader(v); end);
 		-- instance.Domain_Land:LocalizeAndSetToolTip("TXT_KEY_TRO_LAND_DOMAIN_TT"); 
 		-- instance.Domain_Sea:LocalizeAndSetToolTip("TXT_KEY_TRO_SEA_DOMAIN_TT"); 	
 	
@@ -533,16 +572,19 @@ function DisplayData()
 		instance.FromScience:SetText(fromScience);
 		instance.ToScience:SetText(toScience);
 		
-		local strTurnsRemaining = "";
 		if (v.IsRecalled) then
-		  strTurnsRemaining = Locale.Lookup("TXT_KEY_TRO_RECALLED")
+		  ShowRecalledStatus(instance);
 		else
+		  local strTurnsRemaining = "";
+		  local bShowTurnsIcon = false;
 		  if (v.TurnsLeft ~= nil and v.TurnsLeft >= 0) then
 		    strTurnsRemaining = v.TurnsLeft;
+		    bShowTurnsIcon = true;
 		  end
+		  instance.TurnsLeft:SetText(strTurnsRemaining);
+		  instance.TurnsIcon:SetHide(not bShowTurnsIcon);
 		end
-		instance.TurnsLeft:SetText(strTurnsRemaining);
-        instance.TurnsButton:RegisterCallback(Mouse.eLClick, function() LookAtTradeUnit(v); end);
+        instance.TurnsButton:RegisterCallback(Mouse.eLClick, function() OnStatusClick(instance, v); end);
     end
     
     Controls.MainStack:CalculateSize();

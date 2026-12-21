@@ -51298,7 +51298,7 @@
 		<Row> 
 			<BuildingType>BUILDING_CITY_SIZE_SMALL</BuildingType> 
 			<ResourceType>RESOURCE_MANPOWER</ResourceType> 
-			<Quantity>2</Quantity> 
+			<Quantity>4</Quantity> 
 		</Row>
 		<Row> 
 			<BuildingType>BUILDING_CITY_SIZE_MEDIUM</BuildingType> 
@@ -51313,17 +51313,17 @@
 		<Row> 
 			<BuildingType>BUILDING_CITY_SIZE_XL</BuildingType> 
 			<ResourceType>RESOURCE_MANPOWER</ResourceType> 
-			<Quantity>6</Quantity> 
+			<Quantity>4</Quantity> 
 		</Row>
 		<Row> 
 			<BuildingType>BUILDING_CITY_SIZE_XXL</BuildingType> 
 			<ResourceType>RESOURCE_MANPOWER</ResourceType> 
-			<Quantity>6</Quantity> 
+			<Quantity>4</Quantity> 
 		</Row>
 		<Row> 
 			<BuildingType>BUILDING_CITY_SIZE_GLOBAL</BuildingType> 
 			<ResourceType>RESOURCE_MANPOWER</ResourceType> 
-			<Quantity>8</Quantity> 
+			<Quantity>4</Quantity> 
 		</Row>
 		<Row> 
 			<BuildingType>BUILDING_FUTURE_FACTORY</BuildingType> 
@@ -72601,7 +72601,7 @@
 			<HealRateChange>0</HealRateChange> 
 			<Happiness>4</Happiness> 
 			<UnmoddedHappiness>0</UnmoddedHappiness> 
-			<UnhappinessModifier>-2</UnhappinessModifier> 
+			<UnhappinessModifier>-5</UnhappinessModifier> 
 			<HappinessPerCity>0</HappinessPerCity> 
 			<HappinessPerXPolicies>0</HappinessPerXPolicies> 
 			<CityCountUnhappinessMod>0</CityCountUnhappinessMod> 
@@ -179106,7 +179106,7 @@
 		</Row>
 		<Row> 
 			<Name>AI_SMART_V3</Name> 
-			<Value>1</Value> 
+			<Value>0</Value> 
 			<Class>6</Class> 
 			<DbUpdates>0</DbUpdates> 
 		</Row>
@@ -199036,7 +199036,7 @@
 			<AIWorldCreatePercent>100</AIWorldCreatePercent> 
 			<AIBuildingCostPercent>100</AIBuildingCostPercent> 
 			<AIUnitCostPercent>30</AIUnitCostPercent> 
-			<AIUnitSupplyPercent>-60</AIUnitSupplyPercent> 
+			<AIUnitSupplyPercent>0</AIUnitSupplyPercent> 
 			<AIUnitUpgradePercent>5</AIUnitUpgradePercent> 
 			<AIInflationPercent>100</AIInflationPercent> 
 			<AIPerEraModifier>0</AIPerEraModifier> 
@@ -199103,7 +199103,7 @@
 			<AIWorldCreatePercent>100</AIWorldCreatePercent> 
 			<AIBuildingCostPercent>100</AIBuildingCostPercent> 
 			<AIUnitCostPercent>30</AIUnitCostPercent> 
-			<AIUnitSupplyPercent>-60</AIUnitSupplyPercent> 
+			<AIUnitSupplyPercent>0</AIUnitSupplyPercent> 
 			<AIUnitUpgradePercent>5</AIUnitUpgradePercent> 
 			<AIInflationPercent>100</AIInflationPercent> 
 			<AIPerEraModifier>0</AIPerEraModifier> 
@@ -199170,7 +199170,7 @@
 			<AIWorldCreatePercent>100</AIWorldCreatePercent> 
 			<AIBuildingCostPercent>66</AIBuildingCostPercent> 
 			<AIUnitCostPercent>30</AIUnitCostPercent> 
-			<AIUnitSupplyPercent>-60</AIUnitSupplyPercent> 
+			<AIUnitSupplyPercent>0</AIUnitSupplyPercent> 
 			<AIUnitUpgradePercent>5</AIUnitUpgradePercent> 
 			<AIInflationPercent>100</AIInflationPercent> 
 			<AIPerEraModifier>-1</AIPerEraModifier> 
@@ -199237,7 +199237,7 @@
 			<AIWorldCreatePercent>90</AIWorldCreatePercent> 
 			<AIBuildingCostPercent>50</AIBuildingCostPercent> 
 			<AIUnitCostPercent>30</AIUnitCostPercent> 
-			<AIUnitSupplyPercent>-60</AIUnitSupplyPercent> 
+			<AIUnitSupplyPercent>0</AIUnitSupplyPercent> 
 			<AIUnitUpgradePercent>5</AIUnitUpgradePercent> 
 			<AIInflationPercent>100</AIInflationPercent> 
 			<AIPerEraModifier>-1</AIPerEraModifier> 
@@ -199304,7 +199304,7 @@
 			<AIWorldCreatePercent>100</AIWorldCreatePercent> 
 			<AIBuildingCostPercent>40</AIBuildingCostPercent> 
 			<AIUnitCostPercent>30</AIUnitCostPercent> 
-			<AIUnitSupplyPercent>-60</AIUnitSupplyPercent> 
+			<AIUnitSupplyPercent>0</AIUnitSupplyPercent> 
 			<AIUnitUpgradePercent>5</AIUnitUpgradePercent> 
 			<AIInflationPercent>100</AIInflationPercent> 
 			<AIPerEraModifier>-2</AIPerEraModifier> 
@@ -199359,7 +199359,7 @@
 			<AIStartingDefenseUnits>2</AIStartingDefenseUnits> 
 			<AIStartingWorkerUnits>2</AIStartingWorkerUnits> 
 			<AIStartingExploreUnits>1</AIStartingExploreUnits> 
-			<AIDeclareWarProb>150</AIDeclareWarProb> 
+			<AIDeclareWarProb>120</AIDeclareWarProb> 
 			<AIWorkRateModifier>250</AIWorkRateModifier> 
 			<AIUnhappinessPercent>80</AIUnhappinessPercent> 
 			<AIGrowthPercent>70</AIGrowthPercent> 
@@ -199371,7 +199371,7 @@
 			<AIWorldCreatePercent>140</AIWorldCreatePercent> 
 			<AIBuildingCostPercent>40</AIBuildingCostPercent> 
 			<AIUnitCostPercent>30</AIUnitCostPercent> 
-			<AIUnitSupplyPercent>-60</AIUnitSupplyPercent> 
+			<AIUnitSupplyPercent>0</AIUnitSupplyPercent> 
 			<AIUnitUpgradePercent>5</AIUnitUpgradePercent> 
 			<AIInflationPercent>100</AIInflationPercent> 
 			<AIPerEraModifier>-3</AIPerEraModifier> 
@@ -199426,7 +199426,7 @@
 			<AIStartingDefenseUnits>2</AIStartingDefenseUnits> 
 			<AIStartingWorkerUnits>2</AIStartingWorkerUnits> 
 			<AIStartingExploreUnits>1</AIStartingExploreUnits> 
-			<AIDeclareWarProb>200</AIDeclareWarProb> 
+			<AIDeclareWarProb>130</AIDeclareWarProb> 
 			<AIWorkRateModifier>350</AIWorkRateModifier> 
 			<AIUnhappinessPercent>75</AIUnhappinessPercent> 
 			<AIGrowthPercent>70</AIGrowthPercent> 
@@ -199438,7 +199438,7 @@
 			<AIWorldCreatePercent>100</AIWorldCreatePercent> 
 			<AIBuildingCostPercent>50</AIBuildingCostPercent> 
 			<AIUnitCostPercent>30</AIUnitCostPercent> 
-			<AIUnitSupplyPercent>-60</AIUnitSupplyPercent> 
+			<AIUnitSupplyPercent>0</AIUnitSupplyPercent> 
 			<AIUnitUpgradePercent>5</AIUnitUpgradePercent> 
 			<AIInflationPercent>100</AIInflationPercent> 
 			<AIPerEraModifier>-4</AIPerEraModifier> 
@@ -199493,7 +199493,7 @@
 			<AIStartingDefenseUnits>2</AIStartingDefenseUnits> 
 			<AIStartingWorkerUnits>2</AIStartingWorkerUnits> 
 			<AIStartingExploreUnits>1</AIStartingExploreUnits> 
-			<AIDeclareWarProb>400</AIDeclareWarProb> 
+			<AIDeclareWarProb>150</AIDeclareWarProb> 
 			<AIWorkRateModifier>400</AIWorkRateModifier> 
 			<AIUnhappinessPercent>70</AIUnhappinessPercent> 
 			<AIGrowthPercent>65</AIGrowthPercent> 
@@ -199505,7 +199505,7 @@
 			<AIWorldCreatePercent>100</AIWorldCreatePercent> 
 			<AIBuildingCostPercent>50</AIBuildingCostPercent> 
 			<AIUnitCostPercent>30</AIUnitCostPercent> 
-			<AIUnitSupplyPercent>-60</AIUnitSupplyPercent> 
+			<AIUnitSupplyPercent>0</AIUnitSupplyPercent> 
 			<AIUnitUpgradePercent>5</AIUnitUpgradePercent> 
 			<AIInflationPercent>100</AIInflationPercent> 
 			<AIPerEraModifier>-5</AIPerEraModifier> 
@@ -298506,7 +298506,7 @@
 			<GoldenAgeGreatWriterRateModifier>0</GoldenAgeGreatWriterRateModifier> 
 			<ExtraEmbarkMoves>0</ExtraEmbarkMoves> 
 			<NaturalWonderFirstFinderGold>4000</NaturalWonderFirstFinderGold> 
-			<NaturalWonderSubsequentFinderGold>1000</NaturalWonderSubsequentFinderGold> 
+			<NaturalWonderSubsequentFinderGold>500</NaturalWonderSubsequentFinderGold> 
 			<NaturalWonderYieldModifier>300</NaturalWonderYieldModifier> 
 			<NaturalWonderHappinessModifier>300</NaturalWonderHappinessModifier> 
 			<NearbyImprovementCombatBonus>0</NearbyImprovementCombatBonus> 

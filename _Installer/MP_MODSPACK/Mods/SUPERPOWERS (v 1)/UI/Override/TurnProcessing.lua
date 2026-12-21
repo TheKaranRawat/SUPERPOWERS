@@ -66,6 +66,7 @@ function OnAITurnStart(iPlayerID, szTag)
 	if (bMet or bIsMinorCiv or bIsBarbarian) then
 		-- Set Civ Icon
         Controls.CivIconBG:SetHide( false );
+		Controls.CivIconFrame:SetHide( false );
         Controls.CivIconShadow:SetHide( false );
 		CivIconHookup(iPlayerID, 64, Controls.CivIcon, Controls.CivIconBG, Controls.CivIconShadow, false, true); 
 			
@@ -93,6 +94,7 @@ function OnAITurnStart(iPlayerID, szTag)
         Controls.CivIcon:SetColor( Vector4( 1.0, 1.0, 1.0, 1.0 ) );
         Controls.CivIcon:SetHide( false );
         Controls.CivIconBG:SetHide( true );
+		Controls.CivIconFrame:SetHide( true  );
         Controls.CivIconShadow:SetHide( true );
         ms_IsShowingMinorCiv = false;
 	end		

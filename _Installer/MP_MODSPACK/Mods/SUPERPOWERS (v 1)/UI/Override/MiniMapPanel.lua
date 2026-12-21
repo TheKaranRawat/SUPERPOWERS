@@ -503,3 +503,141 @@ PopulateOverlayPulldown( Controls.OverlayDropDown );
 PopulateIconPulldown( Controls.IconDropDown );
 UpdateOptionsPanel();
 UpdateStrategicViewToggleTT();
+
+----------------------------------------------------------------
+-- AUTO END TURN TOGGLE
+-- Local UI state only. The one gameplay action is the normal
+-- CONTROL_ENDTURN, which is networked exactly like a manual click.
+----------------------------------------------------------------
+local AUTO_END_TURN_DELAY       = 0.5;    -- seconds to wait after turn start before the first attempt
+local AUTO_END_TURN_POLL        = 0.5;    -- seconds between checks while waiting
+local AUTO_END_TURN_RETRY       = 1.5;    -- seconds to wait after sending end-turn before trying again
+local AUTO_END_TURN_KEEP_TRYING = true;   -- true = if something blocked the auto-end (production, research, idle units...),
+                                          --        keep checking and end the turn as soon as it is cleared.
+                                          -- false = skip auto-ending for the rest of that turn.
+local AUTO_END_TURN_NO_NETPLAY  = false;  -- true = hide the button in network multiplayer
+local AUTO_END_TURN_NO_HOTSEAT  = true;   -- true = never auto-end in hotseat
+local AUTO_END_TURN_DEBUG       = true;   -- writes lines starting with [AutoEndTurn] to Lua.log
+
+local g_AutoEndTurnOn    = false;         -- always starts OFF on load / new game
+local g_AutoEndTurnSince = 0;             -- seconds since this turn started
+local g_AutoEndTurnPoll  = 0;             -- seconds since the last check
+local g_AutoEndTurnWait  = 0;             -- cooldown after sending end-turn
+local g_LastBlockLogged  = nil;
+local g_NoEndTurnBlock   = (EndTurnBlockingTypes and EndTurnBlockingTypes.NO_ENDTURN_BLOCKING_TYPE) or -1;
+
+local function AutoEndTurn_Log( s )
+	if AUTO_END_TURN_DEBUG then print( "[AutoEndTurn] " .. tostring( s ) ); end
+end
+
+local function AutoEndTurn_Refresh()
+	local sTip;
+	if g_AutoEndTurnOn then
+		sTip = "Auto End Turn: [COLOR_POSITIVE_TEXT]ON[ENDCOLOR][NEWLINE]Click to turn off. Turns off automatically when a war starts.";
+	else
+		sTip = "Auto End Turn: OFF[NEWLINE]Click to end your turns automatically when nothing needs your attention.";
+	end
+	Controls.AutoEndTurnCheck:SetCheck( g_AutoEndTurnOn );   -- always force it to match our real state
+	Controls.AutoEndTurnButton:SetToolTipString( sTip );
+	Controls.AutoEndTurnCheck:SetToolTipString( sTip );
+end
+
+local function AutoEndTurn_SetOn( bOn, sAlert )
+	if g_AutoEndTurnOn ~= bOn then
+		AutoEndTurn_Log( "toggle -> " .. tostring( bOn ) .. ( sAlert and ( " (" .. sAlert .. ")" ) or "" ) );
+	end
+	g_AutoEndTurnOn = bOn;
+	if not bOn then
+		ContextPtr:ClearUpdate();
+		if sAlert and Events.GameplayAlertMessage then
+			Events.GameplayAlertMessage( sAlert );
+		end
+	end
+	AutoEndTurn_Refresh();
+end
+
+local function AutoEndTurn_Stop()
+	ContextPtr:ClearUpdate();
+end
+
+-- Runs only while armed (from turn start until the turn ends). Checks a couple of times a second.
+local function AutoEndTurn_OnUpdate( fDTime )
+	fDTime = fDTime or 0.016;
+	g_AutoEndTurnSince = g_AutoEndTurnSince + fDTime;
+	g_AutoEndTurnPoll  = g_AutoEndTurnPoll + fDTime;
+	if g_AutoEndTurnWait > 0 then g_AutoEndTurnWait = g_AutoEndTurnWait - fDTime; end
+
+	if g_AutoEndTurnPoll < AUTO_END_TURN_POLL then return; end
+	g_AutoEndTurnPoll = 0;
+
+	if not g_AutoEndTurnOn then AutoEndTurn_Stop(); return; end
+	if g_AutoEndTurnSince < AUTO_END_TURN_DELAY then return; end
+
+	local pPlayer = Players[Game.GetActivePlayer()];
+	if pPlayer == nil or not pPlayer:IsAlive() then AutoEndTurn_Stop(); return; end
+
+	if not pPlayer:IsTurnActive() then
+		-- Turn not active yet (just started) or already over (you ended it / sent it). Give up after a few seconds.
+		if g_AutoEndTurnSince > 5 then AutoEndTurn_Stop(); end
+		return;
+	end
+
+	-- Anything that needs you (city production, research, policy, idle units...) = don't auto-end yet.
+	local iBlock = pPlayer:GetEndTurnBlockingType();
+	if iBlock ~= g_NoEndTurnBlock then
+		if iBlock ~= g_LastBlockLogged then
+			AutoEndTurn_Log( "blocked by type " .. tostring( iBlock ) );
+			g_LastBlockLogged = iBlock;
+		end
+		if not AUTO_END_TURN_KEEP_TRYING then AutoEndTurn_Stop(); end
+		return;
+	end
+
+	if g_AutoEndTurnWait > 0 then return; end
+	AutoEndTurn_Log( "ending turn" );
+	g_AutoEndTurnWait = AUTO_END_TURN_RETRY;   -- if the turn is still active after this, we simply try again
+	Game.DoControl( GameInfoTypes.CONTROL_ENDTURN );
+end
+
+local function AutoEndTurn_OnTurnStart()
+	if not g_AutoEndTurnOn then return; end
+	if AUTO_END_TURN_NO_HOTSEAT and PreGame.IsHotSeatGame() then return; end
+	g_AutoEndTurnSince = 0;
+	g_AutoEndTurnPoll  = 0;
+	g_AutoEndTurnWait  = 0;
+	g_LastBlockLogged  = nil;
+	ContextPtr:SetUpdate( AutoEndTurn_OnUpdate );
+end
+Events.ActivePlayerTurnStart.Add( AutoEndTurn_OnTurnStart );
+
+-- War involving the active team (declared by you OR on you) switches it off.
+local function AutoEndTurn_OnWarStateChanged( iTeam1, iTeam2, bIsAtWar )
+	if not bIsAtWar or not g_AutoEndTurnOn then return; end
+	local iMyTeam = Game.GetActiveTeam();
+	if iTeam1 == iMyTeam or iTeam2 == iMyTeam then
+		AutoEndTurn_Log( "war event: team " .. tostring( iTeam1 ) .. " vs team " .. tostring( iTeam2 ) );
+		AutoEndTurn_SetOn( false, "Auto End Turn disabled: war!" );
+	end
+end
+Events.WarStateChanged.Add( AutoEndTurn_OnWarStateChanged );
+
+-- Hotseat / player switch: reset to off.
+Events.GameplaySetActivePlayer.Add( function() AutoEndTurn_Log( "active player changed" ); AutoEndTurn_SetOn( false ); end );
+
+local function AutoEndTurn_OnClick()
+	AutoEndTurn_SetOn( not g_AutoEndTurnOn );
+end
+Controls.AutoEndTurnButton:RegisterCallback( Mouse.eLClick, AutoEndTurn_OnClick );
+-- The tick box handles its own clicks and reports its new state through the check handler (not eLClick).
+Controls.AutoEndTurnCheck:RegisterCheckHandler( function( bIsChecked )
+	if bIsChecked == g_AutoEndTurnOn then return; end   -- ignore echoes of our own SetCheck
+	AutoEndTurn_SetOn( bIsChecked );
+end );
+
+-- Hide for observers (and optionally in network MP).
+if PreGame.GetSlotStatus( Game.GetActivePlayer() ) == SlotStatus.SS_OBSERVER
+   or ( AUTO_END_TURN_NO_NETPLAY and Game.IsNetworkMultiPlayer() ) then
+	Controls.AutoEndTurnButton:SetHide( true );
+end
+
+AutoEndTurn_Refresh();

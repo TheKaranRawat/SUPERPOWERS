@@ -1,0 +1,14 @@
+.\Symbolize-CrashLog.ps1 -Log .\CrashLog.txt -Dll "C:\path\to\CvGameCore_Expansion2.dll" -CallSites
+
+powershell -ExecutionPolicy Bypass -File .\Symbolize-CrashLog.ps1 -Log .\CrashLog.txt -Dll "BuildOutput\VS2010_ModWin32\CvGameCore_Expansion2.dll" -CallSites
+
+python DLLCodeCheck.py "C:\path\to\your\source\root"
+python DLLCodeCheck.py . --only DESYNC,CRASH --min-severity ERROR
+python DLLCodeCheck.py . --save-baseline base.json     (accept what exists today)
+python DLLCodeCheck.py . --baseline base.json          (later runs show only NEW findings)
+python DLLCodeCheck.py --list-rules
+
+powershell -ExecutionPolicy Bypass -File .\Symbolize-CrashLog.ps1 -Log .\CrashLog.txt -Dll "CvGameCore_Expansion2.dll" -Symbolizer "C:\Program Files\LLVM\bin\llvm-symbolizer.exe" -CallSites
+
+powershell -ExecutionPolicy Bypass -File .\Symbolize-CrashLog.ps1 -CallSites -AllCrashes
+powershell -ExecutionPolicy Bypass -File .\Symbolize-CrashLog.ps1 -CallSites -AllCrashes > .\symbolized_crashes.txt

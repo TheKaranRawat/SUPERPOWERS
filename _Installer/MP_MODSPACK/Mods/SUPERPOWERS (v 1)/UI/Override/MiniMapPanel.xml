@@ -11,7 +11,9 @@
         </Stack>
     </Instance>
 
-    <Stack ID="SideStack" Padding="-20" Anchor="R,B" Offset="377,-39" StackGrowth="Right" >
+    <Image ID="MiniMapShadow" Anchor="R,B" Offset="0,-2" Size="432,288" Texture="MiniMapPanelShadow.dds" />
+
+    <Stack ID="SideStack" Padding="-20" Anchor="R,B" Offset="377,-29" StackGrowth="Right" >
 
         <Grid ID="LegendFrame" Anchor="R,B" Padding="30,54" Offset="0,0" Style="Grid9DetailSix140" Hidden="1" ConsumeMouse="1" >
             <Stack ID="LegendStack" Anchor="C,C" Padding="5" Offset="0,0" StackGrowth="Bottom" >
@@ -46,7 +48,18 @@
     </Stack>
     <Image Anchor="R,B"  Offset="337,0" Texture="assets\UI\Art\WorldView\BottomRight128x224.dds" Size="128.224" />
 
-    <Stack Anchor="R,B" Offset="346,15" Padding="-13" StackGrowth="Top" >
+    <Stack Anchor="R,B" Offset="346,21" Padding="-13" StackGrowth="Top" >
+
+        <!-- Auto End Turn toggle: first child = bottom of the column, everything else is pushed up.
+             Sheet rows (45px): normal / hover / pressed / disabled.
+             The tick box hangs off the bottom-right corner (negative Offset = further outside). -->
+        <Button ConsumeMouseOver="1" Anchor="C,T" Offset="0,0" Size="45,45" Texture="DC45_Generic.dds" StateOffsetIncrement="0,45" ID="AutoEndTurnButton" >
+            <CheckBox ID="AutoEndTurnCheck" Anchor="R,B" Offset="-8,-8" IsChecked="0" />
+        </Button>
+
+        <!-- Spacer: the stack overlaps items by 13px (Padding=-13), which tucked the scroll button over ours.
+             Raise/lower the height to change the gap above the auto end turn button. -->
+        <Box Anchor="C,T" Size="45,52" Color="0,0,0,0" />
 
         <Button ConsumeMouseOver="1" Anchor="C,T" Offset="0,0" Size="45.45" Texture="assets\UI\Art\Icons\MainStrategicButton.dds" ID="StrategicViewButton" Hidden="1" ToolTip="TXT_KEY_POP_STRATEGIC_VIEW_TT" >
             <ShowOnMouseOver>
@@ -62,9 +75,12 @@
             </ShowOnMouseOver>
         </Button>
 
-        <Button ConsumeMouseOver="1" Offset="-7,-25" ID="HelpButtonMini" Anchor="R,C" Size="32,32" Texture="HelpButton_32.dds" StateOffsetIncrement="0,0" ToolTip="TXT_KEY_CONTROLS_HELP" />
-
     </Stack>
+
+    <!-- Help (?) button: same horizontal position as before (339 from the right edge), now vertically between the
+         auto end turn button (bottom) and the map options scroll (top). Offset y = distance from the bottom;
+         raise it to move the help button up, lower it to move it down. Drawn after the stack so it sits on top. -->
+    <Button ConsumeMouseOver="1" ID="HelpButtonMini" Anchor="R,B" Offset="339,50" Size="32,32" Texture="HelpButton_32.dds" StateOffsetIncrement="0,0" ToolTip="TXT_KEY_CONTROLS_HELP" />
 
 
 
@@ -80,6 +96,8 @@
         </Box>
 
     </Grid>
+
+
 
 
 

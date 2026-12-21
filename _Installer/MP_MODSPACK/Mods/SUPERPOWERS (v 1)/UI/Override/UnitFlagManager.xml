@@ -36,85 +36,8 @@
         <WorldAnchor ID="Anchor">
             <Container ID="Container" Anchor="C,C" Size="64.64" >
 
-                <!-- Soft drop shadow behind the round flag background (first, so everything draws over it) -->
-                <Container ID="FlagDropShadow" Anchor="C,C" Offset="3,4" Size="64,64">
-                    <Box Anchor="C,T" Offset="0,10" Size="14,2" Color="0,0,0,38" />
-                    <Box Anchor="C,T" Offset="0,12" Size="22,2" Color="0,0,0,38" />
-                    <Box Anchor="C,T" Offset="0,14" Size="28,2" Color="0,0,0,38" />
-                    <Box Anchor="C,T" Offset="0,16" Size="32,2" Color="0,0,0,38" />
-                    <Box Anchor="C,T" Offset="0,18" Size="36,2" Color="0,0,0,38" />
-                    <Box Anchor="C,T" Offset="0,20" Size="38,2" Color="0,0,0,38" />
-                    <Box Anchor="C,T" Offset="0,22" Size="40,2" Color="0,0,0,38" />
-                    <Box Anchor="C,T" Offset="0,24" Size="42,2" Color="0,0,0,38" />
-                    <Box Anchor="C,T" Offset="0,26" Size="42,2" Color="0,0,0,38" />
-                    <Box Anchor="C,T" Offset="0,28" Size="44,2" Color="0,0,0,38" />
-                    <Box Anchor="C,T" Offset="0,30" Size="44,2" Color="0,0,0,38" />
-                    <Box Anchor="C,T" Offset="0,32" Size="44,2" Color="0,0,0,38" />
-                    <Box Anchor="C,T" Offset="0,34" Size="44,2" Color="0,0,0,38" />
-                    <Box Anchor="C,T" Offset="0,36" Size="42,2" Color="0,0,0,38" />
-                    <Box Anchor="C,T" Offset="0,38" Size="42,2" Color="0,0,0,38" />
-                    <Box Anchor="C,T" Offset="0,40" Size="40,2" Color="0,0,0,38" />
-                    <Box Anchor="C,T" Offset="0,42" Size="38,2" Color="0,0,0,38" />
-                    <Box Anchor="C,T" Offset="0,44" Size="36,2" Color="0,0,0,38" />
-                    <Box Anchor="C,T" Offset="0,46" Size="32,2" Color="0,0,0,38" />
-                    <Box Anchor="C,T" Offset="0,48" Size="28,2" Color="0,0,0,38" />
-                    <Box Anchor="C,T" Offset="0,50" Size="22,2" Color="0,0,0,38" />
-                    <Box Anchor="C,T" Offset="0,52" Size="14,2" Color="0,0,0,38" />
-                    <Box Anchor="C,T" Offset="0,12" Size="12,2" Color="0,0,0,68" />
-                    <Box Anchor="C,T" Offset="0,14" Size="22,2" Color="0,0,0,68" />
-                    <Box Anchor="C,T" Offset="0,16" Size="26,2" Color="0,0,0,68" />
-                    <Box Anchor="C,T" Offset="0,18" Size="30,2" Color="0,0,0,68" />
-                    <Box Anchor="C,T" Offset="0,20" Size="34,2" Color="0,0,0,68" />
-                    <Box Anchor="C,T" Offset="0,22" Size="36,2" Color="0,0,0,68" />
-                    <Box Anchor="C,T" Offset="0,24" Size="38,2" Color="0,0,0,68" />
-                    <Box Anchor="C,T" Offset="0,26" Size="38,2" Color="0,0,0,68" />
-                    <Box Anchor="C,T" Offset="0,28" Size="40,2" Color="0,0,0,68" />
-                    <Box Anchor="C,T" Offset="0,30" Size="40,2" Color="0,0,0,68" />
-                    <Box Anchor="C,T" Offset="0,32" Size="40,2" Color="0,0,0,68" />
-                    <Box Anchor="C,T" Offset="0,34" Size="40,2" Color="0,0,0,68" />
-                    <Box Anchor="C,T" Offset="0,36" Size="38,2" Color="0,0,0,68" />
-                    <Box Anchor="C,T" Offset="0,38" Size="38,2" Color="0,0,0,68" />
-                    <Box Anchor="C,T" Offset="0,40" Size="36,2" Color="0,0,0,68" />
-                    <Box Anchor="C,T" Offset="0,42" Size="34,2" Color="0,0,0,68" />
-                    <Box Anchor="C,T" Offset="0,44" Size="30,2" Color="0,0,0,68" />
-                    <Box Anchor="C,T" Offset="0,46" Size="26,2" Color="0,0,0,68" />
-                    <Box Anchor="C,T" Offset="0,48" Size="22,2" Color="0,0,0,68" />
-                    <Box Anchor="C,T" Offset="0,50" Size="12,2" Color="0,0,0,68" />
-                    <Box Anchor="C,T" Offset="0,14" Size="12,2" Color="0,0,0,98" />
-                    <Box Anchor="C,T" Offset="0,16" Size="20,2" Color="0,0,0,98" />
-                    <Box Anchor="C,T" Offset="0,18" Size="24,2" Color="0,0,0,98" />
-                    <Box Anchor="C,T" Offset="0,20" Size="28,2" Color="0,0,0,98" />
-                    <Box Anchor="C,T" Offset="0,22" Size="32,2" Color="0,0,0,98" />
-                    <Box Anchor="C,T" Offset="0,24" Size="34,2" Color="0,0,0,98" />
-                    <Box Anchor="C,T" Offset="0,26" Size="34,2" Color="0,0,0,98" />
-                    <Box Anchor="C,T" Offset="0,28" Size="36,2" Color="0,0,0,98" />
-                    <Box Anchor="C,T" Offset="0,30" Size="36,2" Color="0,0,0,98" />
-                    <Box Anchor="C,T" Offset="0,32" Size="36,2" Color="0,0,0,98" />
-                    <Box Anchor="C,T" Offset="0,34" Size="36,2" Color="0,0,0,98" />
-                    <Box Anchor="C,T" Offset="0,36" Size="34,2" Color="0,0,0,98" />
-                    <Box Anchor="C,T" Offset="0,38" Size="34,2" Color="0,0,0,98" />
-                    <Box Anchor="C,T" Offset="0,40" Size="32,2" Color="0,0,0,98" />
-                    <Box Anchor="C,T" Offset="0,42" Size="28,2" Color="0,0,0,98" />
-                    <Box Anchor="C,T" Offset="0,44" Size="24,2" Color="0,0,0,98" />
-                    <Box Anchor="C,T" Offset="0,46" Size="20,2" Color="0,0,0,98" />
-                    <Box Anchor="C,T" Offset="0,48" Size="12,2" Color="0,0,0,98" />
-                    <Box Anchor="C,T" Offset="0,16" Size="12,2" Color="0,0,0,120" />
-                    <Box Anchor="C,T" Offset="0,18" Size="18,2" Color="0,0,0,120" />
-                    <Box Anchor="C,T" Offset="0,20" Size="24,2" Color="0,0,0,120" />
-                    <Box Anchor="C,T" Offset="0,22" Size="26,2" Color="0,0,0,120" />
-                    <Box Anchor="C,T" Offset="0,24" Size="28,2" Color="0,0,0,120" />
-                    <Box Anchor="C,T" Offset="0,26" Size="30,2" Color="0,0,0,120" />
-                    <Box Anchor="C,T" Offset="0,28" Size="32,2" Color="0,0,0,120" />
-                    <Box Anchor="C,T" Offset="0,30" Size="32,2" Color="0,0,0,120" />
-                    <Box Anchor="C,T" Offset="0,32" Size="32,2" Color="0,0,0,120" />
-                    <Box Anchor="C,T" Offset="0,34" Size="32,2" Color="0,0,0,120" />
-                    <Box Anchor="C,T" Offset="0,36" Size="30,2" Color="0,0,0,120" />
-                    <Box Anchor="C,T" Offset="0,38" Size="28,2" Color="0,0,0,120" />
-                    <Box Anchor="C,T" Offset="0,40" Size="26,2" Color="0,0,0,120" />
-                    <Box Anchor="C,T" Offset="0,42" Size="24,2" Color="0,0,0,120" />
-                    <Box Anchor="C,T" Offset="0,44" Size="18,2" Color="0,0,0,120" />
-                    <Box Anchor="C,T" Offset="0,46" Size="12,2" Color="0,0,0,120" />
-                </Container>
+                <!-- Drop shadow: single pre-rendered radial gradient (replaces 76 Box controls) -->
+                <Image ID="FlagDropShadow" Anchor="C,C" Offset="3,4" Size="96,96" Texture="UnitFlagDropShadow.dds" />
 
                 <!-- Cargo Button for Carriers smallbutton BaseButton ListItem -->
                 <Grid ID="CargoBG" BranchAlpha="1.2" Anchor="L,C" Offset="0,0" Size="45,25" Style="Grid9FrameTurns">

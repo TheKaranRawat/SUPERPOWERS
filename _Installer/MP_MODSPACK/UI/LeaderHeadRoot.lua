@@ -19,6 +19,11 @@ local FADE_OUT_SECONDS = 0.5;
 -- Fade the 3D leader/background scene too (via a black layer behind the UI)
 local FADE_BACKGROUND = true;
 
+-- Leader name / greeting panel (bottom of the screen, to the left of the buttons)
+local SPEECH_WIDTH         = 560;   -- panel width; the text wraps to this minus 70
+local SPEECH_RIGHT_MARGIN  = 260;   -- px from the right edge of the screen (the button column is ~245 wide)
+local SPEECH_BOTTOM_MARGIN = 40;    -- px from the bottom edge of the screen
+
 local g_bSceneShown = false;     -- leader scene already faded in (avoids a black dip when returning from Trade/Discuss)
 local g_bClosing = false;        -- true while the fade-out is running
 local g_fFadeOutElapsed = 0;
@@ -34,6 +39,12 @@ local bonusPadding = 16
 local innerFrameWidth = 654;
 local outerFrameWidth = 650;
 local offsetsBetweenFrames = 4;
+
+-- Apply the speech panel layout (each step guarded so a failure can never break the screen)
+pcall( function() Controls.LeaderSpeechFrame:SetSizeX( SPEECH_WIDTH ); end );
+pcall( function() Controls.LeaderSpeechBorderFrame:SetSizeX( SPEECH_WIDTH + offsetsBetweenFrames ); end );
+pcall( function() Controls.LeaderSpeech:SetWrapWidth( SPEECH_WIDTH - 70 ); end );
+pcall( function() Controls.LeaderSpeechFrame:SetOffsetVal( SPEECH_RIGHT_MARGIN, SPEECH_BOTTOM_MARGIN ); end );
 
 ----------------------------------------------------------------        
 -- FADE HELPERS
@@ -319,6 +330,7 @@ function OnShowHide( bHide )
 		CancelClose();
 		UIManager:SetUICursor(oldCursor); -- make sure we retrun the cursor to the previous state
 		--Controls.LeaderSpeech:SetText( g_strLeaveScreenText );		-- Seed the text box with something reasonable so that we don't get leftovers from somewhere else
+		LuaEvents.CivRelationsHide()
 		LuaEvents.LeaderStatsHide()
 	end
 end

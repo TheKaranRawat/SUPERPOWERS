@@ -8,9 +8,12 @@ local CONFIG = {
     SlideDuration        = 0.65,    -- how long the slide takes
     SlideDistance        = 100,     -- how far (px) the panel travels while sliding
     SlideFrom            = "LEFT",  -- "LEFT", "RIGHT", "UP" or "DOWN"
+    MarginLeft           = 15,      -- px from the left edge of the screen   (nil = use the XML Offset)
+    MarginBottom         = 15,      -- px from the bottom edge of the screen (nil = use the XML Offset)
     FadeDuration         = 1.0,     -- how long the fade takes
     CloseSpeedMultiplier = 1.0,     -- closing speed relative to opening (2.0 = twice as fast)
     DebugLog             = false,   -- print events to Lua.log
+    ShowHumanStats       = true,   -- true = show other humans' private numbers instead of "?" (testing only; reveals info in MP/hotseat)
 }
 
 --------------------------------------------------------------------------------
@@ -47,6 +50,10 @@ do
     local ok, x, y = pcall(function() return C.Panel:GetOffsetVal() end)
     if ok and x and y then g_baseX, g_baseY = x, y end
 end
+if CONFIG.MarginLeft   then g_baseX = CONFIG.MarginLeft   end
+if CONFIG.MarginBottom then g_baseY = CONFIG.MarginBottom end
+local g_origBaseX, g_origBaseY = g_baseX, g_baseY   -- LeaderHeadRoot layout, restored on every normal open
+local g_bReveal = false   -- set per-open by SimpleDiploTrade: show other humans' private numbers
 
 local SLIDE_VECTORS = {
     LEFT  = { -1,  0 },
@@ -145,6 +152,7 @@ end
 -- (teammates are allowed to see each other).
 local function IsInfoHidden(iPlayer, pl)
     if not pl:IsHuman() then return false end
+    if CONFIG.ShowHumanStats or g_bReveal then return false end
     local active = Game.GetActivePlayer()
     if iPlayer == active then return false end
     if not (Game.IsNetworkMultiPlayer() or Game.IsHotSeat()) then return false end
@@ -336,13 +344,34 @@ end
 --------------------------------------------------------------------------------
 -- EVENTS
 --------------------------------------------------------------------------------
-LuaEvents.LeaderStatsSetPlayer.Add(function(iPlayer)
-    Log("SetPlayer " .. tostring(iPlayer))
+-- bInstant (optional): show fully in place with no slide/fade, and sit at the very corner of the
+--   LuaContext that holds us (offset 0,0), so the host XML decides where the panel goes.
+--   Used by SimpleDiploTrade, where the slide animation left the panel parked off-screen.
+-- bReveal (optional): show other humans' private numbers instead of "?".
+-- Every normal call (no extra args) restores the original LeaderHeadRoot behaviour.
+LuaEvents.LeaderStatsSetPlayer.Add(function(iPlayer, bInstant, bReveal)
+    Log("SetPlayer " .. tostring(iPlayer) .. " instant=" .. tostring(bInstant) .. " reveal=" .. tostring(bReveal))
     g_iPlayer = iPlayer
+    g_bReveal = bReveal and true or false
+    if bInstant then
+        g_baseX, g_baseY = 0, 0
+        if CONFIG.DebugLog then
+            pcall(function()
+                local cw, ch = ContextPtr:GetSizeVal()
+                Log("context size " .. tostring(cw) .. "x" .. tostring(ch))
+            end)
+        end
+    else
+        g_baseX, g_baseY = g_origBaseX, g_origBaseY
+    end
     Refresh()
     -- Always start a fresh open from zero. Updates stop while the leader screen is hidden,
     -- so a previous fade/slide may have been frozen half-way; never trust old progress.
-    g_slideP, g_fadeP = 0, 0
+    if bInstant then
+        g_slideP, g_fadeP = 1, 1
+    else
+        g_slideP, g_fadeP = 0, 0
+    end
     ApplyVisual()
     OpenPanel()
 end)
@@ -376,6 +405,9 @@ end)
 
 -- No ContextPtr:SetShowHideHandler here on purpose: this context belongs to LeaderHeadRoot,
 -- which has its own handler, and registering ours would replace it.
+
+-- (The Global Relations graph is now its own always-on panel, driven by CivRelations.lua;
+-- clicking this panel no longer opens anything.)
 
 -- Initial state: invisible and parked at the slide-start position
 ApplyVisual()

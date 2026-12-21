@@ -5,16 +5,13 @@
 
 local math_max = math.max
 local math_min = math.min
-local math_ceil = math.ceil
 local math_pi = math.pi
 local math_cos = math.cos
 local math_sin = math.sin
 local pairs = pairs
 local pcall = pcall
-local string_format = string.format
 local table_insert = table.insert
 local table_remove = table.remove
-local type = type
 
 include( "EUI_utilities" )
 local IconLookup = EUI.IconLookup
@@ -33,13 +30,10 @@ local Events = Events
 local Game = Game
 local GridToWorld = GridToWorld
 local InStrategicView = InStrategicView
-local Locale = Locale
 local Map_GetPlot = Map.GetPlot
 local Map_GetPlotByIndex = Map.GetPlotByIndex
 local Mouse = Mouse
 local Players = Players
-local PreGame = PreGame
-local ReligionTypes = ReligionTypes
 local Teams = Teams
 local ToGridFromHex = ToGridFromHex
 local UI_GetUnitFlagIcon = UI.GetUnitFlagIcon
@@ -70,8 +64,6 @@ for i = -1, #Players do
 end
 local g_spareNewUnitFlags = {}
 local g_spareAirbaseFlags = {}
-local g_usedPromotions = {}
-local g_sparePromotions = {}
 
 -- Dirty-plot batching queue: stores plot INDEXES only (numbers), never plot objects
 local g_DirtyPlots = {}
@@ -81,6 +73,7 @@ local g_HasDirtyPlots = false
 local g_TempFlags = {}
 local g_TempAFlags = {}
 local g_TempGFlags = {}
+local g_TempAirbase = {}
 
 local g_activePlayerID = Game.GetActivePlayer()
 local g_activeTeamID = Game.GetActiveTeam()
@@ -91,20 +84,6 @@ local g_colorRed = Color( 1, 0, 0, 1 )
 local g_colorWhite = Color( 1, 1, 1, 1 )
 
 local DebugPrint = print
-
-local function DebugUnit( playerID, unitID, ... )
-	local player = Players[ playerID ]
-	local unit = player and player:GetUnitByID( unitID )
-	DebugPrint( "Player#", playerID, "unit#", unitID, unit and Locale.Lookup(unit:GetNameKey()), "unitXY=", unit and unit:GetX(), unit and unit:GetY(), ... )
-end
-local function DebugFlag( flag, ... )
-	if type(flag)=="table" then
-		local plot = flag.m_PlotIndex and Map_GetPlotByIndex( flag.m_PlotIndex )
-		DebugUnit( flag.m_PlayerID, flag.m_UnitID, "flagXY=", plot and plot:GetX(), plot and plot:GetY(), ... )
-	else
-		DebugPrint( "flag=", flag, ... )
-	end
-end
 
 --==========================================================
 -- Always fetch a fresh unit; never trust a cached userdata
@@ -187,6 +166,14 @@ local function SetFlagParent( flag )
 	end
 end
 
+-- Only touch the control when the offset really changes (cache is reset when a flag is recycled)
+local function SetFlagOffset( flag, x, y )
+	if flag.m_OffX ~= x or flag.m_OffY ~= y then
+		flag.m_OffX, flag.m_OffY = x, y
+		flag.Container:SetOffsetVal( x, y )
+	end
+end
+
 --==========================================================
 local function UpdatePlotFlags( plotIndex )
 	local plot = plotIndex and Map_GetPlotByIndex( plotIndex )
@@ -228,26 +215,26 @@ local function UpdatePlotFlags( plotIndex )
 
 		n = #flags
 		if n == 1 then
-			flags[1].Container:SetOffsetVal( r, y )
+			SetFlagOffset( flags[1], r, y )
 			SetFlagParent( flags[1] )
 		elseif n > 1 then
 			local a = -math_min( 35 / (n - 1), 20 )
 			local b = y - a
 			for i = n, 1, -1 do
-				flags[i].Container:SetOffsetVal( r, a * i + b )
+				SetFlagOffset( flags[i], r, a * i + b )
 				SetFlagParent( flags[i] )
 			end
 		end
 
 		n = #gflags
 		if n == 1 then
-			gflags[1].Container:SetOffsetVal( l, y )
+			SetFlagOffset( gflags[1], l, y )
 			SetFlagParent( gflags[1] )
 		elseif n > 1 then
 			local a = -math_min( 35 / (n - 1), 20 )
 			local b = y - a
 			for i = n, 1, -1 do
-				gflags[i].Container:SetOffsetVal( l, a * i + b )
+				SetFlagOffset( gflags[i], l, a * i + b )
 				SetFlagParent( gflags[i] )
 			end
 		end
@@ -271,12 +258,12 @@ local function UpdatePlotFlags( plotIndex )
 
 		n = #flags
 		if n == 1 then
-			flags[1].Container:SetOffsetVal( 0, 0 )
+			SetFlagOffset( flags[1], 0, 0 )
 			SetFlagParent( flags[1] )
 		elseif n > 1 then
 			local a = -math_min( 35 / (n - 1), 20 )
 			for i = n, 1, -1 do
-				flags[i].Container:SetOffsetVal( 0, (i - 1) * a )
+				SetFlagOffset( flags[i], 0, (i - 1) * a )
 				SetFlagParent( flags[i] )
 			end
 		end
@@ -289,6 +276,7 @@ local function UpdatePlotFlags( plotIndex )
 			flag = table_remove( g_spareAirbaseFlags )
 			if flag then
 				flag.Anchor:ChangeParent( g_AirbaseControls )
+				flag.m_Count = nil
 			else
 				flag = {}
 				ContextPtr:BuildInstanceForControl( "AirbaseFlag", flag, g_AirbaseControls )
@@ -300,10 +288,14 @@ local function UpdatePlotFlags( plotIndex )
 			flag.Button:SetVoid1( plotIndex )
 		end
 		flag.Anchor:SetHide( not plot:IsVisible( g_activeTeamID, true ) )
-		flag.Button:SetText( n )
-		flag.Button:LocalizeAndSetToolTip( "TXT_KEY_STATIONED_AIRCRAFT", n )
+		if flag.m_Count ~= n then
+			flag.m_Count = n
+			flag.Button:SetText( n )
+			flag.Button:LocalizeAndSetToolTip( "TXT_KEY_STATIONED_AIRCRAFT", n )
+		end
 	elseif flag then
 		g_AirbaseFlags[ plotIndex ] = nil
+		flag.m_Count = nil
 		flag.Anchor:ChangeParent( g_ScrapControls )
 		table_insert( g_spareAirbaseFlags, flag )
 	end
@@ -374,7 +366,7 @@ local function SetFlagSelected( flag, isSelected )
 							cargoFlag = cPlayerFlags and cPlayerFlags[ cargoUnit:GetID() ]
 							if cargoFlag then
 								g_SelectedCargo[ #g_SelectedCargo + 1 ] = cargoFlag
-								cargoFlag.Container:SetOffsetVal( math_cos( a * j + a0 ) * 38 + x, math_sin( a * j + a0 ) * 38 + y )
+								SetFlagOffset( cargoFlag, math_cos( a * j + a0 ) * 38 + x, math_sin( a * j + a0 ) * 38 + y )
 								cargoFlag.m_Parent = g_SelectedFlags
 								cargoFlag.Anchor:ChangeParent( g_SelectedFlags )
 							end
@@ -383,7 +375,8 @@ local function SetFlagSelected( flag, isSelected )
 					end
 				end
 			elseif flag.m_IsAirCraft then
-				local airbase = {}
+				local airbase = g_TempAirbase
+				for i = #airbase, 1, -1 do airbase[i] = nil end
 				for i = 0, GetPlotNumUnits( plot ) - 1 do
 					cargoUnit = GetPlotUnit( plot, i )
 					if cargoUnit then
@@ -403,7 +396,7 @@ local function SetFlagSelected( flag, isSelected )
 						g_SelectedCargo[ #g_SelectedCargo + 1 ] = cargoFlag
 						cargoFlag.m_Parent = g_SelectedFlags
 						cargoFlag.Anchor:ChangeParent( g_SelectedFlags )
-						cargoFlag.Container:SetOffsetVal( math_cos( a * i + a0 ) * 80, math_sin( a * i + a0 ) * 80 )
+						SetFlagOffset( cargoFlag, math_cos( a * i + a0 ) * 80, math_sin( a * i + a0 ) * 80 )
 					end
 				end
 			end
@@ -550,13 +543,11 @@ local function UpdateFlagHealth( flag, damage )
 		flag.HealthBar:SetHide( false )
 		flag.AlphaAnim:SetTextureOffsetVal( 64, 64 )
 		flag.FlagHighlight:SetTextureOffsetVal( 64, 128 )
-		flag.CargoBG:SetOffsetX( 35 )
 	else
 		flag.HealthBarBG:SetHide( true )
 		flag.HealthBar:SetHide( true )
 		flag.AlphaAnim:SetTextureOffsetVal( 0, 64 )
 		flag.FlagHighlight:SetTextureOffsetVal( 0, 128 )
-		flag.CargoBG:SetOffsetX( 35 )
 	end
 end
 
@@ -564,7 +555,11 @@ end
 -- Helper: Centralize flag visibility updates to eliminate flag-desync bugs
 --==========================================================
 local function RefreshFlagVisibility( flag )
-	flag.Anchor:SetHide( flag.m_IsForceHidden or flag.m_IsHiddenByFog or flag.m_IsInvisibleToActiveTeam )
+	local hide = ( flag.m_IsForceHidden or flag.m_IsHiddenByFog or flag.m_IsInvisibleToActiveTeam ) and true or false
+	if flag.m_HideCache ~= hide then
+		flag.m_HideCache = hide
+		flag.Anchor:SetHide( hide )
+	end
 end
 
 --==========================================================
@@ -588,8 +583,10 @@ local function CreateNewFlag( playerID, unitID, isSelected, isHiddenByFog, isInv
 		local isAircraft = false
 		local isCivilian = false
 		local parentContainer
+		local isGarrisoned = unit:IsGarrisoned()
 		if unit:IsCombatUnit() and not unit:IsEmbarked() then
-			parentContainer = g_MilitaryFlags
+			-- same result SetFlagParent would pick later, without a second reparent
+			parentContainer = isGarrisoned and g_GarrisonFlags or g_MilitaryFlags
 		elseif unit:GetDomainType() == DomainTypes_DOMAIN_AIR then
 			parentContainer = g_AirCraftFlags
 			isAircraft = true
@@ -607,6 +604,8 @@ local function CreateNewFlag( playerID, unitID, isSelected, isHiddenByFog, isInv
 			ContextPtr:BuildInstanceForControl( "UnitFlag", flag, parentContainer )
 			flag.Button:RegisterCallback( Mouse.eLClick, UnitFlagClicked )
 			flag.Cargo:RegisterCallback( Mouse.eLClick, CargoFlagClicked )
+			flag.CargoBG:SetOffsetX( 35 )	-- constant, only needs setting once per instance
+			flag.m_VisualState = nil
 		end
 
 		---------------------------------------------------------
@@ -623,7 +622,7 @@ local function CreateNewFlag( playerID, unitID, isSelected, isHiddenByFog, isInv
 		flag.m_TransportUnitID = nil
 		flag.m_IsAirCraft = isAircraft
 		flag.m_IsCivilian = isCivilian
-		flag.m_IsGarrisoned = unit:IsGarrisoned()
+		flag.m_IsGarrisoned = isGarrisoned
 		flag.m_IsHiddenByFog = isHiddenByFog
 		flag.m_IsInvisibleToActiveTeam = isInvisibleToActiveTeam
 		flag.m_IsForceHidden = false
@@ -633,8 +632,12 @@ local function CreateNewFlag( playerID, unitID, isSelected, isHiddenByFog, isInv
 		flag.m_MaxHitPoints = unit:GetMaxHitPoints()
 		flag.m_PlayerID = playerID
 		flag.m_UnitID = unitID
-		flag.m_VisualState = nil
+		-- NOTE: m_VisualState is deliberately kept on recycled flags: their textures still match it
 		flag.m_LastDamage = nil
+		-- reset UI-call caches so the first update after (re)use always writes
+		flag.m_HideCache = nil
+		flag.m_OffX = nil
+		flag.m_OffY = nil
 
 		---------------------------------------------------------
 		-- Set Colors
@@ -746,7 +749,8 @@ function( playerID, unitID, unitPosition )
 			local targetPlotIndex = targetPlot and targetPlot:GetPlotIndex() or nil
 			if targetPlotIndex ~= plotIndex then
 				QueuePlotUpdate( plotIndex )
-				return flag.Container:SetOffsetVal( 0, 0 )
+				SetFlagOffset( flag, 0, 0 )
+				return
 			end
 		end
 	end

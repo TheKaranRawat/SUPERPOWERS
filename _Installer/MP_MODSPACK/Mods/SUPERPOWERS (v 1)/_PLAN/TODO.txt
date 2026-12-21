@@ -656,11 +656,58 @@ ALERT WHEN INVADER CANCELLED
 	GREAT INVASION WHEN -10
 MOUNTAIN TEXTURE
 	INVADER STRENGTH PROMOTION
+	
 military tradition/naval tradition/naval
 sailors/CG
 ships vs land_domain debuff
 RANGED UNIT BUFF
 AI INTERCEPT
+	civ leader screen relationships display
+rank number diplo ribbons
+AI UNIT NAME SMALL FONT
+	nerf lumbermills auto production
+unit kill counts
+	piano key sounds when turns to next player processing
+	diplo descriptions event banner
+send alert event banner for greatest city
+	yield icons disabled
+	make it so AI will sell luxuries if it has multiples
+policy auto close return
+	make it so entering borders can trigger war but not for exploring units
+obsolete projects and wonders
+economic tooltip list sources in chart/smooth graph
+	natural wonder gold reduce
+world congress declare war
+leader stats panel stats in thousands
+alert notif list size
+GROUP NOTIFS
+HIDE NOTIF POP LOSS UNIT TRAIN
+	throttle units within borders even at war if enemy is not inside border
+	fix ai supply in dll
+prevent barbs from leaving camp
+	auto end turn toggle
+pantheons terrain
+improvement adjust
+	sound effect for events
+	little star on fully promoted units icon
+give these units names
+	prevent coop war ask/declaration of friendship ask
+greatest cities eventbanner
+auto next turn
+	event banner drop shadow
+MAP SIZE ICONS/ DIFFICULTY ICONS
+REDUCE HUGE SIZE
+display civ leader/attitude as icon
+city tile improvement rate tech
+re-enable auto spy
+make selection panel expand on larger sizes
+civ leaders give icon to notify civ type
+show policy raw effects
+ENEMY ATTACK % DAMAGE TO CITY
+empire science
+losses war exhaust
+fix deaths not being counted
+empire cities generate science
 ------------------------------------------------
 BUILDING_CITYSTATE_RESOURCE	TXT_KEY_TP_HAPPINESS_SOURCES
 UI thinks that we can't end turn, but the notification system disagrees
@@ -671,15 +718,29 @@ PROMOTION_NAVAL_RANGED_SHIP
 UNIT_ANTI_TANK_GUN
 UNIT_TANK_DESTROYER
 
-mur -> bloom
+1913 -> mp trade screen
+1914 -> mp leader screen/textures leader screen -> audio plugin
+mur -> bloom -> leader panel diplo
 krawoff -> embargo
 1913 -> water
-2023 -> shadow start
-2024 -> tilt shift -> bloom
+2023 -> shadow start -> flip model
+2024 -> tilt shift -> bloom -> civ relations panel
 2028 -> clouds
 loman2 -> fxaa
 mur -> more bloom
-2026 -> fixed bloom terrain
+2026 -> fixed bloom terrain -> performance patch
+2029 -> DLL ai diplomacy speed up
+loman -> unit select sound
+
+PATCHING
+MUR, 2026 -> PERF PATCHES
+MUR -> CITYBANNER OPTIMIZE
+TILT SHIFT -> 1912
+FXAA -> LOMAN
+BLOOM -> 1913
+CITYFLAG -> 1914
+UNITFLAG -> 2028
+plugin check -> loman2
 
 DESTROYER [UNITCOMBAT_NAVALMELEE] -> PROMOTION_DESTROYER_COMBAT	(destroyer)
 CRUISER [UNITCOMBAT_NAVALRANGED] -> PROMOTION_ANTI_AIR_SHIP (ciws) 	PROMOTION_NAVAL_RANGED_CRUISER (cruiser)

@@ -1345,7 +1345,7 @@
 			<Text>8 players with 6 City States.</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_WORLD_LARGE_HELP">
-			<Text>0 players with 7 City States.</Text>
+			<Text>9 players with 7 City States.</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_WORLD_HUGE_HELP">
 			<Text>10 players with 8 City States.</Text>
@@ -1416,7 +1416,10 @@
 			<Text>{1_Num} from Local Happiness</Text>
 		</Replace>
 
-		
+		<Row Tag="TXT_KEY_NOTIFICATION_SUMMARY_AI_TRADE_OFFER"><Text>[ICON_INTERNATIONAL_TRADE] Trade Offer</Text></Row>
+		<Row Tag="TXT_KEY_NOTIFICATION_SUMMARY_AI_DEMAND"><Text>[ICON_WAR] Demand</Text></Row>
+		<Row Tag="TXT_KEY_NOTIFICATION_SUMMARY_AI_DECLARED_WAR"><Text>[ICON_WAR] War Declared!</Text></Row>
+		<Row Tag="TXT_KEY_NOTIFICATION_SUMMARY_AI_APPROACHES"><Text>[ICON_DIPLOMAT] {1_CivName} Approaches</Text></Row>
 
 
 		

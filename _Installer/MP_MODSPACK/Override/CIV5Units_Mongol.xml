@@ -46341,6 +46341,146 @@ The second sack of Ulundi is considered by historians to be the definitive end o
 				Owing to its position as a trading state between East and West, Trebizond became a hub for merchants travelling between these two worlds. The famed Venetian merchant, Marco Polo, made his way back from Asia via Trebizond in 1295.[NEWLINE][NEWLINE]The British confectioner, Cadbury’s, sources most of its hazelnuts from present-day Trebzon.[NEWLINE][NEWLINE]The Towers of Trebizond, by Scottish author Rose Macaulay, takes inspiration from the majestic architecture constructed during Trebizond’s golden age.
 			</Text>
 		</Replace>
+		<Replace Tag="TXT_KEY_CIVREL_KEY_AFRAID"> 
+			<Text>
+				Afraid
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_CIVREL_KEY_DECLARATION_OF_FRIENDSHIP"> 
+			<Text>
+				Declaration of Friendship
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_CIVREL_KEY_DEFENSIVE_PACT"> 
+			<Text>
+				Defensive Pact
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_CIVREL_KEY_DENOUNCEMENT"> 
+			<Text>
+				Denouncing
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_CIVREL_KEY_FRIENDLY"> 
+			<Text>
+				Friendly
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_CIVREL_KEY_GPT"> 
+			<Text>
+				Gold per Turn
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_CIVREL_KEY_GUARDED"> 
+			<Text>
+				Guarded
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_CIVREL_KEY_HOSTILE"> 
+			<Text>
+				Hostile
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_CIVREL_KEY_NEUTRAL"> 
+			<Text>
+				Neutral
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_CIVREL_KEY_OPEN_BORDERS"> 
+			<Text>
+				Open Borders
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_CIVREL_KEY_RESEARCH_AGREEMENT"> 
+			<Text>
+				Research Agreement
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_CIVREL_KEY_RESOURCE"> 
+			<Text>
+				Resource
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_CIVREL_KEY_TRADEROUTE"> 
+			<Text>
+				Trade Route
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_CIVREL_KEY_WAR"> 
+			<Text>
+				War
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_CIVREL_OF_THE"> 
+			<Text>
+				of the
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_CIVREL_RESET"> 
+			<Text>
+				Reset Selections
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_CIVREL_TIP_EXPORTS"> 
+			<Text>
+				Exports
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_CIVREL_TIP_FROM"> 
+			<Text>
+				from
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_CIVREL_TIP_GPT_FROM"> 
+			<Text>
+				GPT from
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_CIVREL_TIP_GPT_TO"> 
+			<Text>
+				GPT to
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_CIVREL_TIP_IMPORTS"> 
+			<Text>
+				Imports
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_CIVREL_TIP_RESEARCH"> 
+			<Text>
+				Research Agreements
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_CIVREL_TIP_TO"> 
+			<Text>
+				to
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_CIVREL_TIP_TRADEROUTES"> 
+			<Text>
+				Trade Routes
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_CIVREL_TITLE"> 
+			<Text>
+				Global Relations
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_CIVREL_VIEW_ATTITUDE"> 
+			<Text>
+				Attitude
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_CIVREL_VIEW_ECONOMIC"> 
+			<Text>
+				Economic
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_CIVREL_VIEW_POLITICAL"> 
+			<Text>
+				Political
+			</Text>
+		</Replace>
 		<Replace Tag="TXT_KEY_CIVS_FORMAT"> 
 			<Text>
 				Civilizations: {1_number}
@@ -102653,6 +102793,26 @@ The ship has weather'd every rack; the prize we sought is won."
 				ADD REFORMATION BELIEF
 			</Text>
 		</Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_SUMMARY_AI_APPROACHES"> 
+			<Text>
+				[ICON_DIPLOMAT] {1_CivName} Approaches
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_SUMMARY_AI_DECLARED_WAR"> 
+			<Text>
+				[ICON_WAR] War Declared!
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_SUMMARY_AI_DEMAND"> 
+			<Text>
+				[ICON_WAR] Demand
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_SUMMARY_AI_TRADE_OFFER"> 
+			<Text>
+				[ICON_INTERNATIONAL_TRADE] Trade Offer
+			</Text>
+		</Replace>
 		<Replace Tag="TXT_KEY_NOTIFICATION_SUMMARY_ALREADY_CREATED_PANTHEON"> 
 			<Text>
 				Pantheon already founded
@@ -130217,7 +130377,7 @@ The ship has weather'd every rack; the prize we sought is won."
 		</Replace>
 		<Replace Tag="TXT_KEY_SP_VERSION"> 
 			<Text>
-				2.2.7
+				2.3.1
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_SS_BOOSTER"> 
@@ -150343,7 +150503,7 @@ The ship has weather'd every rack; the prize we sought is won."
 		</Replace>
 		<Replace Tag="TXT_KEY_WORLD_LARGE_HELP"> 
 			<Text>
-				0 players with 7 City States.
+				9 players with 7 City States.
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_WORLD_SIZE"> 

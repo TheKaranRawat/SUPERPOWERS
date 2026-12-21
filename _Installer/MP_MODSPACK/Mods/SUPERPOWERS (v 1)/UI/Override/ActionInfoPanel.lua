@@ -119,6 +119,9 @@ local FLASHING_SCIENCE    = 2
 local FLASHING_PRODUCTION = 3
 local FLASHING_FREE_TECH  = 4
 
+local g_rankFont      = "CoolveticaItalic20"  -- font for #2, #3, ...
+local g_rankFirstFont = "CoolveticaItalic20"  -- font for #1 (change to make #1 stand out)
+
 --==========================================================
 -- Utilities
 --==========================================================
@@ -424,6 +427,32 @@ local g_NotificationButtons = {}
 local g_notificationNames = {}
 local g_notificationBundled = {}
 
+-- Notification types that render in their own stack instead of the vertical one
+-- Trade offer icons in the order they were added; the last one is the leftmost in the row
+local g_tradeInstances = {}
+
+local function UpdateTradeLabels()
+	local last = #g_tradeInstances
+	for i, instance in ipairs( g_tradeInstances ) do
+		if i == last then
+			if instance.FingerBox:IsHidden() then
+				instance.FingerBox:SetHide( false )
+				instance.FingerBox:BranchResetAnimation()
+			end
+		else
+			instance.FingerBox:SetHide( true )
+		end
+	end
+end
+
+local g_notificationStacks = {}
+do
+	local dealReceived = NotificationTypes.NOTIFICATION_PLAYER_DEAL_RECEIVED
+	if dealReceived then
+		g_notificationStacks[ dealReceived ] = Controls.TradeStack
+	end
+end
+
 --==========================================================
 -- List of notification types we can handle
 --	Notification					Group		Bundled?
@@ -481,7 +510,7 @@ for k, v, w in ([[
 	NOTIFICATION_DEAL_EXPIRED_TRADE_AGREEMENT	DiplomacyX		B
 	NOTIFICATION_TECH_AWARD				TechAward
 	NOTIFICATION_PLAYER_DEAL			Diplomacy
-	NOTIFICATION_PLAYER_DEAL_RECEIVED		Diplomacy		B
+	NOTIFICATION_PLAYER_DEAL_RECEIVED		DiplomacyCheck
 	NOTIFICATION_PLAYER_DEAL_RESOLVED		Diplomacy		B
 	NOTIFICATION_PROJECT_COMPLETED			ProjectConstructed	B
 
@@ -612,6 +641,9 @@ end
 -- Process Notifications and Civilization Stack Sizes
 --==========================================================
 local function ProcessStackSizes( resetCivPanelElevator )
+
+	Controls.TradeStack:CalculateSize()
+	Controls.TradeStack:ReprocessAnchoring()
 
 	local maxTotalStackHeight, smallStackHeight
 	if g_leaderMode then
@@ -753,10 +785,11 @@ local notificationDisplay = {
 		end
 --]]
 local function SetupNotification( instance, sequence, Id, type, toolTip, strSummary, iGameValue, iExtraGameData, playerID )
-
+	local rawMessage = toolTip	-- original text, before the tooltip is decorated below
 	if sequence then
 		instance.Sequence = sequence
 		Id, type, toolTip, strSummary, iGameValue, iExtraGameData, playerID = unpack( instance[ sequence ] )
+		rawMessage = toolTip
 --DEBUG analysis ONLY
 --for k,v in pairs(NotificationTypes) do if v==type then toolTip = "[COLOR_RED]" .. k .. "[/COLOR][NEWLINE]" .. toolTip break end end
 --toolTip = " [COLOR_YELLOW]Id = "..Id..", data1 = "..tostring(iGameValue)..", data2 = "..tostring(iExtraGameData).."[/COLOR][NEWLINE]"..toolTip
@@ -842,7 +875,11 @@ local function SetupNotification( instance, sequence, Id, type, toolTip, strSumm
 			CivIconHookup( iGameValue, 45, instance.Peace1Image, instance.Civ1IconBG, instance.Civ1IconShadow, false, true )
 			local team = Teams[iExtraGameData]
 			return CivIconHookup( team and team:GetLeaderID() or -1, 45, instance.Peace2Image, instance.Civ2IconBG, instance.Civ2IconShadow, false, true )
-
+		elseif type == NotificationTypes.NOTIFICATION_PLAYER_DEAL_RECEIVED then
+			-- corner text: the [ICON_...] tag at the start of the title, if it has one
+			instance.CornerText:SetText( strSummary:match( "^%s*(%[ICON_[%w_]+%])" ) or "" )
+			-- iExtraGameData = player ID of the civ making the offer (set by the DLL)
+			return CivIconHookup( iExtraGameData or -1, 45, instance.CivIcon, instance.CivIconBG, instance.CivIconShadow, false, true )
 		elseif type == NotificationTypes.NOTIFICATION_CITY_TILE then
 			local plot = GetPlotByIndex( iGameValue )
 			local info = plot and plot:GetResourceType( g_activeTeamID )
@@ -963,6 +1000,7 @@ function( Id, type, ... ) -- toolTip, strSummary, iGameValue, iExtraGameData, pl
 	if g_ignoredNotifications[type] then return end
 	local name = not g_ActiveNotifications[ Id ] and (g_notificationNames[ type ] or "Generic")
 	if name then
+		local stack = g_notificationStacks[ type ] or Controls_SmallStack
 		local button = Controls[ name ]
 		local bundled = button or g_notificationBundled[ type ]
 		local index = bundled and name or Id
@@ -982,11 +1020,13 @@ function( Id, type, ... ) -- toolTip, strSummary, iGameValue, iExtraGameData, pl
 				instance = g_SpareNotifications[ name ]
 				instance = instance and remove( instance )
 				if instance then
-					instance.Container:ChangeParent( Controls_SmallStack )
+					--instance.Container:ChangeParent( Controls_SmallStack )
+					instance.Container:ChangeParent( stack )
 					button = instance.Button
 				else
 					instance = {}
-					ContextPtr:BuildInstanceForControl( name, instance, Controls_SmallStack )
+					--ContextPtr:BuildInstanceForControl( name, instance, Controls_SmallStack )
+					ContextPtr:BuildInstanceForControl( name, instance, stack )
 					instance.Name = name
 					button = instance.Button
 					button:RegisterCallback( Mouse.eLClick, GenericLeftClick )
@@ -999,6 +1039,9 @@ function( Id, type, ... ) -- toolTip, strSummary, iGameValue, iExtraGameData, pl
 				instance.Container:BranchResetAnimation()
 			end
 			g_NotificationButtons[ index ] = instance
+			if g_notificationStacks[ type ] and instance.FingerBox then
+				insert( g_tradeInstances, instance )
+			end
 			button:SetVoid1( Id )
 		end
 		if bundled then
@@ -1007,7 +1050,7 @@ function( Id, type, ... ) -- toolTip, strSummary, iGameValue, iExtraGameData, pl
 		else
 			SetupNotification( instance, nil, Id, type, ... )
 		end
-
+		UpdateTradeLabels()
 		ProcessStackSizes( true )
 	end
 end)
@@ -1025,6 +1068,12 @@ local function RemoveNotificationID( Id )
 			-- Remove bundle item which corresponds to Id
 			if instance[i][ 1 ] == Id then
 				remove( instance, i )
+				break
+			end
+		end
+		for i, v in ipairs( g_tradeInstances ) do
+			if v == instance then
+				remove( g_tradeInstances, i )
 				break
 			end
 		end
@@ -1054,6 +1103,7 @@ local function RemoveNotificationID( Id )
 			SetupNotification( instance, sequence )
 		end
 	end
+	UpdateTradeLabels()
 end
 
 Events.NotificationRemoved.Add(
@@ -1329,7 +1379,7 @@ local function UpdateCivList()
 				instance.Button:SetColor( color )
 
 				-- Set Score
-				instance.Score:SetText( player:GetScore() )
+				--instance.Score:SetText( player:GetScore() )
 
 				local theirTradeItems = {}
 				local ourTradeItems = {}
@@ -1433,6 +1483,26 @@ local function UpdateCivList()
 				instance.Button:SetHide( true )
 			end
 		end
+		Controls.MajorStack:SortChildren( SortMajorStack )
+
+		-- Rank the visible civs using the same ordering as the ribbon sort
+		local ranked = {}
+		for _, instance in pairs( g_majorControlTable ) do
+			if not instance.Button:IsHidden() then
+				insert( ranked, instance )
+			end
+		end
+		table.sort( ranked, SortStack )
+		for rank, instance in ipairs( ranked ) do
+			if rank == 1 then
+				instance.Score:SetFontByName( g_rankFirstFont )
+				instance.Score:SetText( "[COLOR_NEGATIVE_TEXT]#" .. rank .. "[ENDCOLOR]" )
+			else
+				instance.Score:SetFontByName( g_rankFont )
+				instance.Score:SetText( "#" .. rank )
+			end
+		end
+
 		Controls.MajorStack:SortChildren( SortMajorStack )
 
 		-- Show the CityStates we know

@@ -18,7 +18,6 @@ local insert		= table.insert
 local remove		= table.remove
 local sort			= table.sort
 local smaller		= math.min
-local random		= math.random
 local maxEntries	= g_MaxEntries
 local maxScore		= g_MaxScore
 local bExpansion	= g_IsGnK or g_IsBNW
@@ -31,88 +30,123 @@ local wonderKey		= bExpansion and "HOLYCITY" or "WONDERS"
 local saveData		= Modding.OpenSaveData();
 local print			= bDisablePrint and function() end or print
 --------------------------------------------------------------------
-local yieldType;
+--------------------------------------------------------------------
+-- Score category getters. Each takes (city, name) and returns a number.
+-- Every getter is called exactly ONCE per city per category (see
+-- GetCitiesByScore), instead of twice per sort comparison.
+--------------------------------------------------------------------
 local GetHolyCityCount = function(x) return (bExpansion and x:IsHolyCityAnyReligion()) and 2 or 0 end
 local GetWonderCount = function(x) return x:GetNumWorldWonders() + GetHolyCityCount(x) end
 local GetPopulation = function(x) return x:GetRealPopulation() end
-local GetYieldRate = function(x) return x:GetYieldRateTimes100(yieldType) end
 local GetCulture = function(x) return x:GetJONSCulturePerTurn() end
 local GetHappiness = function(x) return not x:IsResistance() and x:GetLocalHappiness() or 0 end
 local GetFaith = function(x) return x:GetFaithPerTurn() end
 local GetTourism = function(x) return x:GetBaseTourism() end
-local GetHealth = function(x) 
-	local t = g_Properties.gCityHealthList or {}
-	local name = x:GetName()
-	local n = #t
-	for i = 1, n do
-		local v = t[i]
-		if (v.city:GetName() == name) then
-			return v.health
+local function YieldGetter(yieldKey)
+	return function(x) return x:GetYieldRateTimes100(YieldTypes[yieldKey]) end
+end
+local GetProduction = YieldGetter("YIELD_PRODUCTION")
+local GetGold = YieldGetter("YIELD_GOLD")
+local GetScience = YieldGetter("YIELD_SCIENCE")
+
+-- Health used to be found by scanning the whole health list for every call
+-- (O(cities) per lookup, inside a sort comparator = very slow). Build a
+-- name -> health map once per scoring pass instead. First match wins, same
+-- as the old linear scan.
+local function BuildHealthLookup()
+	local lookup = {}
+	local t = g_Properties.gCityHealthList
+	if t then
+		for i = 1, #t do
+			local v = t[i]
+			if v and v.city then
+				local name = v.city:GetName()
+				if lookup[name] == nil then
+					lookup[name] = v.health
+				end
+			end
 		end
 	end
-	return 0
+	return lookup
+end
+
+-- Fixed, ordered category list (pairs() order is not guaranteed).
+local function GetScoreOptions(healthLookup)
+	return {
+		{ key = wonderKey,	func = GetWonderCount,	run = true },
+		{ key = "POP",		func = GetPopulation,	run = true },
+		{ key = "PROD",		func = GetProduction,	run = true },
+		{ key = "GOLD",		func = GetGold,			run = true },
+		{ key = "SCIENCE",	func = GetScience,		run = bScience },
+		{ key = "CULTURE",	func = GetCulture,		run = bCulture },
+		{ key = "HAPPY",	func = GetHappiness,	run = (bExpansion and bHappy) },
+		{ key = "FAITH",	func = GetFaith,		run = (bExpansion and bFaith) },
+		{ key = "TOURISM",	func = GetTourism,		run = (g_IsBNW and bCulture) },
+		{ key = "HEALTH",	run = bHealth, func = function(x, name) return healthLookup[name] or 0 end },
+	}
+end
+--------------------------------------------------------------------
+-- Score one category. Values are read once per city and cached, only
+-- cities with a value > 0 are sorted, and the sort compares plain numbers.
+local function ScoreCategory(entries, n, key, func)
+	local ranked, vals, count = {}, {}, 0
+	for i = 1, n do
+		local e = entries[i]
+		local v = func(e.city, e.name)
+		if v and v > 0 then
+			count = count + 1
+			ranked[count] = e
+			vals[e] = v
+		end
+	end
+
+	sort(ranked, function(a, b) return vals[a] > vals[b] end)
+
+	local score = maxScore
+	local p_value = 0
+	for i = 1, count do
+		if score <= 0 then break end
+		local entry = ranked[i]
+		local c_value = vals[entry]
+		if i > 1 and c_value < p_value then
+			score = score - 1
+		end
+		p_value = c_value
+		entry.details[key] = score
+		entry.score = entry.score + score
+	end
 end
 --------------------------------------------------------------------
 function GetCitiesByScore()
 	local sortList = {}
-	
+	local n = 0
+
 	for i = 0, GameDefines.MAX_MAJOR_CIVS - 1, 1 do
 		local player = Players[i]
 		if player and player:IsAlive() then
 			for city in player:Cities() do
-				insert(sortList, { city=city, score=0, details={} });
+				n = n + 1
+				-- name/owner/id are cached for the final tie-break sort
+				sortList[n] = { city=city, score=0, details={}, name=city:GetName(), owner=i, id=city:GetID() };
 			end
 		end
 	end
-	
-	local n = #sortList
-	if n > 0 then 
-		local scoreOptions = {
-			[wonderKey]	= { func=GetWonderCount, run=true },
-			["POP"]		= { func=GetPopulation, run=true },
-			["PROD"]	= { func=GetYieldRate, type=YieldTypes.YIELD_PRODUCTION, run=true },
-			["GOLD"]	= { func=GetYieldRate, type=YieldTypes.YIELD_GOLD, run=true },
-			["SCIENCE"]	= { func=GetYieldRate, type=YieldTypes.YIELD_SCIENCE, run=bScience },
-			["CULTURE"]	= { func=GetCulture, run=bCulture },
-			["HAPPY"]	= { func=GetHappiness, run=(bExpansion and bHappy) },
-			["FAITH"]	= { func=GetFaith, run=(bExpansion and bFaith) },
-			["TOURISM"]	= { func=GetTourism, run=(g_IsBNW and bCulture) },
-			["HEALTH"]	= { func=GetHealth, run=bHealth },
-		}
-		local UpdateScore = function(func, key)
-			sort(sortList, function(x, y) return func(x.city) > func(y.city) end)
-			local score = maxScore
-			local p_value = 0
-			for i = 1, n do
-				if score > 0 then
-					local entry = sortList[i]
-					local c_value = func(entry.city)
-					if c_value > 0 then
-						if i > 1 then
-							if c_value < p_value then
-								score = score - 1
-							end
-						end
-						p_value = c_value
-						entry.details[key] = score
-						entry.score = entry.score + score
-					else
-						break;
-					end
-				else
-					break;
-				end
+
+	if n > 0 then
+		local options = GetScoreOptions(bHealth and BuildHealthLookup() or {})
+		for _, opt in ipairs(options) do
+			if opt.run then
+				ScoreCategory(sortList, n, opt.key, opt.func)
 			end
 		end
 
-		for key,v in pairs(scoreOptions) do
-			if v.run then
-				if v.type then yieldType=v.type end
-				UpdateScore(v.func, key);
-			end
-		end
-		
-		sort(sortList, function(x, y) if (x.score == y.score) then return (x.city:GetName() < y.city:GetName()) else return (x.score > y.score) end end)
+		-- Fully deterministic ordering: identical on every machine in multiplayer
+		sort(sortList, function(x, y)
+			if x.score ~= y.score then return x.score > y.score end
+			if x.name ~= y.name then return x.name < y.name end
+			if x.owner ~= y.owner then return x.owner < y.owner end
+			return x.id < y.id
+		end)
 	end
 
 	return sortList
@@ -120,6 +154,7 @@ end
 --------------------------------------------------------------------
 function DoGreatestCityWinner(eraID)
 	local cities = GetCitiesByScore();
+	if #cities == 0 then return end	-- no living cities, nothing to crown
 	local bestScore = cities[1].score
 	if bestScore > 0 then
 		local winners = 0
@@ -131,7 +166,11 @@ function DoGreatestCityWinner(eraID)
 			end
         end
 
-		local city = cities[random(winners)].city
+		-- Deterministic tie-break (was math.random, which differs per client and
+		-- can desync multiplayer). The list is already in a fixed order, and
+		-- era + game turn are identical for every player.
+		local pick = ((eraID * 31 + Game.GetGameTurn()) % winners) + 1
+		local city = cities[pick].city
 		local x, y = city:GetX(), city:GetY()
 		local t = GetHallOfFameCities()
 		

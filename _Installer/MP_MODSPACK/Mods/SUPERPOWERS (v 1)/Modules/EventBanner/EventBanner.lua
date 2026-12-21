@@ -72,7 +72,7 @@ include("IconSupport")
 -- CONFIG: timing / look
 -------------------------------------------------
 local SLIDE_TIME      = 1.5   -- seconds for slide in / out (match Speed in the XML)
-local HOLD_TIME       = 11.0    -- seconds the banner stays fully shown
+local HOLD_TIME       = 9.0    -- seconds the banner stays fully shown
 local GAP_TIME        = 0.80   -- pause between queued banners
 local MAX_QUEUE       = 8      -- oldest queued banner is dropped beyond this
 local CIV_ICON_SIZE   = 128    -- must match the civ icon images in EventBanner.xml

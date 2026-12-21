@@ -16,6 +16,9 @@
     <SlideAnim ID="BannerSlide" Anchor="C,T" Size="588,128"
                Start="0,-150" End="0,0" Speed="3" Function="Root" Cycle="Once" Stopped="1">
 
+      <!-- Drop shadow: first child = drawn underneath everything, slides/fades with the banner -->
+      <Image ID="BannerShadow" Anchor="C,C" Offset="0,0" Size="652,192" Texture="EventBannerShadow.dds"/>
+
       <!-- Translucent background box (drawn first = underneath the icons) -->
       <Box ID="BG" Anchor="C,C" Size="460,88" Color="8,12,20,205"/>
       <!-- Thin top highlight along the box's top edge -->
