@@ -23,7 +23,7 @@ end
 -- Capped so they can't flood the log.
 local diagCount = 0
 local function diag(msg)
-    if diagCount < 40 then
+    if diagCount < 60 then
         diagCount = diagCount + 1
         print("TurnPing_UI: " .. msg)
     end
@@ -45,6 +45,7 @@ end
 
 ------------------------------------------------------------------------------------------
 -- Multiplayer: another human finished their turn / you are the last one still playing
+--   CIV_TURN_PLAYER_DONE <playerID>      CIV_TURN_LAST_PLAYER <turn>
 ------------------------------------------------------------------------------------------
 local MAXP = (GameDefines and GameDefines.MAX_MAJOR_CIVS) or 22
 local curTurn      = -1
@@ -124,9 +125,46 @@ hook("mp-player-done", function() return GameEvents.PlayerDoneTurn end, safe(fun
     markDone(pid)
 end))
 
--- Fallback detectors: lobby/player status updates, and a light check every ~30 frames.
+-- Fallback detector: lobby/player status updates.
 hook("mp-player-updated", function() return Events.MultiplayerGamePlayerUpdated end, safe(function() scan() end))
 
+------------------------------------------------------------------------------------------
+-- Your own cities: puppeted / razing started (state changes), tracked by a light check.
+--   CIV_TURN_CITY_PUPPETED <x> <y>      CIV_TURN_CITY_RAZE_STARTED <x> <y>
+-- A city seen for the first time (game load, newly founded/captured) only records its state,
+-- so loading a save never makes noise.
+------------------------------------------------------------------------------------------
+local cityState = {}   -- [cityID] = { puppet = bool, razing = bool }
+
+local function scanCities()
+    local me = Game.GetActivePlayer()
+    local p = Players[me]
+    if not (p and p:IsAlive()) then return end
+    local seen = {}
+    for city in p:Cities() do
+        local id = city:GetID()
+        seen[id] = true
+        local puppet = city:IsPuppet() and true or false
+        local razing = city:IsRazing() and true or false
+        local st = cityState[id]
+        if st then
+            if puppet and not st.puppet then
+                ping("CITY_PUPPETED", tostring(city:GetX()) .. " " .. tostring(city:GetY()))
+            end
+            if razing and not st.razing then
+                ping("CITY_RAZE_STARTED", tostring(city:GetX()) .. " " .. tostring(city:GetY()))
+            end
+            st.puppet, st.razing = puppet, razing
+        else
+            cityState[id] = { puppet = puppet, razing = razing }
+        end
+    end
+    for id in pairs(cityState) do
+        if not seen[id] then cityState[id] = nil end
+    end
+end
+
+-- One light check roughly every 30 frames drives both the multiplayer fallback and the city check.
 local frames = 0
 local okPoll = pcall(function()
     ContextPtr:SetUpdate(function()
@@ -134,10 +172,11 @@ local okPoll = pcall(function()
         if frames >= 30 then
             frames = 0
             safe(scan)()
+            safe(scanCities)()
         end
     end)
 end)
-print("TurnPing_UI: hook mp-poll " .. (okPoll and "ok" or "FAILED (no per-frame update)"))
+print("TurnPing_UI: hook poll " .. (okPoll and "ok" or "FAILED (no per-frame update; city checks then run at turn start and after captures only)"))
 
 ------------------------------------------------------------------------------------------
 -- 0. It's your turn (after AI turns finish) -> CIV_TURN_READY <turn>
@@ -150,6 +189,7 @@ hook("turn-ready", function() return Events.ActivePlayerTurnStart end, function(
         ping("READY", turn)
     end
     safe(scan)()                      -- (multiplayer) note who is active at turn start
+    safe(scanCities)()
 end)
 
 ------------------------------------------------------------------------------------------
@@ -160,17 +200,97 @@ hook("nuke", function() return GameEvents.NuclearDetonation end, function(player
 end)
 
 ------------------------------------------------------------------------------------------
--- 2 + 3. A city changes hands.
---   you take a city        -> CIV_TURN_CITY_CAPTURED <x> <y>
---   you lose one of yours  -> CIV_TURN_CITY_LOST <x> <y>
+-- 2. City changes hands (args: oldOwner, isCapital, x, y, newOwner, population, isConquest)
+--   you take a city                         -> CIV_TURN_CITY_CAPTURED <x> <y>
+--   you lose one of yours                   -> CIV_TURN_CITY_LOST <x> <y>
+--   you hand a city back to its original
+--   owner without conquest (liberation)     -> CIV_TURN_CITY_LIBERATED <x> <y>
 ------------------------------------------------------------------------------------------
+local function cityAt(x, y)
+    local ok, city = pcall(function() return Map.GetPlot(x, y):GetPlotCity() end)
+    if ok then return city end
+    return nil
+end
+
 hook("city-captured", function() return GameEvents.CityCaptureComplete end,
-    function(oldOwnerID, isCapital, x, y, newOwnerID, ...)
+    safe(function(oldOwnerID, isCapital, x, y, newOwnerID, pop, isConquest)
         local me = Game.GetActivePlayer()
         if oldOwnerID == newOwnerID then return end
-        if newOwnerID == me then
-            ping("CITY_CAPTURED", tostring(x) .. " " .. tostring(y))
-        elseif oldOwnerID == me then
-            ping("CITY_LOST", tostring(x) .. " " .. tostring(y))
+        local where = tostring(x) .. " " .. tostring(y)
+        if diagCount < 20 then
+            diag("CityCaptureComplete old=" .. tostring(oldOwnerID) .. " new=" .. tostring(newOwnerID) ..
+                 " conquest=" .. tostring(isConquest) .. " at " .. where)
         end
-    end)
+        local liberated = false
+        if oldOwnerID == me and newOwnerID ~= me and (isConquest == false or isConquest == 0) then
+            local city = cityAt(x, y)
+            local ok, orig = pcall(function() return city:GetOriginalOwner() end)
+            liberated = ok and orig == newOwnerID
+        end
+        if liberated then
+            ping("CITY_LIBERATED", where)
+        elseif newOwnerID == me then
+            ping("CITY_CAPTURED", where)
+        elseif oldOwnerID == me then
+            ping("CITY_LOST", where)
+        end
+        safe(scanCities)()
+    end))
+
+------------------------------------------------------------------------------------------
+-- 3. A city is founded by you -> CIV_TURN_CITY_FOUNDED <x> <y>
+------------------------------------------------------------------------------------------
+hook("city-founded", function() return GameEvents.PlayerCityFounded end, safe(function(playerID, x, y)
+    if playerID == Game.GetActivePlayer() then
+        ping("CITY_FOUNDED", tostring(x) .. " " .. tostring(y))
+    end
+end))
+
+------------------------------------------------------------------------------------------
+-- 4. A city is destroyed (razing finished, or razed by an enemy) where you were involved
+--    -> CIV_TURN_CITY_RAZED <playerID of former owner>
+------------------------------------------------------------------------------------------
+hook("city-destroyed", function() return Events.SerialEventCityDestroyed end,
+    safe(function(hexPos, playerID, cityID, newPlayerID)
+        local me = Game.GetActivePlayer()
+        if playerID == me or newPlayerID == me then
+            ping("CITY_RAZED", playerID)
+        end
+    end))
+
+------------------------------------------------------------------------------------------
+-- 5. Wars. Assumes the first team in the event is the one that declared.
+--   you declare war                  -> CIV_TURN_WAR_YOU_DECLARED <their team>
+--   war is declared on you           -> CIV_TURN_WAR_ON_YOU <their team>
+-- Barbarians are ignored. The first few raw events are logged so you can verify who is who.
+------------------------------------------------------------------------------------------
+local warTurn, warSeen = -1, {}
+hook("war", function() return Events.WarStateChanged end, safe(function(team1, team2, isWar)
+    if not isWar then return end
+    local barb = GameDefines and GameDefines.BARBARIAN_TEAM
+    if barb and (team1 == barb or team2 == barb) then return end
+    local turn = Game.GetGameTurn()
+    if turn ~= warTurn then warTurn, warSeen = turn, {} end
+    local key = tostring(team1) .. ">" .. tostring(team2)
+    if warSeen[key] then return end
+    warSeen[key] = true
+
+    local myTeam = Players[Game.GetActivePlayer()]:GetTeam()
+    diag("WarStateChanged team1=" .. tostring(team1) .. " team2=" .. tostring(team2) .. " myTeam=" .. tostring(myTeam))
+    if team1 == myTeam and team2 ~= myTeam then
+        ping("WAR_YOU_DECLARED", team2)
+    elseif team2 == myTeam and team1 ~= myTeam then
+        ping("WAR_ON_YOU", team1)
+    end
+end))
+
+------------------------------------------------------------------------------------------
+-- 6. Your team finishes researching a technology -> CIV_TURN_TECH_RESEARCHED <TECH_TYPE>
+------------------------------------------------------------------------------------------
+hook("tech", function() return GameEvents.TeamTechResearched end, safe(function(teamID, techID, change)
+    if teamID ~= Players[Game.GetActivePlayer()]:GetTeam() then return end
+    if type(change) == "number" and change <= 0 then return end
+    local name = techID
+    pcall(function() name = GameInfo.Technologies[techID].Type end)
+    ping("TECH_RESEARCHED", name)
+end))

@@ -791,11 +791,11 @@
 	<Policy_BuildingClassHappiness>
 
 		<!-- REPUBLIC CITY SIZE UNHAPPINESS REDUCTION -->
-		<!--<Row>
+		<Row>
 			<PolicyType>POLICY_MONARCHY</PolicyType>
 			<BuildingClassType>BUILDINGCLASS_CITY_SIZE_SMALL</BuildingClassType>
 			<Happiness>1</Happiness>
-		</Row>-->
+		</Row>
 		<Row>
 			<PolicyType>POLICY_MONARCHY</PolicyType>
 			<BuildingClassType>BUILDINGCLASS_CITY_SIZE_MEDIUM</BuildingClassType>

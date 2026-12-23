@@ -72,6 +72,32 @@ local function Sum(list)
   return t
 end
 
+-- Runs an entry point so a bad value is logged to Lua.log instead of breaking the UI.
+local function Safe(label, fn, ...)
+  local ok, err = pcall(fn, ...)
+  if not ok then print("BudgetOverview " .. label .. " failed: " .. tostring(err)) end
+  return ok
+end
+
+-- The local player, or nil when there is no budget to show (observer, dead, not ready).
+local function ActivePlayer()
+  local pid = Game.GetActivePlayer()
+  local player = Players[pid]
+  if not player or not player:IsAlive() then return nil end
+  if player.IsObserver and player:IsObserver() then return nil end
+  return player, pid
+end
+
+local specialistIDs          -- the database never changes mid-game, so read it once
+local function SpecialistIDs()
+  if not specialistIDs then
+    local ids = {}
+    for info in GameInfo.Specialists() do table.insert(ids, info.ID) end
+    specialistIDs = ids
+  end
+  return specialistIDs
+end
+
 ---------------------------------------------------------------- HISTORY
 -- Stored in the local mod save-data (not synced, so it cannot desync).
 local saveData
@@ -86,10 +112,10 @@ local function LoadHistory(pid)
     pcall(function()
       local now = Game.GetGameTurn()
       for turn = math.max(0, now - MAX_HISTORY), now do
-        local p = saveData.GetValue(Key(pid, turn, "P"))
-        local g = saveData.GetValue(Key(pid, turn, "G"))
-        local n = saveData.GetValue(Key(pid, turn, "N"))   -- absent in older saves
-        local e = saveData.GetValue(Key(pid, turn, "E"))   -- absent in older saves
+        local p = tonumber(saveData.GetValue(Key(pid, turn, "P")))
+        local g = tonumber(saveData.GetValue(Key(pid, turn, "G")))
+        local n = tonumber(saveData.GetValue(Key(pid, turn, "N")))   -- absent in older saves
+        local e = tonumber(saveData.GetValue(Key(pid, turn, "E")))   -- absent in older saves
         if p and g then
           local net = n and n / 100 or nil
           -- older saves have no expense record: derive it as gross income - net
@@ -113,9 +139,8 @@ local function TotalYields(player)
 end
 
 local function Record()
-  local pid = Game.GetActivePlayer()
-  local player = Players[pid]
-  if not player or not player:IsAlive() or player:IsObserver() then return end
+  local player, pid = ActivePlayer()
+  if not player then return end
   local h, turn = LoadHistory(pid), Game.GetGameTurn()
   local prod = TotalYields(player)
   local gold = Call(player, "CalculateGrossGold")
@@ -219,11 +244,11 @@ local function Gather(player)
   d.specialists, d.citizens = 0, 0
   for city in player:Cities() do
     d.citizens = d.citizens + city:GetPopulation()
-    for info in GameInfo.Specialists() do
-      d.specialists = d.specialists + city:GetSpecialistCount(info.ID)
+    for _, id in ipairs(SpecialistIDs()) do
+      d.specialists = d.specialists + city:GetSpecialistCount(id)
     end
   end
-  d.realPop = player:GetRealPopulation()   -- game's own Demographics formula
+  d.realPop = Call(player, "GetRealPopulation")   -- game's own Demographics formula
   d.buildings = Call(player, "GetBuildingGoldMaintenance")
   d.treasury = player:GetGold()
   return d
@@ -236,7 +261,7 @@ local function TradeRisk(player)
   local total, risky, gold = 0, 0, 0
   if not player.GetTradeRoutes then return 0, 0, 0 end
   for _, route in ipairs(player:GetTradeRoutes()) do
-    if route.ToID ~= player:GetID() then
+    if route.ToID and Players[route.ToID] and route.ToID ~= player:GetID() then
       total = total + 1
       local other = Players[route.ToID]
       local otherTeam = other:GetTeam()
@@ -562,7 +587,7 @@ end
 local STATUS_H = 26   -- height reserved for the centred status word
 
 local function Layout(hasStatus, summaryH)
-  local y = 40
+  local y = 50
   if hasStatus then
     Controls.StatusText:SetOffsetVal(0, y)
     y = y + STATUS_H
@@ -593,18 +618,18 @@ local function Layout(hasStatus, summaryH)
 
   Controls.Popup:SetSizeVal(PANEL_W, panelH)
   Controls.Panel:SetSizeVal(PANEL_W, panelH)
-  for i = 1, 8 do
-    local shadow = Controls["Shadow" .. i]
-    if shadow then shadow:SetSizeVal(PANEL_W + (9 - i) * 8, panelH + (9 - i) * 8) end
-  end
+  if Controls.Frame then Controls.Frame:SetSizeVal(PANEL_W + 26, panelH + 24) end     -- side and bottom borders sit outside the panel
+  if Controls.Background then Controls.Background:SetSizeVal(PANEL_W - 8, panelH - 54) end
   pcall(function() Controls.Popup:ReprocessAnchoring() end)
   pcall(function() Controls.Panel:ReprocessAnchoring() end)
 end
 
+local drawnCharts   -- what the pies and legends currently show
+
 local function Refresh()
-  local pid = Game.GetActivePlayer()
-  local player = Players[pid]
-  Record()
+  local player, pid = ActivePlayer()
+  if not player then error("no active player") end
+  Safe("history", Record)
   local d = Gather(player)
 
   local status, body = Summary(player, d)
@@ -614,15 +639,26 @@ local function Refresh()
   Controls.SummaryText:SetText(body)
   Layout(status ~= "", body == "" and 0 or SummaryHeight(body))
 
-  stripIM:ResetInstances()
-  legendIM:ResetInstances()
   local charts = { { d.income, 0 }, { d.expense, 0 }, { d.military, 1, "  (estimated split)" } }
-  for i, chart in ipairs(charts) do
-    local left = (i - 1) * COLUMN_W
-    DrawPie(left, 0, chart[1], chart[2], chart[3])
-    -- legend to the right of the pie, vertically centred on it
-    local legendTop = math.max(0, math.floor((PIE_SIZE - #chart[1] * LEGEND_ROW) / 2))
-    DrawLegend(left + PIE_SIZE + LEGEND_GAP, legendTop, chart[1], chart[2])
+  -- Pies are the costly part (every pixel is classified), so redraw only when a number changes.
+  local parts = {}
+  for _, chart in ipairs(charts) do
+    for _, e in ipairs(chart[1]) do table.insert(parts, e.name .. "=" .. e.value) end
+    table.insert(parts, "|")
+  end
+  local signature = table.concat(parts, ";")
+  if signature ~= drawnCharts then
+    drawnCharts = nil
+    stripIM:ResetInstances()
+    legendIM:ResetInstances()
+    for i, chart in ipairs(charts) do
+      local left = (i - 1) * COLUMN_W
+      DrawPie(left, 0, chart[1], chart[2], chart[3])
+      -- legend to the right of the pie, vertically centred on it
+      local legendTop = math.max(0, math.floor((PIE_SIZE - #chart[1] * LEGEND_ROW) / 2))
+      DrawLegend(left + PIE_SIZE + LEGEND_GAP, legendTop, chart[1], chart[2])
+    end
+    drawnCharts = signature
   end
   Controls.IncomeTotal:SetText("Total income: " .. Whole(d.totalIncome) .. " [ICON_GOLD]")
   Controls.ExpenseTotal:SetText("Total expense: " .. Whole(d.totalExpense) .. " [ICON_GOLD]")
@@ -661,10 +697,20 @@ local function OnUpdate(dt)
   end
 end
 
+-- If the animation ever errors, stop it rather than repeating the error every frame.
+local function SafeUpdate(dt)
+  if not Safe("animation", OnUpdate, dt) then
+    ContextPtr:ClearUpdate()
+    Controls.Popup:SetAlpha(1)
+    Controls.Popup:SetOffsetVal(0, 0)
+    if not isOpen then Controls.Popup:SetHide(true) end
+  end
+end
+
 local function Close()
   if not isOpen then return end
   isOpen = false
-  ContextPtr:SetUpdate(OnUpdate)
+  ContextPtr:SetUpdate(SafeUpdate)
 end
 
 local function CloseInstant()
@@ -675,13 +721,12 @@ local function CloseInstant()
 end
 
 local function Open()
-  local player = Players[Game.GetActivePlayer()]
-  if not player or player:IsObserver() then return end
+  if not ActivePlayer() then return end
   isOpen = true
   Controls.Popup:SetHide(false)
   if FADE_IN_TIME <= 0 and SLIDE_IN_TIME <= 0 then progress, slide = 1, 1 end
-  Refresh()
-  ContextPtr:SetUpdate(OnUpdate)
+  if not Safe("refresh", Refresh) then CloseInstant() return end   -- never show a half-drawn window
+  ContextPtr:SetUpdate(SafeUpdate)
 end
 
 local function Toggle()
@@ -719,15 +764,29 @@ if CLOSE_ON_RIGHT_CLICK then
 end
 
 -- Entry in the top-right "Additional Information" drop-down
-LuaEvents.AdditionalInformationDropdownGatherEntries.Add(function(entries)
+local function OnGatherEntries(entries)
   table.insert(entries, { text = "Budget Overview", art = "DC45_EconomicOverview.dds", call = Open })
-end)
+end
+LuaEvents.AdditionalInformationDropdownGatherEntries.Add(OnGatherEntries)
 LuaEvents.RequestRefreshAdditionalInformationDropdownEntries()
 
 -- One cheap snapshot per turn; heavy work happens only while the popup is open.
-Events.ActivePlayerTurnStart.Add(function()
-  if isOpen then Refresh() else Record() end
-end)
+local function OnTurnStart()
+  if isOpen then
+    if not Safe("refresh", Refresh) then CloseInstant() end
+  else
+    Safe("history", Record)
+  end
+end
+Events.ActivePlayerTurnStart.Add(OnTurnStart)
 Events.GameplaySetActivePlayer.Add(CloseInstant)   -- hotseat: never show another player's budget
-Record()
+
+-- Unregister on unload, so loading another game does not call into this dead context.
+ContextPtr:SetShutdown(function()
+  Events.ActivePlayerTurnStart.Remove(OnTurnStart)
+  Events.GameplaySetActivePlayer.Remove(CloseInstant)
+  LuaEvents.AdditionalInformationDropdownGatherEntries.Remove(OnGatherEntries)
+end)
+
+Safe("history", Record)
 ApplyProgress()   -- start fully transparent

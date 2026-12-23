@@ -1,23 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Context ColorSet="Beige_Black" Font="TwCenMT16" FontStyle="Shadow">
-  <!-- Sizes and offsets of the shadow, Panel, Popup, Body, Lower, StatusText and SummaryText are re-set from Lua
+  <!-- Sizes and offsets of the Frame, Panel, Popup, Body, Lower, StatusText and SummaryText are re-set from Lua
        (Layout) on every refresh; the values here are just defaults. Panel width 1000 must match PANEL_W in the Lua. -->
   <Container ID="Popup" Anchor="C,C" Size="1000,740" Hidden="1">
-    <!-- soft drop shadow: stacked translucent boxes, largest first -->
-    <Box ID="Shadow1" Anchor="C,C" Offset="0,5" Size="1064,804" Color="0,0,0,10" />
-    <Box ID="Shadow2" Anchor="C,C" Offset="0,5" Size="1056,796" Color="0,0,0,10" />
-    <Box ID="Shadow3" Anchor="C,C" Offset="0,5" Size="1048,788" Color="0,0,0,10" />
-    <Box ID="Shadow4" Anchor="C,C" Offset="0,5" Size="1040,780" Color="0,0,0,10" />
-    <Box ID="Shadow5" Anchor="C,C" Offset="0,5" Size="1032,772" Color="0,0,0,10" />
-    <Box ID="Shadow6" Anchor="C,C" Offset="0,5" Size="1024,764" Color="0,0,0,10" />
-    <Box ID="Shadow7" Anchor="C,C" Offset="0,5" Size="1016,756" Color="0,0,0,10" />
-    <Box ID="Shadow8" Anchor="C,C" Offset="0,5" Size="1008,748" Color="0,0,0,10" />
-    <Box ID="Panel" Anchor="C,C" Size="1000,740" Color="14,21,28,245" ConsumeMouse="1">
-    <Box Anchor="L,T" Size="1000,2" Color="70,150,230,255" />
-    <Label ID="Title" Anchor="C,T" Offset="0,10" Font="InstrumentSerif24Italic" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="Budget Overview" />
+    <!-- gold frame, same style as the Notification Log; sized from Lua (Layout) -->
+    <Grid ID="Frame" Anchor="C,T" Size="1026,764" Style="Grid9DetailFive140" Color="255,255,255,242" ConsumeMouse="1" />
+    <!-- darkens the background; stops short of the rounded bottom corners -->
+    <Box ID="Background" Anchor="C,T" Offset="0,38" Size="992,686" Color="0,0,0,60" />
+    <Box ID="Panel" Anchor="C,C" Size="1000,740" Color="0,0,0,0" ConsumeMouse="1">
+    <Label ID="Title" Anchor="C,T" Offset="0,16" Font="InstrumentSerif24Italic" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="Budget Overview" />
 
     <!-- one-word status, centred directly under the title -->
-    <Label ID="StatusText" Anchor="C,T" Offset="0,40" Font="Worldstar20" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="" />
+    <Label ID="StatusText" Anchor="C,T" Offset="0,50" Font="Worldstar20" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="" />
     <!-- left-aligned text block; its height is measured in Lua and everything below follows it -->
     <Label ID="SummaryText" Anchor="L,T" Offset="30,68" Font="TwCenMT16" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="" WrapWidth="940"/>
 
@@ -47,7 +41,7 @@
     </Container>
 
     <!-- small red X, top right corner -->
-    <Button ID="CloseButton" Anchor="R,T" Offset="10,8" Size="24,24" ToolTip="Close">
+    <Button ID="CloseButton" Anchor="R,T" Offset="10,12" Size="24,24" ToolTip="Close">
       <Label Anchor="C,C" Offset="0,0" Font="TwCenMT20" String="[COLOR_NEGATIVE_TEXT]X[ENDCOLOR]" />
       <ShowOnMouseOver>
         <Box Size="24,24" Color="255,60,50,70" />
@@ -76,7 +70,7 @@
     </Container>
   </Instance>
   <Instance Name="StatInstance">
-    <Box ID="Root" Size="184,48" Color="40,55,70,255">
+    <Box ID="Root" Size="184,48" Color="28,40,52,215">
       <Label ID="Name" Anchor="C,T" Offset="0,5" Font="TwCenMT14" String="" />
       <Label ID="Value" Anchor="C,B" Offset="0,4" Font="TwCenMT16" String="" />
     </Box>

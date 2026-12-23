@@ -27,10 +27,10 @@
 			<Where Type="GAMESPEED_STANDARD"/>
 		</Update>
 		<Update>
-			<Set DealDuration="50" GrowthPercent="80" TrainPercent="200" ConstructPercent="200" CreatePercent="66" ResearchPercent="120"
-				 GoldPercent="80" ImprovementPercent="45" GreatPeoplePercent="66" CulturePercent="66" FaithPercent="50" BarbPercent="40"
-			 FeatureProductionPercent="70" UnitHurryPercent="100" UnitTradePercent="66" GoldenAgePercent="80" MinorCivElectionFreqMod="66"
-				 OpinionDurationPercent="50" SpyRatePercent="100" RelationshipDuration="50" LeaguePercent="66"  ReligiousPressureAdjacentCity="200"
+			<Set DealDuration="80" GrowthPercent="80" TrainPercent="200" ConstructPercent="200" CreatePercent="100" ResearchPercent="100"
+				 GoldPercent="80" ImprovementPercent="45" GreatPeoplePercent="120" CulturePercent="66" FaithPercent="80" BarbPercent="40"
+			 FeatureProductionPercent="70" UnitHurryPercent="100" UnitTradePercent="100" GoldenAgePercent="80" MinorCivElectionFreqMod="80"
+				 OpinionDurationPercent="50" SpyRatePercent="100" RelationshipDuration="50" LeaguePercent="100"  ReligiousPressureAdjacentCity="200"
 			 GoldGiftMod="10" PeaceDealDuration="30" />
 			<Where Type="GAMESPEED_QUICK"/>
 		</Update>

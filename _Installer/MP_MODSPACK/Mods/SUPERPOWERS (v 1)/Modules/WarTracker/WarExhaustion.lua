@@ -4,6 +4,8 @@
 -- A civ that DECLARES a war on another major civ starts at START_VALUE exhaustion. The value
 -- drops once per turn (on the attacker's own turn). At 0 the war is ended with a peace treaty.
 -- Policies / techs can make it drop faster or slower (see MODIFIERS).
+-- City captures and unit losses between the two sides also lower it (see CFG). A war pushed to 0
+-- that way ends at the start of the attacker's next turn, never in the middle of combat.
 --
 -- REQUIRES (for the synced path): a DLL with GameEvents.DeclareWar / MakePeace
 -- (VMC / Community Patch) and CustomModOptions EVENTS_WAR_AND_PEACE = 1, e.g. in an SQL file:
@@ -29,6 +31,18 @@ local CFG = {
 	                               --   (stored internally in tenths: 100 points = 1000)
 	BASE_DECAY             = 2.5,  -- points lost per attacker turn (before MODIFIERS)
 	MIN_DECAY              = 0.5,  -- decay never drops below this, however many slow-down bonuses stack
+	-- Extra reductions, in points (one decimal place at most: 0.5, 1.5, ...). 0 = off.
+	-- "Attacker" = the civ that declared the war, "defender" = its target. The amount is always
+	-- taken off that war's single exhaustion value.
+	CAPTURE_BY_ATTACKER    = 30,   -- attacker captures a city from the defender
+	CAPTURE_BY_DEFENDER    = 10,   -- defender captures (or retakes) a city from the attacker
+	CITY_CAPTURE_COOLDOWN  = 5,    -- after a capture counts, the same city counts again only this many
+	                               --   turns later (either side). 0 = no cooldown
+	CAPTURE_ALERT          = true, -- notify a human player when their capture lowers war exhaustion
+	ATTACKER_UNIT_LOST     = 1.0,  -- attacker loses a unit to the defender
+	DEFENDER_UNIT_LOST     = 0,    -- defender loses a unit to the attacker
+	COUNT_CIVILIAN_LOSSES  = false,-- false = only units with combat / ranged strength count
+
 	REDECLARE_COOLDOWN     = 10,   -- "war weariness memory": after an exhaustion peace, re-declaring on the
 	                               --   same civ within this many turns starts with LESS than START_VALUE
 	                               --   (proportional to the turns elapsed, so an instant re-declare starts at
@@ -62,16 +76,31 @@ local MODIFIERS = {
 	{ tech   = "TECH_INTERNET",            decay =  0.25 },
 }
 
+-- Techs that INCREASE the capture / unit-loss reductions set in CFG. Checked on the ATTACKER's
+-- team (it is their war exhaustion), including for CAPTURE_BY_DEFENDER. Bonuses are in points,
+-- stack with each other, and take one decimal place at most. Leave out any you do not want.
+local TECH_BONUSES = {
+	{ tech = "TECH_DYNAMITE",        CAPTURE_BY_ATTACKER = 2, CAPTURE_BY_DEFENDER = 2, ATTACKER_UNIT_LOST = 0.5 },
+	{ tech = "TECH_RADIO",           CAPTURE_BY_ATTACKER = 3, CAPTURE_BY_DEFENDER = 3, ATTACKER_UNIT_LOST = 0.5 },
+	{ tech = "TECH_NUCLEAR_FISSION", CAPTURE_BY_ATTACKER = 5, CAPTURE_BY_DEFENDER = 5, ATTACKER_UNIT_LOST = 1.0 },
+}
+
 -------------------------------------------------
 -- Internals
 -------------------------------------------------
 local KEY_WARS, KEY_COOLDOWNS, KEY_ENDED, KEY_MODS = "WX_W", "WX_C", "WX_E", "WX_M"
+local KEY_CITIES = "WX_CC"
+local KEY_KILLS = "WX_K"
 local MAX_MAJOR = (GameDefines and GameDefines.MAX_MAJOR_CIVS) or 22
 
 -- g_Wars      = array of { a = attackerTeam, d = defenderTeam, x = exhaustion (tenths), lt = last tick turn }
 -- g_Cooldowns = array of { a = attackerTeam, d = defenderTeam, untilTurn = first turn re-declaring is allowed }
 -- g_Ended     = array of { a, d, turn } - "this war ended by exhaustion" notices the UI reads
 local g_Wars, g_Cooldowns, g_Ended = {}, {}, {}
+-- g_CityCds   = array of { a = cityX, d = cityY, untilTurn = first turn a capture counts again }
+local g_CityCds = {}
+-- g_Kills     = array of { a = killerPlayer, d = victimPlayer, n = units killed } the UI reads
+local g_Kills = {}
 local g_Written = {}          -- last string written per key (skips redundant writes)
 local g_Mods = nil            -- resolved MODIFIERS (built on first use)
 local g_CleanTurn = -1        -- last turn the once-per-turn cleanup ran
@@ -156,8 +185,10 @@ local function Save()
 			[KEY_COOLDOWNS] = SerializeTriples(g_Cooldowns, "untilTurn"),
 			[KEY_ENDED]     = SerializeTriples(g_Ended, "turn"),
 			[KEY_MODS]      = SerializeMods(),
+			[KEY_CITIES]    = SerializeTriples(g_CityCds, "untilTurn"),
+			[KEY_KILLS]     = SerializeTriples(g_Kills, "n"),
 		}
-		for _, key in ipairs({ KEY_WARS, KEY_COOLDOWNS, KEY_ENDED, KEY_MODS }) do   -- fixed order
+		for _, key in ipairs({ KEY_WARS, KEY_COOLDOWNS, KEY_ENDED, KEY_MODS, KEY_CITIES, KEY_KILLS }) do   -- fixed order
 			local v = values[key]
 			if v ~= g_Written[key] then
 				local ok2 = pcall(function() db.SetValue(key, v) end)
@@ -202,6 +233,22 @@ local function Load()
 			g_Ended[#g_Ended + 1] = { a = tonumber(a), d = tonumber(d), turn = tonumber(t) }
 		end
 	end
+	g_CityCds = {}
+	local scc = ReadKey(db, KEY_CITIES)
+	if scc then
+		for x, y, u in string.gmatch(scc, "(%d+):(%d+):(%d+)") do
+			g_CityCds[#g_CityCds + 1] = { a = tonumber(x), d = tonumber(y), untilTurn = tonumber(u) }
+		end
+	end
+	g_Written[KEY_CITIES] = scc
+	g_Kills = {}
+	local sk = ReadKey(db, KEY_KILLS)
+	if sk then
+		for a, d, n in string.gmatch(sk, "(%d+):(%d+):(%d+)") do
+			g_Kills[#g_Kills + 1] = { a = tonumber(a), d = tonumber(d), n = tonumber(n) }
+		end
+	end
+	g_Written[KEY_KILLS] = sk
 	g_Written[KEY_WARS], g_Written[KEY_COOLDOWNS], g_Written[KEY_ENDED] = sw, sc, se
 	Dbg("loaded " .. #g_Wars .. " war(s)")
 	return true
@@ -369,10 +416,44 @@ local function EndWarByExhaustion(a, d, turn)
 end
 
 -------------------------------------------------
+-- Casualty tally (display only)
+-------------------------------------------------
+local function AddKill(killer, victim)
+	for i = 1, #g_Kills do
+		local k = g_Kills[i]
+		if k.a == killer and k.d == victim then k.n = k.n + 1 return end
+	end
+	g_Kills[#g_Kills + 1] = { a = killer, d = victim, n = 1 }
+end
+
+-- Forgets the counts of pairs who are no longer at war, so the next war starts from zero.
+-- team1 / team2 (optional): a pair that has just made peace.
+local function PruneKills(team1, team2)
+	local changed = false
+	for i = #g_Kills, 1, -1 do
+		local a, d = Players[g_Kills[i].a], Players[g_Kills[i].d]
+		local drop = (a == nil or d == nil)
+		if not drop then
+			local ta, td = a:GetTeam(), d:GetTeam()
+			if team1 then
+				drop = (ta == team1 and td == team2) or (ta == team2 and td == team1)
+			else
+				drop = not Teams[ta]:IsAtWar(td)
+			end
+		end
+		if drop then
+			table.remove(g_Kills, i)
+			changed = true
+		end
+	end
+	return changed
+end
+
+-------------------------------------------------
 -- Once-per-turn housekeeping (idempotent, depends only on game state)
 -------------------------------------------------
 local function Cleanup(turn)
-	local dirty = false
+	local dirty = PruneKills()
 	if #g_Wars > 0 then
 		local alive = MajorTeamSet()
 		for i = #g_Wars, 1, -1 do
@@ -393,6 +474,9 @@ local function Cleanup(turn)
 	end
 	for i = #g_Cooldowns, 1, -1 do
 		if g_Cooldowns[i].untilTurn <= turn then table.remove(g_Cooldowns, i) dirty = true end
+	end
+	for i = #g_CityCds, 1, -1 do
+		if g_CityCds[i].untilTurn <= turn then table.remove(g_CityCds, i) dirty = true end
 	end
 	if dirty then Save() end
 end
@@ -424,6 +508,7 @@ local function UntrackPair(team1, team2)
 			changed = true
 		end
 	end
+	if PruneKills(team1, team2) then changed = true end
 	if changed then Save() end
 end
 
@@ -565,8 +650,121 @@ local function OnPlayerCanDeclareWar(iPlayer, iTargetTeam)
 end
 
 -------------------------------------------------
+-- City captures and casualties
+-------------------------------------------------
+-- CFG[key] plus every TECH_BONUSES entry the team has researched, in tenths
+local function ReductionTenths(key, team)
+	local total = ToTenths(CFG[key])
+	local t = Teams[team]
+	for i = 1, #TECH_BONUSES do   -- fixed order
+		local b = TECH_BONUSES[i]
+		local id = GameInfoTypes[b.tech]
+		if b[key] and id and t and t:IsHasTech(id) then total = total + ToTenths(b[key]) end
+	end
+	return total
+end
+
+-- Lowers the war between two teams. `actor` is the capturing team / the team that lost the unit.
+-- Only changes the number: OnPlayerDoTurn makes the peace, because calling MakePeace while the
+-- DLL is still resolving a capture or a combat is unsafe.
+local function ReduceWar(actor, other, attackerKey, defenderKey, reason)
+	local key = attackerKey
+	local _, w = FindWar(actor, other)
+	if not w then
+		_, w = FindWar(other, actor)
+		key = defenderKey
+	end
+	if not w then return false end
+	local d = ReductionTenths(key, w.a)
+	if d <= 0 or w.x <= 0 then return false end
+	local before = w.x
+	w.x = math.max(0, w.x - d)
+	Save()
+	Dbg("T" .. Game.GetGameTurn() .. " " .. reason .. " | " .. Summary())
+	return math.min(d, before), w.x   -- tenths removed, tenths left
+end
+
+-- Sent to the capturing player. No local-player checks, so every client runs it the same way.
+local function AlertCapture(player, oldOwner, iX, iY, removed, left)
+	if not CFG.CAPTURE_ALERT or not player:IsHuman() then return end
+	local plot = Map.GetPlot(iX, iY)
+	local city = plot and plot:GetPlotCity()
+	local name = city and city:GetName() or "a city"
+	local text = "Capturing " .. name .. " from " .. oldOwner:GetCivilizationShortDescription()
+		.. " lowered war exhaustion by " .. (removed / 10) .. " (" .. (left / 10) .. " left)."
+	if left == 0 then
+		text = text .. " Peace will follow at the start of the attacker's next turn."
+	end
+	player:AddNotification(NotificationTypes.NOTIFICATION_GENERIC, text, "War exhaustion fell", iX, iY)
+end
+
+-- GameEvents.CityCaptureComplete(oldOwner, isCapital, x, y, newOwner, population, isConquest, ...)
+local function OnCityCaptured(iOldOwner, bCapital, iX, iY, iNewOwner, iPop, bConquest)
+	EnsureLoaded()
+	if IsFalse(bConquest) then return end   -- traded or gifted cities do not count
+	local old, new = Players[iOldOwner], Players[iNewOwner]
+	if old == nil or new == nil then return end
+	local turn = Game.GetGameTurn()
+	local index = nil
+	for i = 1, #g_CityCds do
+		local c = g_CityCds[i]
+		if c.a == iX and c.d == iY then
+			if c.untilTurn > turn then
+				Dbg("T" .. turn .. " city " .. iX .. "," .. iY .. " on cooldown until T" .. c.untilTurn)
+				return
+			end
+			index = i
+			break
+		end
+	end
+
+	-- the cooldown starts only when a capture actually lowers a war
+	local removed, left = ReduceWar(new:GetTeam(), old:GetTeam(), "CAPTURE_BY_ATTACKER", "CAPTURE_BY_DEFENDER", "city captured")
+	if not removed then return end
+	if CFG.CITY_CAPTURE_COOLDOWN > 0 then
+		g_CityCds[index or (#g_CityCds + 1)] = { a = iX, d = iY, untilTurn = turn + CFG.CITY_CAPTURE_COOLDOWN }
+		Save()
+	end
+	AlertCapture(new, old, iX, iY, removed, left)
+end
+
+-- The DLL can report one death twice (delayed, then final), so remember what was counted
+local g_Counted = {}
+
+-- GameEvents.UnitPrekill(owner, unitID, unitType, x, y, isDelay, byPlayer)
+local function OnUnitPrekill(iOwner, iUnit, iUnitType, iX, iY, bDelay, iByPlayer)
+	EnsureLoaded()
+	-- disbands, upgrades, used-up great people etc. have no killer
+	if type(iByPlayer) ~= "number" or iByPlayer < 0 or iByPlayer == iOwner then return end
+	local owner, killer = Players[iOwner], Players[iByPlayer]
+	if owner == nil or killer == nil then return end
+
+	local info = GameInfo.Units[iUnitType]
+	local military = info ~= nil and (info.Combat > 0 or info.RangedCombat > 0)
+	if not military and not CFG.COUNT_CIVILIAN_LOSSES then return end
+
+	local key = iOwner .. ":" .. iUnit
+	if g_Counted[key] == Game.GetGameTurn() then return end
+	g_Counted[key] = Game.GetGameTurn()
+
+	-- the casualty display counts military units in every war, whoever declared it
+	if military and Teams[owner:GetTeam()]:IsAtWar(killer:GetTeam()) then
+		AddKill(iByPlayer, iOwner)
+		Save()
+	end
+
+	ReduceWar(owner:GetTeam(), killer:GetTeam(), "ATTACKER_UNIT_LOST", "DEFENDER_UNIT_LOST", "unit lost")
+end
+
+-------------------------------------------------
 -- Start-up (every registration is protected, so a missing event cannot abort the script)
 -------------------------------------------------
+for _, b in ipairs(TECH_BONUSES) do
+	if GameInfoTypes[b.tech] == nil then
+		print("[WarExhaustion] tech bonus skipped (unknown ID): " .. tostring(b.tech))
+	end
+end
+
 EnsureLoaded()   -- if the DB is not ready yet, the first event retries
 
 local function Register(name, adder)
@@ -579,6 +777,14 @@ end
 
 Register("GameEvents.PlayerDoTurn", function()
 	GameEvents.PlayerDoTurn.Add(Safe("PlayerDoTurn", OnPlayerDoTurn))
+end)
+
+Register("GameEvents.CityCaptureComplete", function()
+	GameEvents.CityCaptureComplete.Add(Safe("CityCaptureComplete", OnCityCaptured))
+end)
+
+Register("GameEvents.UnitPrekill", function()
+	GameEvents.UnitPrekill.Add(Safe("UnitPrekill", OnUnitPrekill))
 end)
 
 if CFG.USE_SYNCED_EVENTS then

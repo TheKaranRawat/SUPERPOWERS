@@ -708,6 +708,24 @@ empire science
 losses war exhaust
 fix deaths not being counted
 empire cities generate science
+LUXURY ADD TOOLTIP
+hide public declarations
+ETHICS SYSTEM -> UNLOCKS BONUSES DEPENDING ON YOUR ACTIONS	 gives buffs based on actions in game
+super events
+blockade starve cities
+ideology flip create revolters
+war over by exhaustion send event
+pantheon rework
+great plagues
+revolts flipping new civs
+ADD EVENT BANNERS TO MECHANICS
+satellite tech balance
+automate turn icon
+assign all delegate button
+corruption reduce happiess effects
+enemy unit down sounds
+GREAT INVASION UI
+PLAGUE UI -> TRADE PROPOGATE -> CLOSE BORDERS -> UNITS -> 3 TILE RADIUS OF CITY SPREAD -> DECREASES POPULATION
 ------------------------------------------------
 BUILDING_CITYSTATE_RESOURCE	TXT_KEY_TP_HAPPINESS_SOURCES
 UI thinks that we can't end turn, but the notification system disagrees
@@ -732,6 +750,7 @@ mur -> more bloom
 2029 -> DLL ai diplomacy speed up
 loman -> unit select sound
 
+
 PATCHING
 MUR, 2026 -> PERF PATCHES
 MUR -> CITYBANNER OPTIMIZE
@@ -741,6 +760,19 @@ BLOOM -> 1913
 CITYFLAG -> 1914
 UNITFLAG -> 2028
 plugin check -> loman2
+CONFIG ENFORCER -> 2023
+war exhaust -> 1913
+CODE CHECK CVUNIT -> LOMAN
+CVUNIT FXIES -> LOMAN2
+CVASTAR FIX -> 1912
+PERF PATCHES -> 2026
+WAR EXHAUSTION -> 1913
+patch review -> 1915
+ETHICS SYSTEM -> 2023, 2029, murph -> 2025
+exhaustion -> 2028
+mil overview -> 2029
+TURNPIG -> 1914
+MPMPMAKER -> 1915
 
 DESTROYER [UNITCOMBAT_NAVALMELEE] -> PROMOTION_DESTROYER_COMBAT	(destroyer)
 CRUISER [UNITCOMBAT_NAVALRANGED] -> PROMOTION_ANTI_AIR_SHIP (ciws) 	PROMOTION_NAVAL_RANGED_CRUISER (cruiser)

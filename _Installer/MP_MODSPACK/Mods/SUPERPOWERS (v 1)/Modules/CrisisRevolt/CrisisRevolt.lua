@@ -19,13 +19,13 @@ local C = CorruptionLib
 
 local CFG = {
     CheckInterval      = 20,
-    CorruptionLimit    = 75,     -- revolt if corruption is strictly greater than this
+    CorruptionLimit    = 60,     -- revolt if corruption is strictly greater than this
     WarnOneTurnBefore  = true,   -- warning notification (humans only)
 
     -- Who can have cities revolt (CorruptionLib.AFFECT_HUMANS / AFFECT_AI must also allow it)
     RevoltForHumans    = true,
     RevoltForAI        = true,
-    AILimitMultiplier  = 0.7,    -- AI revolt limit = CorruptionLimit x this (below 1 = AI revolts sooner)
+    AILimitMultiplier  = 0.6,    -- AI revolt limit = CorruptionLimit x this (below 1 = AI revolts sooner)
 
     IncludeCityStates  = true,  -- may city-states be restored as owners?
     ProtectCapitals    = true,

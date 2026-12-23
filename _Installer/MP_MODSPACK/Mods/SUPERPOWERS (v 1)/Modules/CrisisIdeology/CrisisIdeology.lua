@@ -58,8 +58,8 @@ local CONFIG = {
 	-- Button position (pixels in from the right / down from the top).
 	-- The Cold War button uses X = 356, so this sits just to its left.
 	--BUTTON_OFFSET_X = 431,
-	--BUTTON_OFFSET_Y = 24,
-	BUTTON_OFFSET_X = Game.IsGameMultiPlayer() and 446 or 401,
+	--BUTTON_OFFSET_Y = 24, 446 or 401
+	BUTTON_OFFSET_X = Game.IsGameMultiPlayer() and 491 or 446,
 	BUTTON_OFFSET_Y = Game.IsGameMultiPlayer() and 24 or 24,
 
 

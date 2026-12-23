@@ -106,6 +106,15 @@ local g_colorMajorCivApproach = {
 [ MajorCivApproachTypes.MAJOR_CIV_APPROACH_NEUTRAL or -1] = Color( 1, 1, 1, 1 ),		-- "White"
 }g_colorMajorCivApproach[-1]=nil
 
+local g_iconMajorCivApproach = {
+[ MajorCivApproachTypes.MAJOR_CIV_APPROACH_WAR or -1] = "[ICON_WAR]",
+[ MajorCivApproachTypes.MAJOR_CIV_APPROACH_HOSTILE or -1] = "[ICON_DENOUNCE]",
+[ MajorCivApproachTypes.MAJOR_CIV_APPROACH_GUARDED or -1] = "[ICON_SILVER_FIST]",
+[ MajorCivApproachTypes.MAJOR_CIV_APPROACH_AFRAID or -1] = "[ICON_HAPPINESS_3]",
+[ MajorCivApproachTypes.MAJOR_CIV_APPROACH_FRIENDLY or -1] = "[ICON_FLOWER]",
+[ MajorCivApproachTypes.MAJOR_CIV_APPROACH_NEUTRAL or -1] = "[ICON_BULLET]",
+}g_iconMajorCivApproach[-1]=nil
+
 local g_leaderMode, g_LeaderPopups, g_leaderID, g_maxTotalStackHeight, g_isCivilizationRibbon, g_alertButton
 local g_screenWidth , g_screenHeight = UIManager:GetScreenSizeVal()
 local g_chatPanelHeight = 170
@@ -1166,7 +1175,6 @@ local g_civListInstanceToolTips = {
 	Pledge1 = 1,
 	Pledge2 = 1,
 	Spy = 1,
-	DeclarationOfFriendship = 1,
 	ResearchAgreement = 1,
 	DefenseAgreement = 1,
 	TheirBordersClosed = 1,
@@ -1356,11 +1364,11 @@ local function UpdateCivList()
 						instance.Diplomacy:SetHide(true)
 					end
 				end
-				instance.War:SetHide( not isAtWar )
+				--instance.War:SetHide( not isAtWar )
+				instance.War:SetHide( true )
 				instance.ActivePlayer:SetHide( not isActivePlayer )
 				instance.ResearchAgreement:SetHide( not team:IsHasResearchAgreement( activeTeamID ) )
 				instance.DefenseAgreement:SetHide( not team:IsDefensivePact( activeTeamID ) )
-				instance.DeclarationOfFriendship:SetHide( not isDoF )
 				instance.TheirBordersClosed:SetHide( isActivePlayer or isAtWar or isTheirBorderOpen )
 				instance.OurBordersClosed:SetHide( isActivePlayer or isAtWar or isOurBorderOpen )
 				instance.TheirBordersOpen:SetHide( isActivePlayer or not isTheirBorderOpen )
@@ -1377,6 +1385,21 @@ local function UpdateCivList()
 					color = g_colorMajorCivApproach[ activePlayer:GetApproachTowardsUsGuess( playerID ) ]
 				end
 				instance.Button:SetColor( color )
+
+				-- Relationship icon (top right)
+				local relationIcon
+				if isActivePlayer then
+					relationIcon = ""
+				elseif isAtWar then
+					relationIcon = "[ICON_WAR]"
+				elseif isDoF then
+					relationIcon = "[ICON_FLOWER]"
+				elseif player:IsHuman() or team:IsHuman() then
+					relationIcon = ""	-- humans have no AI approach
+				else
+					relationIcon = g_iconMajorCivApproach[ activePlayer:GetApproachTowardsUsGuess( playerID ) ] or "[ICON_BULLET]"
+				end
+				instance.Relation:SetText( relationIcon )
 
 				-- Set Score
 				--instance.Score:SetText( player:GetScore() )
@@ -1638,7 +1661,7 @@ for playerID = 0, GameDefines.MAX_CIV_PLAYERS-1 do
 end
 
 local function OnChatToggle( isChatOpen )
-	g_civPanelOffsetY = g_diploButtonsHeight + (isChatOpen and g_chatPanelHeight or 0)
+	g_civPanelOffsetY = g_diploButtonsHeight
 	g_maxTotalStackHeight = g_screenHeight - Controls.OuterStack:GetOffsetY() - g_civPanelOffsetY
 	if not g_leaderMode then
 		Controls.CivPanelContainer:SetOffsetY( g_civPanelOffsetY )

@@ -115,13 +115,13 @@ local Config = {
 
 	-- The initial escort. 3 + 1 + 2 = 6 escorts, two of them artillery.
 	INITIAL_CAVALRY        = 3,
-	INITIAL_CAVALRY_ARCHER = 1,
-	INITIAL_ARTILLERY      = 2,
+	INITIAL_CAVALRY_ARCHER = 2,
+	INITIAL_ARTILLERY      = 1,
 
-	REINFORCE_INTERVAL         = 4,   -- every N turns after the spawn turn
+	REINFORCE_INTERVAL         = 5,   -- every N turns after the spawn turn
 	REINFORCE_CAVALRY          = 2,
-	REINFORCE_CAVALRY_ARCHER   = 2,
-	REINFORCE_ARTILLERY        = 1,
+	REINFORCE_CAVALRY_ARCHER   = 1,
+	REINFORCE_ARTILLERY        = 0,
 	REINFORCE_BELOW            = 20,  -- only reinforce if fewer than this many barbarian units ...
 	REINFORCE_RADIUS           = 10,  -- ... within this many tiles of the general Does he need more troops?
 	REINFORCE_SPAWN_RADIUS     = 3,   -- reinforcements appear within this many tiles of the general

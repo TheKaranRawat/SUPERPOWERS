@@ -4,24 +4,17 @@
 include( "IconSupport" );
 include( "InstanceManager" );
 
-local m_MilitaryIM = InstanceManager:new( "UnitInstance", "Root", Controls.MilitaryStack );
-local m_CivilianIM = InstanceManager:new( "UnitInstance", "Root", Controls.CivilianStack );
-
-local m_SortTable;
-local eName     = 0;
-local eStatus   = 1;
-local eMovement = 2;
-local eMoves    = 3;
-local eStrength = 4;
-local eRanged   = 5;
-
-local m_SortMode = eName;
-local m_bSortReverse = false;
+local m_bDirty = false;       -- unit data changed while the screen is open
+local m_Upgrade = nil;        -- state of a running Upgrade All
 
 local m_PopupInfo = nil;
 
 -- Set true to write unhandled input messages to Lua.log (to find your mouse side button code)
 local DEBUG_INPUT = false;
+
+-- Unit tile options: set to true to hide
+local HIDE_STATUS_DOT = true;     -- coloured dot showing whether the unit has moves left
+local HIDE_MOVES_TEXT = false;    -- "2/2" movement numbers, bottom right
 
 
 -------------------------------------------------
@@ -65,7 +58,7 @@ end
 
 local function ApplyAnimation()
     local fade = Ease( m_Fade );
-    Controls.BGBlock:SetAlpha( fade );
+    Controls.BGBlock:SetAlpha( fade * 0.6 );
     Controls.MainGrid:SetAlpha( fade );
     if SLIDE_DISTANCE ~= 0 then
         Controls.MainGrid:SetOffsetVal( 0, PANEL_BASE_Y + SLIDE_DISTANCE * (1 - Ease( m_Slide )) );
@@ -73,14 +66,25 @@ local function ApplyAnimation()
 end
 
 -- Per-frame update. Only registered while an animation is running.
-local function OnUpdate( fDTime )
+function OnUpdate( fDTime )
+    if m_bDirty and not m_Upgrade then
+        m_bDirty = false;
+        UpdateScreen();          -- many dirty events in one frame = one rebuild
+    end
+
+    if m_Upgrade then
+        StepUpgrades( math.min( fDTime or 0, MAX_FRAME_DT ) );
+    end
+
     local dt = math.min( math.max( fDTime or 0, 0 ), MAX_FRAME_DT );
     m_Fade  = Step( m_Fade,  m_AnimTarget, dt, FADE_TIME );
     m_Slide = Step( m_Slide, m_AnimTarget, dt, SLIDE_DURATION );
     ApplyAnimation();
 
     if m_Fade == m_AnimTarget and m_Slide == m_AnimTarget then
-        ContextPtr:ClearUpdate();            -- idle: no per-frame cost
+        if not m_Upgrade then
+            ContextPtr:ClearUpdate();        -- idle: no per-frame cost
+        end
         if m_bClosing then
             m_bClosing = false;
             UIManager:DequeuePopup( ContextPtr );
@@ -131,6 +135,7 @@ function OnClose()
     if m_bClosing or ContextPtr:IsHidden() then
         return;
     end
+    CancelUpgrades();        -- nothing more is sent once the player closes the screen
     if FADE_TIME <= 0 and SLIDE_DURATION <= 0 then
         UIManager:DequeuePopup( ContextPtr );
         return;
@@ -148,7 +153,7 @@ end
 Controls.CloseButton:RegisterCallback( Mouse.eLClick, function() OnClose(); end );
 
 -- Right click on the panel or outside it closes the screen
-local function OnRightClick() OnClose(); end
+function OnRightClick() OnClose(); end
 Controls.PanelCatcher:RegisterCallback( Mouse.eRClick, OnRightClick );
 Controls.OutsideCatcher:RegisterCallback( Mouse.eRClick, OnRightClick );
 
@@ -189,346 +194,731 @@ ContextPtr:SetInputHandler( InputHandler );
 
 
 -------------------------------------------------------------------------------
+-- Layout settings
 -------------------------------------------------------------------------------
-function UnitClicked(unitID)
-    local pSelectedUnit = UI:GetHeadSelectedUnit();
-    if( pSelectedUnit ~= nil and
-        pSelectedUnit:GetID() == unitID ) then
-        UI.LookAtSelectionPlot(0);
-    else
-	    Events.SerialEventUnitFlagSelected( Game:GetActivePlayer(), unitID );
+local WANTED_W  = 960;    -- original window width
+local WINDOW_H  = 658;
+local TILE_W    = 40;    -- must match the UnitTile size in the XML
+local TILE_H    = 40;
+local LABEL_H   = 17;     -- height of the title above each sub-section
+local SUB_GAP   = 8;      -- space below a sub-section, before the next title
+local COLUMN_GAP = 10;    -- space to the right of each category column
+local HP_HEIGHT = 23;     -- inner height of the vertical HP bar
+local MAX_STARS = 3;
+
+-- shrink on screens too narrow for the full width
+local screenW  = UIManager:GetScreenSizeVal();
+local WINDOW_W = math.min( WANTED_W, screenW - 40 );
+local ROW_W    = WINDOW_W - 64;
+
+Controls.MainGrid:SetSizeVal( WINDOW_W, WINDOW_H );
+Controls.PanelCatcher:SetSizeVal( WINDOW_W, WINDOW_H );
+Controls.ScrollPanel:SetSizeVal( ROW_W, 524 );
+Controls.MainGrid:ReprocessAnchoring();
+Controls.ScrollPanel:ReprocessAnchoring();
+
+local CATEGORIES = {
+    { title = "Army", personnel = 9873, icon = "[ICON_GREAT_GENERAL]", subs = {
+        { key = "INFANTRY", title = "Infantry", icon = "[ICON_INFANTRY]"  },
+        { key = "MOBILE",   title = "Mobile", icon = "[ICON_CAVALRY]"  },
+        { key = "RANGED",   title = "Ranged", icon = "[ICON_RANGED]"  },
+        { key = "SIEGE",    title = "Siege", icon = "[ICON_ARTILLERY]"  } } },
+    { title = "Navy", personnel = 3231, icon = "[ICON_GREAT_ADMIRAL]", subs = {
+        { key = "MELEE",    title = "Escort", icon = "[ICON_ANCHOR]"  },
+        { key = "NRANGED",  title = "Ranged", icon = "[ICON_ANCHOR]"  },
+        { key = "CAPITAL",  title = "Capital", icon = "[ICON_ANCHORS]"  },
+        { key = "CARRIER",  title = "Carriers", icon = "[ICON_ANCHORS]"  },
+        { key = "SUB",      title = "Subs", icon = "[ICON_ANCHOR]"  } } },
+    { title = "Air Force", personnel = 1122, icon = "[ICON_RANGE_STRENGTH]", subs = {
+        { key = "FIGHTER",   title = "Fighters", icon = "[ICON_FIGHTER]"  },
+        { key = "BOMBER",    title = "Bombers", icon = "[ICON_FIGHTER]"  },
+        { key = "STRATEGIC", title = "Strategic", icon = "[ICON_FIGHTER]"  },
+        { key = "NUKE",      title = "Nukes", icon = "[ICON_NUKE]"  } } },
+};
+
+-- Edit these to move units between sections (useful for modded units).
+-- Keys can be a unit type (UNIT_...) or a unit class (UNITCLASS_...).
+local OVERRIDES = {
+    UNITCLASS_BATTLESHIP      = "CAPITAL",
+    UNITCLASS_MISSILE_CRUISER = "CAPITAL",
+};
+
+-------------------------------------------------------------------------------
+-- Build the fixed section rows once; only the unit tiles are recycled.
+-------------------------------------------------------------------------------
+for _, category in ipairs( CATEGORIES ) do
+    category.column = {};
+    ContextPtr:BuildInstanceForControl( "CategoryColumn", category.column, Controls.MainStack );
+    category.header = {};
+    ContextPtr:BuildInstanceForControl( "CategoryHeader", category.header, category.column.Stack );
+    category.header.Title:SetText( category.icon .. " " .. category.title );
+    category.stats = {};
+    ContextPtr:BuildInstanceForControl( "CategoryStats", category.stats, category.column.Stack );
+
+    for _, sub in ipairs( category.subs ) do
+        sub.row = {};
+        ContextPtr:BuildInstanceForControl( "SubSection", sub.row, category.column.Stack );
+        sub.row.Title:SetText( sub.icon .. " " .. sub.title );
+        sub.im = InstanceManager:new( "UnitTile", "Root", sub.row.Grid );
     end
 end
-        
 
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+-- Classification. Siege and strategic bombers are identified by promotion.
 -------------------------------------------------------------------------------
--------------------------------------------------------------------------------
-function UpdateScreen()
+local PROMO_SIEGE     = GameInfoTypes.PROMOTION_CITY_SIEGE;
+local PROMO_STRATEGIC = GameInfoTypes.PROMOTION_STRATEGIC_BOMBER;
 
-    local iPlayer = Game.GetActivePlayer();
-    local pPlayer = Players[ iPlayer ];
-    
-    --------------------------------------------------------
-    -- Great General Progress
-    local fThreshold = pPlayer:GreatGeneralThreshold();
-    local fProgress  = pPlayer:GetCombatExperience();
-    Controls.GPMeter:SetPercent( fProgress / fThreshold );
-    Controls.GPBox:LocalizeAndSetToolTip( "TXT_KEY_MO_GENERAL_TT", fProgress, fThreshold );
-    
-    --------------------------------------------------------
-    -- Great Admiral Progress
-    fThreshold = pPlayer:GreatAdmiralThreshold();
-    fProgress  = pPlayer:GetNavalCombatExperience();
-    Controls.GAMeter:SetPercent( fProgress / fThreshold );
-    Controls.GABox:LocalizeAndSetToolTip( "TXT_KEY_MO_ADMIRAL_TT", fProgress, fThreshold );
-    
-    --------------------------------------------------------
-    -- Supply Details
-    Controls.HandicapSupplyValue:SetText(   pPlayer:GetNumUnitsSuppliedByHandicap() );
-    Controls.CitiesSupplyValue:SetText(     pPlayer:GetNumUnitsSuppliedByCities() );
-    Controls.PopulationSupplyValue:SetText( pPlayer:GetNumUnitsSuppliedByPopulation() );
-    Controls.SupplyCapValue:SetText(        pPlayer:GetNumUnitsSupplied() );
-    Controls.SupplyUseValue:SetText(        pPlayer:GetNumUnits() );
-    
-    local iSupplyDeficit = pPlayer:GetNumUnitsOutOfSupply();
-    local bInDeficit = (iSupplyDeficit ~= 0 );
-    
-    if( not bInDeficit ) then
-		Controls.SupplyRemainingValue:SetText( pPlayer:GetNumUnitsSupplied() - pPlayer:GetNumUnits() );
-    else
-	    Controls.SupplyDeficitValue:SetText( iSupplyDeficit );
-	    Controls.SupplyDeficitPenaltyValue:SetText( pPlayer:GetUnitProductionMaintenanceMod() .. "%" );
-    end
-    
-    Controls.SupplyRemaining:SetHide( bInDeficit );
-    Controls.SupplyDeficit:SetHide( not bInDeficit );
-    Controls.DeficitPenalty:SetHide( not bInDeficit );
-    
-    
-    --------------------------------------------------------
-    -- Unit List
-    BuildUnitList();
+local function HasPromotion( unit, iPromotion )
+    return iPromotion ~= nil and unit:IsHasPromotion( iPromotion );
 end
 
-    
---------------------------------------------------------
---------------------------------------------------------
-function BuildUnitList()
+local function GetSection( unit )
+    local info = GameInfo.Units[ unit:GetUnitType() ];
 
-    m_SortTable = {};
-    
+    local override = OVERRIDES[ info.Type ] or OVERRIDES[ info.Class ];
+    if override then return override; end
+    if unit:CanNuke() then return "NUKE"; end
+
+    local ranged = (info.RangedCombat or 0) > 0;
+    local class  = info.CombatClass;
+
+    if info.Domain == "DOMAIN_AIR" then
+        if HasPromotion( unit, PROMO_STRATEGIC ) then return "STRATEGIC"; end
+        -- fighters can intercept, bombers (and guided missiles) cannot
+        return ((info.AirInterceptRange or 0) > 0) and "FIGHTER" or "BOMBER";
+    end
+
+    if info.Domain == "DOMAIN_SEA" then
+        if class == "UNITCOMBAT_CARRIER" or info.DefaultUnitAI == "UNITAI_CARRIER_SEA" then
+            return "CARRIER";
+        elseif class == "UNITCOMBAT_SUBMARINE" or info.Invisible == "INVISIBLE_SUBMARINE" then
+            return "SUB";
+        end
+        return ranged and "NRANGED" or "MELEE";
+    end
+
+    if HasPromotion( unit, PROMO_SIEGE ) then return "SIEGE"; end
+    if class == "UNITCOMBAT_MOUNTED" or class == "UNITCOMBAT_ARMOR"
+        or class == "UNITCOMBAT_HELICOPTER" then
+        return "MOBILE";
+    end
+    return ranged and "RANGED" or "INFANTRY";
+end
+
+local function IsMilitary( unit )
+    return unit:GetBaseCombatStrength() > 0
+        or unit:GetBaseRangedCombatStrength() > 0
+        or unit:CanNuke();
+end
+
+-------------------------------------------------------------------------------
+-- Read-only helpers
+-------------------------------------------------------------------------------
+local function GetStatus( unit )
+    local activity  = unit:GetActivityType();
+    local buildType = unit:GetBuildType();
+    local key;
+
+    if unit:IsEmbarked() then                               key = "TXT_KEY_UNIT_STATUS_EMBARKED";
+    elseif unit:IsGarrisoned() then                         key = "TXT_KEY_MISSION_GARRISON";
+    elseif unit:IsAutomated() then
+        key = unit:IsWork() and "TXT_KEY_ACTION_AUTOMATE_BUILD" or "TXT_KEY_ACTION_AUTOMATE_EXPLORE";
+    elseif activity == ActivityTypes.ACTIVITY_HEAL then     key = "TXT_KEY_MISSION_HEAL";
+    elseif activity == ActivityTypes.ACTIVITY_SENTRY then   key = "TXT_KEY_MISSION_ALERT";
+    elseif unit:GetFortifyTurns() > 0 then                  key = "TXT_KEY_UNIT_STATUS_FORTIFIED";
+    elseif activity == ActivityTypes.ACTIVITY_SLEEP then    key = "TXT_KEY_MISSION_SLEEP";
+    elseif buildType ~= -1 then
+        local text  = Locale.ConvertTextKey( GameInfo.Builds[ buildType ].Description );
+        local turns = unit:GetPlot():GetBuildTurnsLeft( buildType, Game.GetActivePlayer(), 0, 0 );
+        if turns > 0 and turns < 4000 then
+            text = text .. " (" .. turns .. ")";
+        end
+        return text;
+    end
+
+    return key and Locale.ConvertTextKey( key ) or nil;
+end
+
+-------------------------------------------------------------------------------
+-- Selecting a unit is a local UI action, exactly as in the old screen
+-------------------------------------------------------------------------------
+function UnitClicked( unitID )
     local iPlayer = Game.GetActivePlayer();
-    local pPlayer = Players[ iPlayer ];
-    
-    local bFoundMilitary = false;
-    local bFoundCivilian = false;
-    
-    local pSelectedUnit = UI:GetHeadSelectedUnit();
-    local iSelectedUnit = -1;
-    if( pSelectedUnit ~= nil ) then
-        iSelectedUnit = pSelectedUnit:GetID();
-    end
-    
-    m_MilitaryIM:ResetInstances();
-    m_CivilianIM:ResetInstances();
-    
-    for unit in pPlayer:Units()
-    do
-        local instance;
-        local iUnit = unit:GetID();
-        
-        if( unit:GetUnitCombatType() ~= -1 or unit:CanNuke()) then
-            instance = m_MilitaryIM:GetInstance();
-            bFoundMilitary = true;
-        else
-            instance = m_CivilianIM:GetInstance();
-            bFoundCivilian = true;
-        end
-        
-        local sortEntry = {};
-        m_SortTable[ tostring( instance.Root ) ] = sortEntry;
-        
-        instance.Button:RegisterCallback( Mouse.eLClick, UnitClicked );
-        instance.Button:RegisterCallback( Mouse.eRClick, OnRightClick );
-        instance.Button:SetVoid1( unit:GetID() );
-        
-        sortEntry.DisplayName = Locale.Lookup(unit:GetNameKey());
-        instance.UnitName:SetText( sortEntry.DisplayName );
-        
-        if( unit:MovesLeft() > 0 ) then
-            instance.Button:SetAlpha( 1.0 );
-        else
-            instance.Button:SetAlpha( 0.6 );
-        end
-        
-        instance.SelectionFrame:SetHide( not (iSelectedUnit == iUnit) );
-       
-        sortEntry.hasPromotion = unit:CanPromote(); 
-        instance.PromotionIndicator:SetHide( not sortEntry.hasPromotion );
-
-        ---------------------------------------------------------
-        -- Status field
-        local buildType = unit:GetBuildType();
-        local activityType = unit:GetActivityType();
-        if( unit:IsEmbarked() ) then
-            sortEntry.status = "TXT_KEY_UNIT_STATUS_EMBARKED";
-            instance.Status:SetHide( false );
-                        
-        elseif( unit:IsGarrisoned()) then
-			sortEntry.status = "TXT_KEY_MISSION_GARRISON";
-            instance.Status:SetHide( false );
-            
-        elseif( unit:IsAutomated()) then
-			if(unit:IsWork()) then
-				sortEntry.status = "TXT_KEY_ACTION_AUTOMATE_BUILD";
-				instance.Status:SetHide( false );
-			else
-				sortEntry.status = "TXT_KEY_ACTION_AUTOMATE_EXPLORE";
-				instance.Status:SetHide( false );
-			end
-					
-		elseif( activityType == ActivityTypes.ACTIVITY_HEAL ) then
-			sortEntry.status = "TXT_KEY_MISSION_HEAL";
-			instance.Status:SetHide( false );
-			
-		elseif( activityType == ActivityTypes.ACTIVITY_SENTRY ) then
-			sortEntry.status = "TXT_KEY_MISSION_ALERT";
-			instance.Status:SetHide( false );
-			
-        elseif( unit:GetFortifyTurns() > 0 ) then
-            sortEntry.status = "TXT_KEY_UNIT_STATUS_FORTIFIED";
-            instance.Status:SetHide( false );
-            
-        elseif( activityType == ActivityTypes.ACTIVITY_SLEEP ) then
-			sortEntry.status = "TXT_KEY_MISSION_SLEEP";
-			instance.Status:SetHide( false );
-            
-        elseif( buildType ~= -1) then -- this is a worker who is actively building something
-    		local thisBuild = GameInfo.Builds[buildType];
-    		local civilianUnitStr = Locale.ConvertTextKey(thisBuild.Description);
-    		local iTurnsLeft = unit:GetPlot():GetBuildTurnsLeft(buildType,Game.GetActivePlayer(), 0, 0);	
-    		local iTurnsTotal = unit:GetPlot():GetBuildTurnsTotal(buildType);	
-    		if (iTurnsLeft < 4000 and iTurnsLeft > 0) then
-    			civilianUnitStr = civilianUnitStr.." ("..tostring(iTurnsLeft)..")";
-    		end
-            sortEntry.status = civilianUnitStr;
-            instance.Status:SetHide( false );
-            
-    	else
-            sortEntry.status = nil;
-            instance.Status:SetHide( true );
-        end
-        if( sortEntry.status ~= nil ) then
-            instance.Status:LocalizeAndSetText( sortEntry.status );
-        else
-            instance.Status:SetText( "" );
-        end
-        
-               
-	    local move_denominator = GameDefines["MOVE_DENOMINATOR"];
-	    local moves_left = math.floor(unit:MovesLeft() / move_denominator);
-	    local max_moves = math.floor(unit:MaxMoves() / move_denominator);
-	    
-        if( moves_left == max_moves ) then
-            instance.MovementPip:SetTextureOffsetVal( 0, 0 );
-        elseif( moves_left == 0 ) then
-            instance.MovementPip:SetTextureOffsetVal( 0, 96 );
-        else
-            instance.MovementPip:SetTextureOffsetVal( 0, 32 );
-        end
-	    
-        sortEntry.movement = moves_left;
-        sortEntry.moves = max_moves;
-        instance.Movement:SetText( moves_left .. "/" .. max_moves );
-        
-        sortEntry.strength = unit:GetBaseCombatStrength();
-        if( sortEntry.strength == 0 ) then
-            instance.Strength:SetText( "-" );
-        else
-            instance.Strength:SetText( sortEntry.strength );
-        end
-        
-        sortEntry.ranged = unit:GetBaseRangedCombatStrength();
-        if( sortEntry.ranged == 0 ) then
-            instance.RangedAttack:SetText( "-" );
-        else
-            instance.RangedAttack:SetText( sortEntry.ranged );
-        end
-        
-        sortEntry.unit = unit;
+    if Players[ iPlayer ]:GetUnitByID( unitID ) == nil then
+        UpdateScreen();      -- it died while the screen was open (simultaneous turns)
+        return;
     end
 
-    if( bFoundMilitary and bFoundCivilian ) then
-        Controls.CivilianSeperator:SetHide( false );
+    local pSelected = UI.GetHeadSelectedUnit();
+    if pSelected ~= nil and pSelected:GetID() == unitID then
+        UI.LookAtSelectionPlot( 0 );
     else
-        Controls.CivilianSeperator:SetHide( true );
+        Events.SerialEventUnitFlagSelected( iPlayer, unitID );
     end
-    
-    Controls.MilitaryStack:CalculateSize();
-    Controls.CivilianStack:CalculateSize();
-    
+end
+
+-------------------------------------------------------------------------------
+-- One grid tile
+-------------------------------------------------------------------------------
+local function FillTile( tile, unit, iSelected )
+    local unitID = unit:GetID();
+
+    local portrait, atlas = UI.GetUnitPortraitIcon( unit );
+    IconHookup( portrait, 45, atlas, tile.Portrait );
+
+    -- HP bar: fills from the bottom up
+    local maxHP = unit:GetMaxHitPoints();
+    local hp    = maxHP - unit:GetDamage();
+    local ratio = math.max( 0, math.min( 1, hp / maxHP ) );
+    local h     = math.max( 1, math.floor( HP_HEIGHT * ratio + 0.5 ) );
+    local bar   = (ratio > 0.66 and tile.HPGreen) or (ratio > 0.33 and tile.HPOrange) or tile.HPRed;
+    tile.HPGreen:SetHide( bar ~= tile.HPGreen );
+    tile.HPOrange:SetHide( bar ~= tile.HPOrange );
+    tile.HPRed:SetHide( bar ~= tile.HPRed );
+    bar:SetSizeVal( 3, h );
+    bar:SetOffsetVal( 1, 1 + HP_HEIGHT - h );
+
+    -- Movement pip and count
+    local denom = GameDefines.MOVE_DENOMINATOR;
+    local left  = math.floor( unit:MovesLeft() / denom );
+    local max   = math.floor( unit:MaxMoves() / denom );
+    local pipY  = (left == max and 0) or (left == 0 and 96) or 32;
+    tile.MovementPip:SetTextureOffsetVal( 0, pipY );
+    tile.MovementPip:SetHide( HIDE_STATUS_DOT );
+    tile.Moves:SetHide( HIDE_MOVES_TEXT );
+    tile.Moves:SetText( left .. "/" .. max );
+    tile.Portrait:SetAlpha( unit:MovesLeft() > 0 and 1.0 or 0.5 );
+
+    -- One star per level gained
+    local stars = math.max( 0, unit:GetLevel() - 1 );
+    local text = (stars > MAX_STARS) and ("*x" .. stars) or string.rep( "*", stars );
+    if stars > 0 then
+        text = "[COLOR:255:200:40:255]" .. text .. "[ENDCOLOR]";
+    end
+    tile.Stars:SetText( text );
+
+    tile.PromotionReady:SetHide( not unit:CanPromote() );
+    tile.SelectionFrame:SetHide( unitID ~= iSelected );
+
+    local status = GetStatus( unit );      -- shown in the tooltip only
+
+    -- Names no longer appear on screen, so they go in the tooltip
+    local tip = Locale.Lookup( unit:GetNameKey() ) .. "[NEWLINE]HP " .. hp .. "/" .. maxHP;
+    if unit:GetBaseCombatStrength() > 0 then
+        tip = tip .. "[NEWLINE][ICON_STRENGTH] " .. unit:GetBaseCombatStrength();
+    end
+    if unit:GetBaseRangedCombatStrength() > 0 then
+        tip = tip .. "[NEWLINE][ICON_RANGE_STRENGTH] " .. unit:GetBaseRangedCombatStrength();
+    end
+    tip = tip .. "[NEWLINE][ICON_MOVES] " .. left .. "/" .. max;
+    if status then tip = tip .. "[NEWLINE]" .. status; end
+    tile.Button:SetToolTipString( tip );
+
+    tile.Button:SetVoid1( unitID );
+    tile.Button:RegisterCallback( Mouse.eLClick, UnitClicked );
+    tile.Button:RegisterCallback( Mouse.eRClick, OnRightClick );
+end
+
+-------------------------------------------------------------------------------
+-------------------------------------------------------------------------------
+local function UpdateSupply( pPlayer )
+    local used    = pPlayer:GetNumUnits();
+    local total   = pPlayer:GetNumUnitsSupplied();
+    local deficit = pPlayer:GetNumUnitsOutOfSupply();
+
+    local text = used .. "/" .. total;
+    if deficit > 0 then
+        text = "[COLOR_NEGATIVE_TEXT]" .. text .. "[ENDCOLOR]";
+    end
+    Controls.SupplyLabel:SetText( "[ICON_WAR] " .. text );
+
+    local function Line( key, value )
+        return "[NEWLINE]" .. Locale.ConvertTextKey( key ) .. ": " .. value;
+    end
+    local tip = Locale.ConvertTextKey( "TXT_KEY_SUPPLY_TITLE" )
+        .. Line( "TXT_KEY_HANDICAP_SUPPLY",   pPlayer:GetNumUnitsSuppliedByHandicap() )
+        .. Line( "TXT_KEY_CITIES_SUPPLY",     pPlayer:GetNumUnitsSuppliedByCities() )
+        .. Line( "TXT_KEY_POPULATION_SUPPLY", pPlayer:GetNumUnitsSuppliedByPopulation() )
+        .. Line( "TXT_KEY_SUPPLY_CAP",        total )
+        .. Line( "TXT_KEY_SUPPLY_USE",        used );
+    if deficit > 0 then
+        tip = tip .. Line( "TXT_KEY_SUPPLY_DEFICIT", deficit )
+                  .. Line( "TXT_KEY_SUPPLY_DEFICIT_PENALTY", pPlayer:GetUnitProductionMaintenanceMod() .. "%" );
+    end
+    Controls.SupplyBox:SetToolTipString( tip );
+end
+
+-------------------------------------------------------------------------------
+-------------------------------------------------------------------------------
+local function FormatNumber( n )
+    local s, found = tostring( math.floor( n + 0.5 ) ), 1;
+    while found > 0 do
+        s, found = s:gsub( "^(%d+)(%d%d%d)", "%1,%2" );
+    end
+    return s;
+end
+
+local function UpdateStats( pPlayer, category, buckets )
+    local count = 0;
+    for _, sub in ipairs( category.subs ) do
+        for _, unit in ipairs( buckets[ sub.key ] or {} ) do
+            count = count + 1;
+        end
+    end
+
+    -- the game only reports total maintenance, so give each category its share
+    local upkeep = pPlayer:CalculateUnitCost() * count / math.max( 1, pPlayer:GetNumUnits() );
+
+    category.stats.Text:SetText(
+           "Maintenance: ~" .. FormatNumber( upkeep ) .. " [ICON_GOLD]"
+        .. "[NEWLINE]Personnel: " .. FormatNumber( count * category.personnel ) );
+end
+
+local function SortUnits( a, b )
+    local typeA, typeB = a:GetUnitType(), b:GetUnitType();
+    if typeA ~= typeB then return typeA < typeB; end
+    return a:GetID() < b:GetID();
+end
+
+local function BuildUnitGrid( pPlayer )
+    local buckets = {};
+    for unit in pPlayer:Units() do
+        if IsMilitary( unit ) and not unit:IsDelayedDeath() then
+            local key = GetSection( unit );
+            buckets[ key ] = buckets[ key ] or {};
+            table.insert( buckets[ key ], unit );
+        end
+    end
+
+    local pSelected = UI.GetHeadSelectedUnit();
+    local iSelected = pSelected and pSelected:GetID() or -1;
+    local bAny = false;
+
+    -- only categories with units get a column; they share the width equally
+    local nVisible = 0;
+    for _, category in ipairs( CATEGORIES ) do
+        category.visible = false;
+        for _, sub in ipairs( category.subs ) do
+            if buckets[ sub.key ] then category.visible = true; end
+        end
+        if category.visible then nVisible = nVisible + 1; end
+    end
+    local colW = math.floor( (ROW_W - 22) / math.max( nVisible, 1 ) );   -- 22 = scrollbar
+
+    for _, category in ipairs( CATEGORIES ) do
+        category.column.Stack:SetHide( not category.visible );
+        category.header.Root:SetSizeX( colW );
+        category.header.Line:SetSizeX( math.min( colW - COLUMN_GAP, 500 ) );
+        category.header.Root:ReprocessAnchoring();   -- re-center after resizing
+        if category.visible then
+            UpdateStats( pPlayer, category, buckets );
+            category.stats.Root:SetSizeX( colW );
+            category.stats.Root:ReprocessAnchoring();
+        end
+
+        local columns = math.max( 1, math.floor( (colW - COLUMN_GAP) / TILE_W ) );
+
+        for _, sub in ipairs( category.subs ) do
+            sub.im:ResetInstances();
+            local units = buckets[ sub.key ];
+            sub.row.Root:SetHide( units == nil );
+            if units then
+                bAny = true;
+                table.sort( units, SortUnits );
+                for i, unit in ipairs( units ) do
+                    local tile = sub.im:GetInstance();
+                    tile.Root:SetOffsetVal( ((i - 1) % columns) * TILE_W,
+                                            math.floor( (i - 1) / columns ) * TILE_H );
+                    FillTile( tile, unit, iSelected );
+                end
+                -- title on top; the block of units is centered underneath it
+                local height = math.ceil( #units / columns ) * TILE_H;
+                local width  = math.min( #units, columns ) * TILE_W;
+                sub.row.Grid:SetOffsetVal( math.floor( (colW - width) / 2 ), LABEL_H );
+                sub.row.Grid:SetSizeVal( width, height );
+                sub.row.Root:SetSizeVal( colW, LABEL_H + height + SUB_GAP );
+                sub.row.Root:ReprocessAnchoring();
+            end
+        end
+        category.column.Stack:CalculateSize();
+        category.column.Stack:ReprocessAnchoring();
+    end
+
+    Controls.EmptyLabel:SetHide( bAny );
     Controls.MainStack:CalculateSize();
+    Controls.MainStack:ReprocessAnchoring();
     Controls.ScrollPanel:CalculateInternalSize();
-    
-    Controls.ScrollPanel:ReprocessAnchoring();
 end
 
+-------------------------------------------------------------------------------
+-- Upgrade All
+-- Upgrades go through Game.HandleAction, the same networked command the unit
+-- panel uses, so every machine applies them. It acts on the selected unit only,
+-- so units are done one at a time, each confirmed before the next is sent.
+--
+-- The order is fixed: army, navy, air; then strongest first; then most XP;
+-- unit ID breaks ties. Gold and resources are handed out in that order, so the
+-- same game state always upgrades the same units.
+-------------------------------------------------------------------------------
+local CONFIRM_TIMEOUT = 8;   -- seconds to wait for a command before skipping the unit
+local TIP_LINES       = 8;   -- most lines listed per tooltip section
 
--------------------------------------------------
--------------------------------------------------
-function SortFunction( a, b )
-    local valueA, valueB;
-    local entryA = m_SortTable[ tostring( a ) ];
-    local entryB = m_SortTable[ tostring( b ) ];
-
-    if (entryA == nil) or (entryB == nil) then 
-		if entryA and (entryB == nil) then
-			return false;
-		elseif (entryA == nil) and entryB then
-			return true;
-		else
-			if( m_bSortReverse ) then
-				return tostring(a) > tostring(b); -- gotta do something deterministic
-			else
-				return tostring(a) < tostring(b); -- gotta do something deterministic
-			end
-        end;
-    else
-		if( m_SortMode == eName ) then
-			valueA = entryA.DisplayName;
-			valueB = entryB.DisplayName;
-		elseif( m_SortMode == eStatus ) then
-			valueA = entryA.status or "";
-			valueB = entryB.status or "";
-			
-			if(valueA ~= valueB) then
-				if(m_bSortReverse) then
-					return Locale.Compare(valueA, valueB) == -1;
-				else
-					return Locale.Compare(valueA, valueB) == 1;
-				end
-			end
-			
-		elseif( m_SortMode == eMovement ) then
-			valueA = entryA.movement;
-			valueB = entryB.movement;
-		elseif( m_SortMode == eMoves ) then
-			valueA = entryA.moves;
-			valueB = entryB.moves;
-		elseif( m_SortMode == eStrength ) then
-			valueA = entryA.strength;
-			valueB = entryB.strength;
-		elseif( m_SortMode == eRanged ) then
-			valueA = entryA.ranged;
-			valueB = entryB.ranged;
-		end
-	    
-		if( valueA == valueB ) then
-			valueA = entryA.unit:GetID();
-			valueB = entryB.unit:GetID();
-		end
-	   
-		if( m_bSortReverse ) then
-			return valueA > valueB;
-		else
-			return valueA < valueB;
-		end
-	end
+local SECTION_ORDER = {};    -- section key -> 1 army, 2 navy, 3 air
+for i, category in ipairs( CATEGORIES ) do
+    for _, sub in ipairs( category.subs ) do SECTION_ORDER[ sub.key ] = i; end
 end
 
-
--------------------------------------------------
--------------------------------------------------
-function OnSort( type )
-    if( m_SortMode == type ) then
-        m_bSortReverse = not m_bSortReverse;
-    else
-        m_bSortReverse = false;
+local UPGRADE_ACTION = nil;
+for iAction = 0, #GameInfoActions do
+    local action = GameInfoActions[ iAction ];
+    if action and action.Type == "COMMAND_UPGRADE" then
+        UPGRADE_ACTION = iAction;
+        break;
     end
-    
-    m_SortMode = type;
-    Controls.MilitaryStack:SortChildren( SortFunction );
-    Controls.CivilianStack:SortChildren( SortFunction );
 end
-Controls.SortName:RegisterCallback( Mouse.eLClick, OnSort );
-Controls.SortStatus:RegisterCallback( Mouse.eLClick, OnSort );
-Controls.SortMovement:RegisterCallback( Mouse.eLClick, OnSort );
-Controls.SortMoves:RegisterCallback( Mouse.eLClick, OnSort );
-Controls.SortStrength:RegisterCallback( Mouse.eLClick, OnSort );
-Controls.SortRanged:RegisterCallback( Mouse.eLClick, OnSort );
-Controls.SortName:SetVoid1( eName );
-Controls.SortStatus:SetVoid1( eStatus );
-Controls.SortMovement:SetVoid1( eMovement );
-Controls.SortMoves:SetVoid1( eMoves );
-Controls.SortStrength:SetVoid1( eStrength );
-Controls.SortRanged:SetVoid1( eRanged );
 
-        
+local function TextOf( row )
+    return row and Locale.ConvertTextKey( row.Description ) or "?";
+end
+
+-- Extra strategic resources the new unit needs on top of what the old one holds
+local RESOURCES = {};
+for resource in GameInfo.Resources() do table.insert( RESOURCES, resource ); end
+local m_ResourceCosts = {};
+
+local function ResourceCost( oldType, newType )
+    local key = oldType .. ":" .. newType;
+    if m_ResourceCosts[ key ] then return m_ResourceCosts[ key ]; end
+
+    local list = {};
+    for _, resource in ipairs( RESOURCES ) do
+        local need = Game.GetNumResourceRequiredForUnit( newType, resource.ID )
+                   - Game.GetNumResourceRequiredForUnit( oldType, resource.ID );
+        if need ~= 0 then
+            table.insert( list, { id = resource.ID, need = need, row = resource } );
+        end
+    end
+    m_ResourceCosts[ key ] = list;
+    return list;
+end
+
+-- Every reason the game is refusing this upgrade (explanation only; the game's
+-- CanUpgradeRightNow is what actually decides)
+local function BlockReasons( pPlayer, unit, newType, price, resources )
+    local reasons = {};
+    local function Add( text ) table.insert( reasons, text ); end
+
+    local info = GameInfo.Units[ newType ];
+    local team = Teams[ pPlayer:GetTeam() ];
+    local plot = unit:GetPlot();
+
+    if info.PrereqTech and not team:IsHasTech( GameInfoTypes[ info.PrereqTech ] ) then
+        Add( "research " .. TextOf( GameInfo.Technologies[ info.PrereqTech ] ) );
+    end
+    if info.ProjectPrereq and team:GetProjectCount( GameInfoTypes[ info.ProjectPrereq ] ) == 0 then
+        Add( "build " .. TextOf( GameInfo.Projects[ info.ProjectPrereq ] ) );
+    end
+
+    local inTerritory;
+    if unit.CanUpgradeInTerritory then
+        inTerritory = unit:CanUpgradeInTerritory();
+    else
+        inTerritory = plot:GetOwner() == unit:GetOwner();
+    end
+    if not inTerritory then Add( "move into your territory" ); end
+
+    if unit:IsEmbarked() then Add( "disembark first" ); end
+    if unit:GetDomainType() == DomainTypes.DOMAIN_AIR and not plot:IsCity() then
+        Add( "rebase to a city" );
+    end
+    if unit:HasCargo() then Add( "unload its cargo" ); end
+    if unit:MovesLeft() <= 0 then Add( "no moves left this turn" ); end
+
+    if price > pPlayer:GetGold() then
+        Add( "needs " .. price .. " [ICON_GOLD] (you have " .. pPlayer:GetGold() .. ")" );
+    end
+    for _, r in ipairs( resources ) do
+        local have = pPlayer:GetNumResourceAvailable( r.id, true );
+        if r.need > 0 and r.need > have then
+            Add( "needs " .. r.need .. " " .. (r.row.IconString or "") .. " " .. TextOf( r.row )
+                .. " (you have " .. math.max( have, 0 ) .. ")" );
+        end
+    end
+
+    if #reasons == 0 then
+        Add( "the game does not allow it here (unit limit, stacking or a mod rule)" );
+    end
+    return table.concat( reasons, ", " );
+end
+
+-- Works out, without changing anything, what a run would do right now
+local function BuildUpgradePlan( pPlayer )
+    local candidates = {};
+    local plan = { queue = {}, blocked = {}, cost = 0, units = 0, maxed = 0 };
+
+    for unit in pPlayer:Units() do
+        if IsMilitary( unit ) and not unit:IsDelayedDeath() then
+            plan.units = plan.units + 1;
+            local newType = unit:GetUpgradeUnitType();
+            if newType == nil or newType < 0 then
+                plan.maxed = plan.maxed + 1;
+            else
+                table.insert( candidates, {
+                    unit     = unit,
+                    id       = unit:GetID(),
+                    newType  = newType,
+                    order    = SECTION_ORDER[ GetSection( unit ) ] or 4,
+                    strength = math.max( unit:GetBaseCombatStrength(), unit:GetBaseRangedCombatStrength() ),
+                    xp       = unit:GetExperience() } );
+            end
+        end
+    end
+
+    table.sort( candidates, function( a, b )
+        if a.order    ~= b.order    then return a.order < b.order; end
+        if a.strength ~= b.strength then return a.strength > b.strength; end
+        if a.xp       ~= b.xp       then return a.xp > b.xp; end
+        return a.id < b.id;
+    end );
+
+    local gold  = pPlayer:GetGold();
+    local stock = {};     -- resource ID -> amount still unspent by this plan
+
+    for _, c in ipairs( candidates ) do
+        local unit      = c.unit;
+        local price     = unit:UpgradePrice( c.newType );
+        local resources = ResourceCost( unit:GetUnitType(), c.newType );
+        local label     = Locale.Lookup( unit:GetNameKey() ) .. " -> " .. TextOf( GameInfo.Units[ c.newType ] );
+        local reason    = nil;
+
+        if not unit:CanUpgradeRightNow() then
+            reason = BlockReasons( pPlayer, unit, c.newType, price, resources );
+        elseif price > gold then
+            reason = "needs " .. price .. " [ICON_GOLD], only " .. gold .. " left after the units ahead of it";
+        else
+            for _, r in ipairs( resources ) do
+                stock[ r.id ] = stock[ r.id ] or pPlayer:GetNumResourceAvailable( r.id, true );
+                if r.need > 0 and r.need > stock[ r.id ] then
+                    reason = "not enough " .. TextOf( r.row ) .. " left after the units ahead of it";
+                    break;
+                end
+            end
+        end
+
+        if reason then
+            table.insert( plan.blocked, label .. ": " .. reason );
+        else
+            gold      = gold - price;
+            plan.cost = plan.cost + price;
+            for _, r in ipairs( resources ) do
+                stock[ r.id ] = (stock[ r.id ] or pPlayer:GetNumResourceAvailable( r.id, true )) - r.need;
+            end
+            table.insert( plan.queue, { id = c.id, newType = c.newType, label = label, price = price } );
+        end
+    end
+    return plan;
+end
+
+-- Joins lines for a tooltip, merging duplicates ("x3") and capping the length
+local function ListLines( lines )
+    local order, count = {}, {};
+    for _, line in ipairs( lines ) do
+        if not count[ line ] then table.insert( order, line ); end
+        count[ line ] = (count[ line ] or 0) + 1;
+    end
+    local text = "";
+    for i = 1, math.min( #order, TIP_LINES ) do
+        local n = count[ order[ i ] ];
+        text = text .. "[NEWLINE][ICON_BULLET] " .. order[ i ] .. (n > 1 and (" (x" .. n .. ")") or "");
+    end
+    local hidden = 0;
+    for i = TIP_LINES + 1, #order do hidden = hidden + count[ order[ i ] ]; end
+    if hidden > 0 then
+        text = text .. "[NEWLINE]...and " .. hidden .. " more.";
+    end
+    return text;
+end
+
+-- The button is greyed rather than disabled so that its tooltip always shows;
+-- OnUpgradeAll ignores clicks when there is nothing to do.
+local function UpdateUpgradeButton( pPlayer )
+    local label, tip, ready = "Upgrade All", nil, false;
+
+    if m_Upgrade then
+        label, tip = "Upgrading...", "Upgrades are in progress. Close this screen to cancel the rest.";
+    else
+        local plan  = BuildUpgradePlan( pPlayer );
+        local count = #plan.queue;
+
+        if plan.units == 0 then
+            tip = "You have no military units.";
+        elseif not pPlayer:IsTurnActive() then
+            tip = "You can only upgrade units during your turn.";
+        elseif count > 0 then
+            label, ready = "Upgrade All (" .. count .. ")", true;
+            local lines = {};
+            for _, e in ipairs( plan.queue ) do
+                table.insert( lines, e.label .. ": " .. e.price .. " [ICON_GOLD]" );
+            end
+            tip = "Upgrade " .. count .. " unit(s) for " .. plan.cost .. " [ICON_GOLD]:" .. ListLines( lines )
+                .. "[NEWLINE]Upgrades cannot be undone.";
+            if #plan.blocked > 0 then
+                tip = tip .. "[NEWLINE][NEWLINE]Will not be upgraded:" .. ListLines( plan.blocked );
+            end
+        elseif #plan.blocked > 0 then
+            tip = "No unit can be upgraded right now:" .. ListLines( plan.blocked );
+        else
+            tip = "No unit can be upgraded: none of your units has a newer version to upgrade to.";
+        end
+
+        if plan.maxed > 0 and #plan.blocked + count > 0 then
+            tip = tip .. "[NEWLINE]" .. plan.maxed .. " unit(s) have no upgrade path.";
+        end
+    end
+
+    if not ready then
+        label = "[COLOR:140:140:140:255]" .. label .. "[ENDCOLOR]";
+    end
+    Controls.UpgradeLabel:SetText( label );
+    Controls.UpgradeButton:SetToolTipString( tip );
+end
+
+-- Ends a run (finished or cancelled) and puts the player's selection back
+function CancelUpgrades()
+    local run = m_Upgrade;
+    if not run then return; end
+    m_Upgrade = nil;
+    if run.player ~= Game.GetActivePlayer() then return; end    -- hotseat hand-over
+    local original = run.selected and Players[ run.player ]:GetUnitByID( run.selected );
+    if original then UI.SelectUnit( original ); end
+end
+
+local function FinishUpgrades()
+    CancelUpgrades();
+    m_bDirty = false;
+    UpdateScreen();
+end
+
+-- IDs of this player's units of one type on one plot
+local function UnitsAt( pPlayer, unitType, x, y )
+    local ids = {};
+    for unit in pPlayer:Units() do
+        if unit:GetUnitType() == unitType and unit:GetX() == x and unit:GetY() == y
+           and not unit:IsDelayedDeath() then
+            ids[ unit:GetID() ] = true;
+        end
+    end
+    return ids;
+end
+
+-- Called once per frame while a run is in progress
+function StepUpgrades( dt )
+    local run     = m_Upgrade;
+    local pPlayer = Players[ Game.GetActivePlayer() ];
+    local entry   = run.queue[ run.index ];
+    if not entry or not pPlayer:IsTurnActive() then
+        FinishUpgrades();
+        return;
+    end
+
+    local unit = pPlayer:GetUnitByID( entry.id );
+    local function NextUnit()
+        run.index, run.sent, run.selecting, run.wait = run.index + 1, false, false, 0;
+        run.follow = nil;
+    end
+
+    if not unit or unit:IsDelayedDeath() then
+        -- upgrading replaces the unit; if it was the selected one, follow the new unit
+        if run.sent and run.follow then
+            for id in pairs( UnitsAt( pPlayer, entry.newType, run.follow.x, run.follow.y ) ) do
+                if not run.follow.before[ id ] then run.selected = id; end
+            end
+        end
+        NextUnit();
+    elseif run.sent then
+        -- never resend: wait for the old unit to disappear, or give up on it
+        run.wait = run.wait + dt;
+        if run.wait > CONFIRM_TIMEOUT then NextUnit(); end
+    elseif not unit:CanUpgradeRightNow() or unit:GetUpgradeUnitType() ~= entry.newType
+        or unit:UpgradePrice( entry.newType ) > entry.price then
+        NextUnit();      -- something changed since the button was pressed
+    else
+        run.wait = run.wait + dt;
+        local selected = UI.GetHeadSelectedUnit();
+        if run.selecting and selected and selected:GetID() == entry.id
+           and Game.CanHandleAction( UPGRADE_ACTION ) then
+            run.sent, run.wait = true, 0;
+            if run.selected == entry.id then
+                local x, y = unit:GetX(), unit:GetY();
+                run.follow = { x = x, y = y, before = UnitsAt( pPlayer, entry.newType, x, y ) };
+            end
+            Game.HandleAction( UPGRADE_ACTION );
+        elseif run.wait > CONFIRM_TIMEOUT then
+            NextUnit();
+        else
+            run.selecting = true;
+            UI.SelectUnit( unit );   -- act on it next frame
+        end
+    end
+end
+
+local function OnUpgradeAll()
+    if m_Upgrade or m_bClosing or UPGRADE_ACTION == nil then return; end
+    local pPlayer = Players[ Game.GetActivePlayer() ];
+    if not pPlayer:IsTurnActive() then return; end
+    local queue = BuildUpgradePlan( pPlayer ).queue;
+    if #queue == 0 then UpdateScreen(); return; end    -- tooltip was out of date
+    local selected = UI.GetHeadSelectedUnit();
+    m_Upgrade = { queue = queue, index = 1, wait = 0, player = Game.GetActivePlayer(), selected = selected and selected:GetID() };
+    UpdateUpgradeButton( pPlayer );
+    ContextPtr:SetUpdate( OnUpdate );
+end
+Controls.UpgradeButton:RegisterCallback( Mouse.eLClick, OnUpgradeAll );
+
+function UpdateScreen()
+    local pPlayer = Players[ Game.GetActivePlayer() ];
+    UpdateSupply( pPlayer );
+    BuildUnitGrid( pPlayer );
+    UpdateUpgradeButton( pPlayer );
+end
+
+-------------------------------------------------------------------------------
+-- Refresh while open. Hidden screen = these handlers return immediately.
+-------------------------------------------------------------------------------
+local function MarkDirty()
+    if ContextPtr:IsHidden() or m_bClosing then return; end
+    m_bDirty = true;
+    ContextPtr:SetUpdate( OnUpdate );
+end
+Events.SerialEventUnitInfoDirty.Add( MarkDirty );
+Events.SerialEventUnitDestroyed.Add( MarkDirty );
+Events.ActivePlayerTurnStart.Add( MarkDirty );
+Events.ActivePlayerTurnEnd.Add( MarkDirty );
+
 -------------------------------------------------------------------------------
 -------------------------------------------------------------------------------
 function ShowHideHandler( bIsHide, bInitState )
+    if bInitState then return; end
 
-	-- Set player icon at top of screen
-	CivIconHookup( 0, 64, Controls.Icon, Controls.CivIconBG, Controls.CivIconShadow, false, true );
-    UpdateScreen();
-
-    if( not bInitState ) then
-        if( not bIsHide ) then
-        	m_Fade = 0; m_Slide = 0;
-        	ApplyAnimation();
-        	StartAnimation( 1 );
-        	UI.incTurnTimerSemaphore();
-			m_bSortReverse = not m_bSortReverse;
-        	OnSort( m_SortMode );
-        	Events.SerialEventGameMessagePopupShown(m_PopupInfo);
-        else
-            m_bClosing = false;
-            ContextPtr:ClearUpdate();
-            m_Fade = 1; m_Slide = 1;
-            ApplyAnimation();
-            UI.decTurnTimerSemaphore();
-            Events.SerialEventGameMessagePopupProcessed.CallImmediate(ButtonPopupTypes.BUTTONPOPUP_MILITARY_OVERVIEW, 0);
-        end
+    if not bIsHide then
+        CivIconHookup( Game.GetActivePlayer(), 64, Controls.Icon, Controls.CivIconBG, Controls.CivIconShadow, false, true );
+        UpdateScreen();
+        Controls.ScrollPanel:SetScrollValue( 0 );
+        m_Fade = 0; m_Slide = 0;
+        ApplyAnimation();
+        StartAnimation( 1 );
+        UI.incTurnTimerSemaphore();
+        Events.SerialEventGameMessagePopupShown( m_PopupInfo );
+    else
+        m_bClosing = false;
+        m_bDirty   = false;
+        CancelUpgrades();                       -- hidden by any other route
+        ContextPtr:ClearUpdate();
+        m_Fade = 1; m_Slide = 1;
+        ApplyAnimation();
+        UI.decTurnTimerSemaphore();
+        Events.SerialEventGameMessagePopupProcessed.CallImmediate( ButtonPopupTypes.BUTTONPOPUP_MILITARY_OVERVIEW, 0 );
     end
 end
 ContextPtr:SetShowHideHandler( ShowHideHandler );
@@ -536,4 +926,4 @@ ContextPtr:SetShowHideHandler( ShowHideHandler );
 ----------------------------------------------------------------
 -- 'Active' (local human) player has changed
 ----------------------------------------------------------------
-Events.GameplaySetActivePlayer.Add(OnCloseImmediate);
+Events.GameplaySetActivePlayer.Add( OnCloseImmediate );

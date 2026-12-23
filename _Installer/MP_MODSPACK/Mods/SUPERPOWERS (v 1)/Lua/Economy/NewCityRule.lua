@@ -379,4 +379,36 @@ function OnCityFounded(playerID, x, y)
 end
 GameEvents.PlayerCityFounded.Add(OnCityFounded)
 
+--==========================================================================================
+-- City Hall for annexed cities (moved out of the annex popups to prevent MP desync)
+-- PlayerDoTurn runs on every client, so all of them make the same change.
+--==========================================================================================
+local hallIDs = {}
+for _, name in ipairs({ "BUILDING_CITY_HALL_LV1", "BUILDING_CITY_HALL_LV2", "BUILDING_CITY_HALL_LV3",
+	"BUILDING_CITY_HALL_LV4", "BUILDING_CITY_HALL_LV5", "BUILDING_SATRAPS_COURT" }) do
+	local id = GameInfoTypes[name]
+	if id ~= nil then hallIDs[#hallIDs + 1] = id end
+end
+
+local function HasCityHall(city)
+	for i = 1, #hallIDs do
+		if city:GetNumRealBuilding(hallIDs[i]) > 0 then return true end
+	end
+	return false
+end
+
+local function AddAnnexedCityHalls(playerID)
+	local player = Players[playerID]
+	if player == nil or not player:IsAlive() or not player:IsHuman() then return end
+	if player:MayNotAnnex() or player:GetCapitalCity() == nil then return end
+
+	for city in player:Cities() do
+		if not city:IsCapital() and not city:IsPuppet() and not city:IsRazing()
+		and not HasCityHall(city) then
+			SafeSetCityLevelByDistance(player, city)
+		end
+	end
+end
+GameEvents.PlayerDoTurn.Add(AddAnnexedCityHalls)
+
 print("New City Rule Check Pass!")

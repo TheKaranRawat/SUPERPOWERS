@@ -5,7 +5,7 @@ INSERT INTO UnitPromotions
 	(Type, Description, Help, Sound, CannotBeChosen, PortraitIndex, IconAtlas, PediaType, PediaEntry, CombatPercent)
 VALUES
 	('PROMOTION_CONQUEROR_COMMAND', 'TXT_KEY_PROMOTION_CONQUEROR_COMMAND', 'TXT_KEY_PROMOTION_CONQUEROR_COMMAND_HELP',
-	 'AS2D_IF_LEVELUP', 1, 59, 'ABILITY_ATLAS', 'PEDIA_ATTRIBUTES', 'TXT_KEY_PROMOTION_CONQUEROR_COMMAND', 15);
+	 'AS2D_IF_LEVELUP', 1, 59, 'ABILITY_ATLAS', 'PEDIA_ATTRIBUTES', 'TXT_KEY_PROMOTION_CONQUEROR_COMMAND', 10);
 
 -- Horde: every escort the script spawns gets this. +100% Combat Strength (double).
 -- The script also uses it to recognise which barbarian units belong to the horde.
@@ -13,7 +13,7 @@ INSERT INTO UnitPromotions
 	(Type, Description, Help, Sound, CannotBeChosen, PortraitIndex, IconAtlas, PediaType, PediaEntry, CombatPercent)
 VALUES
 	('PROMOTION_CONQUEROR_HORDE', 'TXT_KEY_PROMOTION_CONQUEROR_HORDE', 'TXT_KEY_PROMOTION_CONQUEROR_HORDE_HELP',
-	 'AS2D_IF_LEVELUP', 1, 59, 'ABILITY_ATLAS', 'PEDIA_ATTRIBUTES', 'TXT_KEY_PROMOTION_CONQUEROR_HORDE', 100);
+	 'AS2D_IF_LEVELUP', 1, 59, 'ABILITY_ATLAS', 'PEDIA_ATTRIBUTES', 'TXT_KEY_PROMOTION_CONQUEROR_HORDE', 10);
 
 -- Siege: improved city attack. Change the 50 to taste.
 INSERT INTO UnitPromotions
@@ -36,4 +36,4 @@ VALUES ('BUILDINGCLASS_CONQUEROR_ORDER', 'BUILDING_CONQUEROR_ORDER', 'Conqueror'
 INSERT INTO Buildings (Type, BuildingClass, Description, Cost, FaithCost,
     GreatWorkCount, NeverCapture, NukeImmune, ConquestProb, UnmoddedHappiness)
 VALUES ('BUILDING_CONQUEROR_ORDER', 'BUILDINGCLASS_CONQUEROR_ORDER', 'Conqueror''s Order',
-    -1, -1, -1, 1, 1, 0, 50);
+    -1, -1, -1, 1, 1, 0, 100);

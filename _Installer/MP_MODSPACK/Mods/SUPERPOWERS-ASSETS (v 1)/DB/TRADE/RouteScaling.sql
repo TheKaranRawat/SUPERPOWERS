@@ -20,10 +20,10 @@ UPDATE Worlds SET TradeRouteDistanceMod=160 WHERE Type='WORLDSIZE_HUGE';
 ALTER TABLE GameSpeeds
   ADD TradeRouteSpeedMod INTEGER DEFAULT 100;
 
-UPDATE GameSpeeds SET TradeRouteSpeedMod=67  WHERE Type='GAMESPEED_QUICK';
-UPDATE GameSpeeds SET TradeRouteSpeedMod=250 WHERE Type='GAMESPEED_STANDARD';
-UPDATE GameSpeeds SET TradeRouteSpeedMod=300 WHERE Type='GAMESPEED_EPIC';
-UPDATE GameSpeeds SET TradeRouteSpeedMod=350 WHERE Type='GAMESPEED_MARATHON';
+UPDATE GameSpeeds SET TradeRouteSpeedMod=1000  WHERE Type='GAMESPEED_QUICK';
+UPDATE GameSpeeds SET TradeRouteSpeedMod=1000 WHERE Type='GAMESPEED_STANDARD';
+UPDATE GameSpeeds SET TradeRouteSpeedMod=1000 WHERE Type='GAMESPEED_EPIC';
+UPDATE GameSpeeds SET TradeRouteSpeedMod=1000 WHERE Type='GAMESPEED_MARATHON';
 
 
 -- Number of tiles moved is now determined by the movement rate of the unit, (not hard-coded to 2 and 4)

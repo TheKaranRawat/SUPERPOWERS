@@ -66,6 +66,7 @@
     <File md5="E60F7D415735DE86F4699D3091F65A34" import="0">Modules/Historical Religions Complete (BNW or GK) (v 45)/XML/Text/HistoricalReligionsMasterText.xml</File>
     <File md5="E2D3592B6B62CDDD4EA50B27A6321AED" import="1">Art/UI/Blank.dds</File>
     <File md5="134CECFB0F3341049E945795C4BE1239" import="1">Art/UI/DC45_Advisor.dds</File>
+    <File md5="134CECFB0F3341049E945795C4BE1239" import="1">Art/UI/DC45_AdvisorCounsel.dds</File>
     <File md5="BD59DF7E7B22970C7616D6DFB0626724" import="1">Art/UI/DC45_Greatworks.dds</File>
     <File md5="B05984CE205BBEFCA363066D197A56DB" import="1">Art/UI/HelpButton.dds</File>
     <File md5="F826CDC62B07D5FA80C1723A1F2816BB" import="1">Art/UI/MarcPips.dds</File>
@@ -2664,6 +2665,8 @@
     <File md5="A5897131C500577E6302058A837E3F37" import="1">UI/Popup/MilitaryOverview.lua</File>
     <File md5="990125A0E89AA5EDE8536F8A28057DC1" import="1">UI/Popup/DiploOverview.xml</File>
     <File md5="6E3269FE6E2B937F96173D52E37DCD4B" import="1">UI/Popup/DiploOverview.lua</File>
+    <File md5="990125A0E89AA5EDE8536F8A28057DC1" import="1">UI/Popup/EspionageOverview.xml</File>
+    <File md5="6E3269FE6E2B937F96173D52E37DCD4B" import="1">UI/Popup/EspionageOverview.lua</File>
     <File md5="4A8973F67CFB857383F4D08B7E8B7C4D" import="1">UI/Popup/NotificationLogPopup.xml</File>
     <File md5="5F38AF69C4ADF29A170DD1AA4B1189AD" import="1">UI/Popup/NotificationLogPopup.lua</File>
     <File md5="1B5411875B9E20DDC54C934FFE4582C9" import="1">UI/Popup/VictoryProgress.xml</File>
@@ -2898,6 +2901,14 @@
 
     <File md5="32E803F851A539363A669F564BE00D44" import="1">Modules/UITurnPing/TurnPing_UI.lua</File>
     <File md5="189A21A497763BF9B519D1DAA93A9455" import="1">Modules/UITurnPing/UnitSelectSound.lua</File>
+
+    <File md5="59D464BFB6FBF0AC3CD7453765E0326C" import="0">Modules/AutoSpy/AutoSpy.lua</File>
+
+    <File md5="30CA7DF8B4557ECE883FD2B8454B8FEC" import="0">Modules/Ethics/EthicsData.sql</File>
+    <File md5="035D4F1A231A6A8453FB1CD413432482" import="1">Modules/Ethics/EthicsPopup.lua</File>
+    <File md5="2B5413AE6F1E5E70975580ECA4D3FA13" import="1">Modules/Ethics/EthicsSystem.lua</File>
+    <File md5="8A8765EDB01C841087C66155BBC9D447" import="1">Modules/Ethics/EthicsPopup.xml</File>
+    <File md5="8A8765EDB01C841087C66155BBC9D447" import="0">Modules/Ethics/EthicsText.xml</File>
   
   </Files>
   <Actions>
@@ -3176,6 +3187,8 @@
       
       <UpdateDatabase>Modules/UIRelations/CivRelationsText.xml</UpdateDatabase>
 
+      <UpdateDatabase>Modules/Ethics/EthicsData.sql</UpdateDatabase>
+
     </OnModActivated>	
   </Actions>
   
@@ -3299,17 +3312,11 @@
       <Name>UIBudget</Name>
       <Description>UI Budget</Description>
     </EntryPoint>
-    <!--
+
     <EntryPoint type="InGameUIAddin" file="Modules/AutoSpy/AutoSpy.lua">
       <Name>AutoSpy</Name>
       <Description>Auto Spy</Description>
     </EntryPoint>   
-
-    <EntryPoint type="InGameUIAddin" file="UI/Override/AnnexCity_Gameplay.lua">
-      <Name>AnnexCity_Gameplay</Name>
-      <Description>AnnexCity Gameplay</Description>
-    </EntryPoint>
-    -->
 
     <EntryPoint type="InGameUIAddin" file="Modules/CrisisCorruption/CorruptionCore.lua">
       <Name>Corruption</Name>
@@ -3344,6 +3351,16 @@
     <EntryPoint type="InGameUIAddin" file="Modules/UITurnPing/UnitSelectSound.lua">
       <Name>UnitSelectSound</Name>
       <Description>UnitSelectSound</Description>
+    </EntryPoint>
+
+    <EntryPoint type="InGameUIAddin" file="Modules/Ethics/EthicsPopup.lua">
+      <Name>EthicsPopup</Name>
+      <Description>EthicsPopup</Description>
+    </EntryPoint>
+
+    <EntryPoint type="InGameUIAddin" file="Modules/Ethics/EthicsSystem.lua">
+      <Name>EthicsSystem</Name>
+      <Description>EthicsSystem</Description>
     </EntryPoint>
 
     

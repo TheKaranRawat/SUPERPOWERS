@@ -33,6 +33,9 @@ local TECH_TREE_ANIMATION = {
 	CloseOnRightClick = true,	-- right click on empty space closes the tech tree (right click on a tech still opens the Pedia)
 	CloseOnSideButton1 = true,	-- mouse side button 1 (usually "Back") closes the tech tree
 	CloseOnSideButton2 = false,	-- mouse side button 2 (usually "Forward") closes the tech tree
+	-- Performance
+	HideShineWhileAnimating = true,	-- true = the gold shine on researched techs is paused while sliding (there can be 80+ animated controls)
+	TurnLabelsPerFrame = 8,			-- "N turns" labels are filled in this many per frame while sliding (each is an expensive game query)
 }
 --==========================================================
 
@@ -104,6 +107,16 @@ local CloseTechTree
 local g_isShown = false	-- our context is queued in the popup manager (includes the fade-out)
 local g_isClosing = false	-- fade-out in progress; the game side of the popup is already released
 local g_needsFullRefresh = true	-- small buttons must be rebuilt on next open (active player changed)
+local g_refreshPending = false	-- a research change arrived; refresh once on the next frame (coalesces bursts of events)
+
+-- cached once when the buttons are built, so a refresh never has to iterate the database
+local g_techIDs = {}		-- i -> techID
+local g_techEraIDs = {}	-- i -> era ID of that tech (false = none)
+local g_techCount = 0
+
+-- "N turns" labels waiting to be filled in (spread over several frames while animating)
+local g_pendingTurnIDs, g_pendingTurnLabels = {}, {}
+local g_pendingTurnCount, g_pendingTurnNext = 0, 1
 
 -------------------------------------------------
 -- Tech Pipe Management
@@ -263,7 +276,7 @@ local g_techQueueText = {}	-- techID -> queue label text (nil = hidden)
 local g_techTurnText = {}	-- techID -> turns label text (false = hidden)
 local g_lastEra
 
-local function RefreshDisplay( isFullRefresh )
+local function RefreshDisplay( isFullRefresh, deferTurns )
 
 	local currentEra = 0
 	local activePlayer = Players[ Game.GetActivePlayer() ]
@@ -277,13 +290,16 @@ local function RefreshDisplay( isFullRefresh )
 	local stealingTeam = g_stealingTechTargetPlayer and Teams[ g_stealingTechTargetPlayer:GetTeam() ]
 	local isPickingFreeTech = g_stealingTechTargetPlayer or numFreeTechs > 0
 
-	for tech in GameInfoTechnologies() do
-		local techID = tech.ID
+	-- anything still waiting from an earlier refresh is out of date now
+	g_pendingTurnCount, g_pendingTurnNext = 0, 1
+
+	for i = 1, g_techCount do
+		local techID = g_techIDs[i]
 		local thisTechButton = g_techButtons[ techID ]
 
 		-- Rebuild the small buttons if needed
 		if isFullRefresh then
-			AddSmallButtonsToTechButton( thisTechButton, tech, g_maxSmallButtons, 45 )
+			AddSmallButtonsToTechButton( thisTechButton, GameInfoTechnologies[ techID ], g_maxSmallButtons, 45 )
 			g_techClickable[ techID ] = nil	-- force callbacks to be registered again
 		end
 
@@ -293,7 +309,7 @@ local function RefreshDisplay( isFullRefresh )
 		-- the active player already has this tech
 			state = STATE_RESEARCHED
 			-- update the era marker for this tech
-			local eraID = GameInfoTypes[tech.Era]
+			local eraID = g_techEraIDs[i]
 			if eraID and currentEra < eraID then
 				currentEra = eraID
 			end
@@ -385,15 +401,25 @@ local function RefreshDisplay( isFullRefresh )
 			end
 		end
 
-		-- turns label (the research-turns query is only made for techs that show it)
+		-- turns label. GetResearchTurnsLeft is the most expensive call in this function, so it is only made
+		-- for techs that show it, and while the screen is sliding it is queued and spread over several frames.
 		if turnLabel then
-			local turnText = showTurns and L( "TXT_KEY_STR_TURNS", activePlayer:GetResearchTurnsLeft( techID, true ) ) or false
-			if g_techTurnText[ techID ] ~= turnText then
-				g_techTurnText[ techID ] = turnText
-				if turnText then
-					turnLabel:SetText( turnText )
+			if not showTurns then
+				if g_techTurnText[ techID ] ~= false then
+					g_techTurnText[ techID ] = false
+					turnLabel:SetHide( true )
 				end
-				turnLabel:SetHide( not turnText )
+			elseif deferTurns then
+				g_pendingTurnCount = g_pendingTurnCount + 1
+				g_pendingTurnIDs[ g_pendingTurnCount ] = techID
+				g_pendingTurnLabels[ g_pendingTurnCount ] = turnLabel
+			else
+				local turnText = L( "TXT_KEY_STR_TURNS", activePlayer:GetResearchTurnsLeft( techID, true ) )
+				if g_techTurnText[ techID ] ~= turnText then
+					g_techTurnText[ techID ] = turnText
+					turnLabel:SetText( turnText )
+					turnLabel:SetHide( false )
+				end
 			end
 		end
 	end
@@ -408,6 +434,24 @@ local function RefreshDisplay( isFullRefresh )
 			eraBlock.FutureBlock:SetHide( eraID <= currentEra )
 		end
 	end
+end
+
+-- Fill in up to 'limit' of the queued "N turns" labels
+local function ProcessPendingTurns( limit )
+	if g_pendingTurnNext > g_pendingTurnCount then return end
+	local activePlayer = Players[ Game.GetActivePlayer() ]
+	local last = min( g_pendingTurnCount, g_pendingTurnNext + limit - 1 )
+	for i = g_pendingTurnNext, last do
+		local techID = g_pendingTurnIDs[ i ]
+		local turnText = L( "TXT_KEY_STR_TURNS", activePlayer:GetResearchTurnsLeft( techID, true ) )
+		if g_techTurnText[ techID ] ~= turnText then
+			g_techTurnText[ techID ] = turnText
+			local label = g_pendingTurnLabels[ i ]
+			label:SetText( turnText )
+			label:SetHide( false )
+		end
+	end
+	g_pendingTurnNext = last + 1
 end
 
 -------------------------------------------------
@@ -469,6 +513,9 @@ for tech in GameInfoTechnologies() do
 
 	-- store this instance off for later
 	g_techButtons[techID] = thisTechButton
+	g_techCount = g_techCount + 1
+	g_techIDs[g_techCount] = techID
+	g_techEraIDs[g_techCount] = GameInfoTypes[tech.Era] or false
 
 	-- add the input handler to this button
 	thisTechButton.TechButton:SetVoid1( techID )
@@ -519,6 +566,8 @@ local g_slideProgress = 0	-- 0 = hidden, 1 = fully shown
 local g_fadeProgress = 0	-- 0 = hidden, 1 = fully shown
 local g_animDir = 0		-- 1 = opening, -1 = closing, 0 = idle
 local g_lastAlpha, g_lastOffset
+local g_warmupFrames = 0	-- frames to wait before the clock starts (see OnUpdate)
+local g_shinesHidden = false
 
 local floor = math.floor
 
@@ -536,20 +585,40 @@ local CURVES = {
 	end,
 }
 
+-- The configuration never changes while the game runs, so it is read once here instead of every frame.
+local ANIM = {
+	Enabled        = TECH_TREE_ANIMATION.Enabled,
+	FadeInTime     = TECH_TREE_ANIMATION.FadeInTime,
+	FadeOutTime    = TECH_TREE_ANIMATION.FadeOutTime,
+	SlideInTime    = TECH_TREE_ANIMATION.SlideInTime,
+	SlideOutTime   = TECH_TREE_ANIMATION.SlideOutTime,
+	SlideDistance  = TECH_TREE_ANIMATION.SlideDistance,
+	SlideFn        = CURVES[ TECH_TREE_ANIMATION.SlideCurve ] or CURVES.Smootherstep,
+	FadeFn         = CURVES[ TECH_TREE_ANIMATION.FadeEase ] or CURVES.Smootherstep,
+	FadeCurve      = TECH_TREE_ANIMATION.FadeCurve,
+	BackdropSlides = TECH_TREE_ANIMATION.BackdropSlides,
+	HideShine      = TECH_TREE_ANIMATION.HideShineWhileAnimating,
+	TurnsPerFrame  = max( 1, TECH_TREE_ANIMATION.TurnLabelsPerFrame or 8 ),
+}
+local MAX_FRAME_TIME = 1/20	-- a frame hitch slows the animation down a little instead of making it jump
+local WARMUP_FRAMES = 2
+
 -- The backdrop is a Box whose darkness comes from its Color attribute, which SetAlpha does not scale.
 -- So its alpha is driven through the color instead.
 local BACKDROP_COLOR = { x = 0, y = 0, z = 0, w = 1 }	-- r,g,b from the XML: Color="0,0,0,220"
 local BACKDROP_MAX_ALPHA = 220 / 255	-- keep in sync with the alpha in the XML
 
 local function ApplyAnimation()
-	local cfg = TECH_TREE_ANIMATION
-	local alpha = ( CURVES[ cfg.FadeEase ] or CURVES.Smootherstep )( g_fadeProgress )
-	local curve = cfg.FadeCurve
+	local alpha = ANIM.FadeFn( g_fadeProgress )
+	local curve = ANIM.FadeCurve
 	if curve and curve ~= 1 and alpha > 0 then
 		alpha = alpha ^ curve
 	end
-	local slide = ( CURVES[ cfg.SlideCurve ] or CURVES.Smootherstep )( g_slideProgress )
-	local offset = floor( (1 - slide) * cfg.SlideDistance + 0.5 )
+	-- 128 steps are indistinguishable from a smooth fade, but they stop the control updates
+	-- once the fade is nearly done (the slow tail of the curve)
+	alpha = floor( alpha * 128 + 0.5 ) / 128
+	local slide = ANIM.SlideFn( g_slideProgress )
+	local offset = floor( (1 - slide) * ANIM.SlideDistance + 0.5 )
 	if alpha ~= g_lastAlpha then
 		g_lastAlpha = alpha
 		BACKDROP_COLOR.w = alpha * BACKDROP_MAX_ALPHA
@@ -559,13 +628,31 @@ local function ApplyAnimation()
 	if offset ~= g_lastOffset then
 		g_lastOffset = offset
 		g_slideRoot:SetOffsetVal( 0, offset )
-		g_backdrop:SetOffsetVal( 0, cfg.BackdropSlides and offset or 0 )
+		g_backdrop:SetOffsetVal( 0, ANIM.BackdropSlides and offset or 0 )
 	end
 end
 
 local function SetProgress( value )
 	g_slideProgress = value
 	g_fadeProgress = value
+end
+
+-- The gold shine on every researched tech is a masked, scrolling texture that is redrawn every frame.
+-- It is paused while the screen moves, when nobody could see it anyway.
+local function SetShinesHidden( hide )
+	if hide == g_shinesHidden then return end
+	g_shinesHidden = hide
+	for i = 1, g_techCount do
+		local shine = g_techButtons[ g_techIDs[i] ].GoldShine
+		if shine then
+			shine:SetHide( hide )
+		end
+	end
+end
+
+-- true while something still needs the per-frame update
+local function IsUpdateNeeded()
+	return g_animDir ~= 0 or g_refreshPending or g_pendingTurnNext <= g_pendingTurnCount
 end
 
 -- Release the game side of the popup. Safe to call more than once.
@@ -582,8 +669,12 @@ end
 local function FinishClose()
 	ContextPtr:ClearUpdate()
 	g_animDir = 0
+	g_warmupFrames = 0
+	g_refreshPending = false
+	g_pendingTurnCount, g_pendingTurnNext = 0, 1
 	SetProgress( 0 )
 	g_isClosing = false
+	SetShinesHidden( false )
 	ApplyAnimation()
 	if g_isShown then
 		g_isShown = false
@@ -604,39 +695,66 @@ local function Step( value, target, dt, duration )
 end
 
 local function OnUpdate( fDTime )
-	if g_animDir == 0 then
-		return ContextPtr:ClearUpdate()
+	-- Opening or closing does a lot of work in the very frame it starts (popup queued, screen shown for the
+	-- first time, research data refreshed). That frame's long delta must not be spent on the animation, or
+	-- the first visible movement would be a big jump. So the clock only starts after a couple of settled frames.
+	if g_warmupFrames > 0 then
+		g_warmupFrames = g_warmupFrames - 1
+		return
 	end
-	if fDTime > 0.1 then fDTime = 0.1 end	-- a frame hitch must not skip the animation
-	local cfg = TECH_TREE_ANIMATION
-	local target = g_animDir > 0 and 1 or 0
-	local fadeTime = g_animDir > 0 and cfg.FadeInTime or cfg.FadeOutTime
-	local slideTime = g_animDir > 0 and cfg.SlideInTime or cfg.SlideOutTime
-	g_fadeProgress = Step( g_fadeProgress, target, fDTime, fadeTime )
-	g_slideProgress = Step( g_slideProgress, target, fDTime, slideTime )
-	if g_fadeProgress == target and g_slideProgress == target then
-		if g_animDir < 0 then
-			return FinishClose()
+
+	-- research changes are collapsed into one refresh per frame (and skipped completely if we are closing)
+	if g_refreshPending then
+		g_refreshPending = false
+		if g_isShown and not g_isClosing then
+			RefreshDisplay( false, g_animDir ~= 0 )
 		end
-		g_animDir = 0
+	end
+
+	if g_animDir ~= 0 then
+		if fDTime > MAX_FRAME_TIME then fDTime = MAX_FRAME_TIME end
+		local target = g_animDir > 0 and 1 or 0
+		local fadeTime = g_animDir > 0 and ANIM.FadeInTime or ANIM.FadeOutTime
+		local slideTime = g_animDir > 0 and ANIM.SlideInTime or ANIM.SlideOutTime
+		g_fadeProgress = Step( g_fadeProgress, target, fDTime, fadeTime )
+		g_slideProgress = Step( g_slideProgress, target, fDTime, slideTime )
+		if g_fadeProgress == target and g_slideProgress == target then
+			if g_animDir < 0 then
+				return FinishClose()
+			end
+			g_animDir = 0
+			SetShinesHidden( false )
+		end
+		ApplyAnimation()
+	end
+
+	-- the queued "N turns" labels, a few per frame
+	ProcessPendingTurns( ANIM.TurnsPerFrame )
+
+	if not IsUpdateNeeded() then
 		ContextPtr:ClearUpdate()	-- nothing runs per frame while the screen is idle
 	end
-	ApplyAnimation()
 end
 
 -- Returns true if the animation completed immediately (disabled / zero time)
 local function StartAnimation( dir )
-	local cfg = TECH_TREE_ANIMATION
-	local fadeTime = dir > 0 and cfg.FadeInTime or cfg.FadeOutTime
-	local slideTime = dir > 0 and cfg.SlideInTime or cfg.SlideOutTime
-	if not cfg.Enabled or ( (not fadeTime or fadeTime <= 0) and (not slideTime or slideTime <= 0) ) then
+	local fadeTime = dir > 0 and ANIM.FadeInTime or ANIM.FadeOutTime
+	local slideTime = dir > 0 and ANIM.SlideInTime or ANIM.SlideOutTime
+	if not ANIM.Enabled or ( (not fadeTime or fadeTime <= 0) and (not slideTime or slideTime <= 0) ) then
 		g_animDir = 0
 		SetProgress( dir > 0 and 1 or 0 )
-		ContextPtr:ClearUpdate()
+		SetShinesHidden( false )
 		ApplyAnimation()
+		if not IsUpdateNeeded() then
+			ContextPtr:ClearUpdate()
+		end
 		return true
 	end
 	g_animDir = dir
+	g_warmupFrames = WARMUP_FRAMES
+	if ANIM.HideShine then
+		SetShinesHidden( true )
+	end
 	ContextPtr:SetUpdate( OnUpdate )
 	return false
 end
@@ -675,8 +793,17 @@ ContextPtr:SetShowHideHandler( function( isHide )
 		end
 		-- shown again: snap to fully visible (an animation may have been interrupted)
 		g_animDir = 0
+		g_warmupFrames = 0
 		SetProgress( 1 )
+		SetShinesHidden( false )
 		ApplyAnimation()
+		-- catch up on anything that arrived while hidden
+		if g_refreshPending then
+			g_refreshPending = false
+			RefreshDisplay( false, false )
+		else
+			ProcessPendingTurns( g_pendingTurnCount )
+		end
 	end
 end)
 
@@ -715,6 +842,7 @@ AddSerialEventGameMessagePopup( function( popupInfo )
 		ApplyAnimation()	-- start fully transparent so there is no one-frame flash
 		UIManager:QueuePopup( ContextPtr, PopupPriority_InGameUtmost )
 	end
+	-- started before anything below can fail, so a Lua error can never leave an invisible screen on top
 	StartAnimation( 1 )
 
 	-- initialize scrollbar position
@@ -735,14 +863,19 @@ AddSerialEventGameMessagePopup( function( popupInfo )
 
 	local isFullRefresh = g_needsFullRefresh
 	g_needsFullRefresh = false
-	return RefreshDisplay( isFullRefresh )
+	g_refreshPending = false
+	-- while sliding, the expensive turn labels are filled in a few per frame instead of all at once
+	return RefreshDisplay( isFullRefresh, g_animDir ~= 0 )
 end, ButtonPopupTypes.BUTTONPOPUP_TECH_TREE, ButtonPopupTypes.BUTTONPOPUP_CHOOSETECH, ButtonPopupTypes.BUTTONPOPUP_CHOOSE_TECH_TO_STEAL )
 
 -- Research changes happen constantly (every turn, every AI/player action that dirties research).
 -- Nothing is visible while closed, and the next open does a full refresh anyway.
+-- While open, a burst of events (queueing several techs, a tech being picked and the screen closing)
+-- is collapsed into a single refresh on the next frame.
 Events.SerialEventResearchDirty.Add( function()
 	if g_isShown and not g_isClosing then
-		return RefreshDisplay()
+		g_refreshPending = true
+		ContextPtr:SetUpdate( OnUpdate )
 	end
 end)
 
@@ -800,6 +933,8 @@ Events.GameplaySetActivePlayer.Add( function()
 	-- and reset every cached control state because they all belong to the previous player
 	CloseTechTree( true )
 	g_techState, g_techClickable, g_techQueueText, g_techTurnText = {}, {}, {}, {}
+	g_refreshPending = false
+	g_pendingTurnCount, g_pendingTurnNext = 0, 1
 	InitActivePlayerData()
 end)
 

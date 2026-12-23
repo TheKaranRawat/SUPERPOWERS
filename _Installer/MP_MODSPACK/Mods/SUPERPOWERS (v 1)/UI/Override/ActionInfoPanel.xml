@@ -1657,7 +1657,7 @@ CivPanel
 					<Image ID="CivIconShadow" Size="24.24" Anchor="C,C" Offset="1,1" Texture="CivSymbolAtlas16.dds" Color="Black.128" />
 					<Image ID="CivIcon" Size="24.24" Anchor="C,C" Texture="CivSymbolsColor256.dds" />
 				</Image>
-				<Label ID="Score" Anchor="C,C" Offset="-18,19" FontStyle="Stroke" Hidden="1" />
+				<Label ID="Score" Anchor="C,C" Offset="-18,19" FontStyle="Stroke" Hidden="0" />
 			</Image>
 
 			<!-- Misc Status Icons & Info -->
@@ -1671,7 +1671,7 @@ CivPanel
 				<Label ID="OurTradeItems" Anchor="C,C" Font="TwCenMT16" FontStyle="Stroke" Color0="Beige,255" Color1="Black,155" Hidden="1" /> 
 			</Stack>
 			<!-- Icon Flags -->
-			<Label ID="DeclarationOfFriendship" Anchor="C,C" Offset="21,-18" String="[ICON_FLOWER]" />
+			<Label ID="Relation" Anchor="C,C" Offset="19,-2" String="[ICON_BULLET]" />
 			<Label ID="ResearchAgreement" Anchor="C,C" Offset="-21,17" String="[ICON_RESEARCH]" />
 			<Label ID="DefenseAgreement" Anchor="C,C" Offset="21,-2" String="[ICON_STRENGTH]" />
 			<Label ID="TheirBordersClosed" Anchor="C,C" Offset="-22,-18" Font="TwCenMT16" FontStyle="Stroke" Color0="255,0,0,255" Color1="Black,155" String="&gt;" />
@@ -1681,7 +1681,7 @@ CivPanel
 			<Label ID="ActivePlayer" Anchor="C,C" Offset="-21,-17" String="[ICON_CAPITAL]" />
 			<Label ID="TeamIcon" Anchor="C,C" Offset="21,18" String="[ICON_TEAM_1]" />
 			<Label ID="War" Anchor="C,C" Offset="-21,17" String="[ICON_WAR]" />
-<!--
+<!--										
 			<Label ID="ActivePlayer" Anchor="C,C" Offset="-21,-17" String="[ICON_CAPITAL]" />
 			<Image ID="DeadIcon" Anchor="C,C" Size="64.64" Texture="Swords64.dds" />
 			<Image ID="DeclarationOfFriendship" Anchor="C,C" Offset="22,-16" Size="32,32" TextureOffset="32,32" Texture="ResourcesHappy64.dds" ToolTip="{TXT_KEY_DIPLO_DECLARATION_OF_FRIENDSHIP:lower}" />

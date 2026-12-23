@@ -20,18 +20,7 @@ PopupLayouts[ButtonPopupTypes.BUTTONPOPUP_ANNEX_CITY] = function(popupInfo)
 	local OnAnnexClicked = function()
 		Network.SendDoTask(cityID, TaskTypes.TASK_ANNEX_PUPPET, -1, -1, false, false, false, false);
 		
-		----------------------------------------------------------------------SP Annexing city build a City Hall Start--------------------------
-		newCity:SetPuppet (false)
-		newCity:SetProductionAutomated (false)
-		newCity:SetNumRealBuilding(GameInfoTypes["BUILDING_PUPPET_GOVERNEMENT"],0)
-		newCity:SetNumRealBuilding(GameInfoTypes["BUILDING_PUPPET_GOVERNEMENT_FULL"],0)
-		
---		newCity:ChangeResistanceTurns(1)
-	    SetCityLevelbyDistance (activePlayer,newCity)
-
-	    
-	    print ("New City Hall built!")
-	 	----------------------------------------------------------------------SP Annexing city build a City Hall End--------------------------	
+		-- City Hall is applied by NewCityRule.lua (synced on all clients).
 		
 		
 	end

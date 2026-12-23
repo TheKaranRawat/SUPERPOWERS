@@ -782,14 +782,11 @@ end
 -- is running but unknown (first load of an old save, new war during a reload) as "ongoing".
 -- deferSave = true: show wars but do not persist yet (used for the early load-time call,
 -- when the save data might not be readable yet).
-local g_Counted, g_CountedN = {}, 0
-
 local function ScanExistingWars(deferSave)
 	-- flush anything pending for the player we were tracking before replacing the state
 	if g_Loaded and g_Dirty then Try("SaveConflicts", SaveConflicts) end
 	g_Loaded, g_SaveKey, g_LastSaved = false, nil, nil
 	g_Conflicts, g_NextID = {}, 1
-	g_Counted, g_CountedN = {}, 0
 
 	if Ready() then
 		local me, pTeam, done = ActiveTeam(), Teams[ActiveTeam()], {}
@@ -843,7 +840,19 @@ end
 local function Fmt(n) return tostring(math.floor(n + 0.5)) end
 
 -- Cheap label refresh for the casualty row only (used live while the popup is open)
+-- The counts are recorded by WarExhaustion.lua ("WX_K": killer:victim:count) and only read here.
 local function UpdateLosses(c)
+	local our, their = 0, 0
+	local s = ReadSaved("WX_K")
+	if s then
+		for killer, victim, n in string.gmatch(s, "(%d+):(%d+):(%d+)") do
+			local ks = SideOfPlayer(c, tonumber(killer))
+			local vs = SideOfPlayer(c, tonumber(victim))
+			if vs == "our" and ks == "their" then our = our + tonumber(n)
+			elseif vs == "their" and ks == "our" then their = their + tonumber(n) end
+		end
+	end
+	c.lossesOur, c.lossesTheir = our, their
 	Controls.OurLosses:SetText(FormatK((c.lossesOur or 0) * MULT.LOSS_OUR) .. "")
 	Controls.TheirLosses:SetText(FormatK((c.lossesTheir or 0) * MULT.LOSS_THEIR) .. "")
 end
@@ -1134,67 +1143,6 @@ ContextPtr:SetInputHandler(Safe("Input", function(uiMsg, wParam)
 end, false))
 
 -------------------------------------------------
--- Casualty tracking
--- Counted from combat results (Events.EndCombatSim), per conflict:
---   lossesTheir = units of the enemy side (enemy teams + their city-state allies) killed by our
---                 side (our team + our city-state allies)
---   lossesOur   = units of our side killed by the enemy side
--- Kills by or against third parties (barbarians, other AIs, civs outside both sides) and
--- disbands/upgrades are ignored. Each dead unit is counted once (dedupe by owner:unitID, reset
--- every turn). Counters only: no UI work per combat beyond flagging a one-frame label refresh.
--------------------------------------------------
-local COUNTED_CAP = 2000
-
-local function Died(unitID, finalDamage, maxHP)
-	return unitID ~= nil and unitID >= 0 and maxHP ~= nil and maxHP > 0
-		and finalDamage ~= nil and finalDamage >= maxHP
-end
-
-local function TallyDeath(victim, unitID, killer)
-	if victim == nil or killer == nil or victim < 0 or killer < 0 or victim == killer then return end
-	local key = victim .. ":" .. unitID
-	if g_Counted[key] then return end
-
-	for _, c in ipairs(g_Conflicts) do
-		local vs = SideOfPlayer(c, victim)
-		if vs ~= nil then
-			local ks = SideOfPlayer(c, killer)
-			local counted = false
-			if vs == "their" and ks == "our" then
-				c.lossesTheir = (c.lossesTheir or 0) + 1
-				counted = true
-			elseif vs == "our" and ks == "their" then
-				c.lossesOur = (c.lossesOur or 0) + 1
-				counted = true
-			end
-			if counted then
-				if g_CountedN >= COUNTED_CAP then g_Counted, g_CountedN = {}, 0 end
-				g_Counted[key] = true
-				g_CountedN = g_CountedN + 1
-				if g_OpenID == c.id then g_PendingLosses = true end
-				MarkDirty()   -- also schedules the next-frame refresh/save
-				return
-			end
-		end
-	end
-end
-
-local function OnEndCombatSim(
-		attackerPlayer, attackerUnitID, attackerDamage, attackerFinalDamage, attackerMaxHP,
-		defenderPlayer, defenderUnitID, defenderDamage, defenderFinalDamage, defenderMaxHP)
-	if #g_Conflicts == 0 or not Ready() then return end
-	if attackerPlayer == nil or defenderPlayer == nil then return end
-
-	-- both sides are checked independently (a mutual kill counts both units)
-	if Died(defenderUnitID, defenderFinalDamage, defenderMaxHP) then
-		TallyDeath(defenderPlayer, defenderUnitID, attackerPlayer)
-	end
-	if Died(attackerUnitID, attackerFinalDamage, attackerMaxHP) then
-		TallyDeath(attackerPlayer, attackerUnitID, defenderPlayer)
-	end
-end
-
--------------------------------------------------
 -- Events
 -------------------------------------------------
 -- Assumes team1 = the declaring team (how the engine raises it). If a build ever reports
@@ -1218,14 +1166,18 @@ Events.WarStateChanged.Add(Safe("WarStateChanged", function(team1, team2, isAtWa
 	RequestUpdate()
 end))
 
-Events.EndCombatSim.Add(Safe("EndCombatSim", OnEndCombatSim))
+-- A unit left the map: refresh the casualty row of an open popup on the next frame
+Events.SerialEventUnitDestroyed.Add(Safe("UnitDestroyed", function()
+	if g_OpenID == nil then return end
+	g_PendingLosses = true
+	RequestUpdate()
+end))
 
 -- Once per turn: prune ended wars / dead teams, refresh the popup if it is open, save
 Events.ActivePlayerTurnStart.Add(Safe("TurnStart", function()
 	if not Ready() then return end
 	if not g_Loaded then ScanExistingWars() return end   -- state was never restored (early load): do it now
 
-	g_Counted, g_CountedN = {}, 0
 	local me = Teams[ActiveTeam()]
 	local changed = false
 	for i = #g_Conflicts, 1, -1 do
