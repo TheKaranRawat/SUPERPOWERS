@@ -31,4 +31,10 @@
 
     <LuaContext FileName="Assets/UI/InGame/Tutorial" ID="Tutorial" Hidden="1"/>
 
+    <Box ID="SweepTip" Anchor="L,T" Size="360,46" Color="0,0,0,170" Hidden="1">
+        <Label Anchor="C,C" Font="TwCenMT16" String="TXT_KEY_SWEEP_TIP"/>
+    </Box>
+
+    <Label ID="AttackReadyIcon" Anchor="L,T" Font="TwCenMT22" String="[ICON_RANGE_STRENGTH]" Hidden="1"/>
+
 </Context>

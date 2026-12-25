@@ -39,6 +39,8 @@
 			<Label ID="UpgradeLabel" Anchor="C,C" Font="TwCenMT18" String="Upgrade All"/>
 		</GridButton>
 
+		<CheckBox ID="AutoUpgradeCheck" Anchor="C,B" Offset="-125,50" Size="24,24" Font="TwCenMT18" String="Auto Upgrade"/>
+
 		<Label ID="EmptyLabel" Anchor="C,C" String="No military units" Hidden="1"/>
 	</Grid>
 

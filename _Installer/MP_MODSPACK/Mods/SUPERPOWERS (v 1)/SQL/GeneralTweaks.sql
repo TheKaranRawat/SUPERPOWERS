@@ -24,3 +24,6 @@ UPDATE ArtDefine_UnitMemberCombatWeapons SET ProjectileSpeed = 2 * ProjectileSpe
 UPDATE Traits
 SET LuxuryHappinessRetention = 100
 WHERE LuxuryHappinessRetention < 50;
+
+-- increase air sweep damage taken
+UPDATE Defines SET Value = 80 WHERE Name = 'AIR_SWEEP_INTERCEPTION_DAMAGE_MOD';

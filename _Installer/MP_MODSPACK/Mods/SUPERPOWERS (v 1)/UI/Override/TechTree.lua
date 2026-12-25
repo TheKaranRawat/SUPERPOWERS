@@ -808,6 +808,66 @@ ContextPtr:SetShowHideHandler( function( isHide )
 end)
 
 -------------------------------------------------
+-- Auto research
+-- Picks the cheapest tech the active player can research (ties: column, row, ID).
+-- The choice is sent with Network.SendResearch, the same command a mouse click sends,
+-- so the game replicates it to every machine in multiplayer.
+-- It never replaces a current or queued research, and leaves free / stolen techs to you.
+local g_autoResearch = {}	-- playerID -> boolean (per player for hot seat; not saved)
+local g_autoSent		-- last request, so it is not re-sent while still in transit
+
+local function AutoResearch()
+	local playerID = Game.GetActivePlayer()
+	if not g_scienceEnabled or not g_autoResearch[ playerID ] then return false end
+	local player = Players[ playerID ]
+	if not player:IsAlive() or not player:IsTurnActive()
+		or player:GetNumFreeTechs() > 0 or player:GetCurrentResearch() ~= -1
+	then
+		return false
+	end
+
+	local bestID, bestCost, bestTech
+	for i = 1, g_techCount do
+		local techID = g_techIDs[i]
+		if player:CanResearch( techID ) then
+			local cost = player:GetResearchCost( techID )
+			local tech = GameInfoTechnologies[ techID ]
+			if not bestID or cost < bestCost
+				or ( cost == bestCost and ( tech.GridX < bestTech.GridX
+					or ( tech.GridX == bestTech.GridX and ( tech.GridY < bestTech.GridY
+						or ( tech.GridY == bestTech.GridY and techID < bestID ) ) ) ) )
+			then
+				bestID, bestCost, bestTech = techID, cost, tech
+			end
+		end
+	end
+	if not bestID then return false end
+
+	local request = playerID .. ":" .. Game.GetGameTurn() .. ":" .. bestID
+	if request ~= g_autoSent then
+		g_autoSent = request
+		Network_SendResearch( bestID, 0, -1, false )
+	end
+	return true
+end
+
+local autoResearchToolTip = "Auto research automatically picks the best techs that you can research."
+	.. "[NEWLINE][NEWLINE]It never replaces your current research or queue."
+	.. "[NEWLINE]Free and stolen techs are left for you to choose."
+Controls.AutoResearchBox:SetToolTipString( autoResearchToolTip )
+Controls.AutoResearchCheck:SetToolTipString( autoResearchToolTip )
+Controls.AutoResearchCheck:SetHide( not g_scienceEnabled )
+Controls.AutoResearchBox:SetHide( not g_scienceEnabled )
+Controls.AutoResearchCheck:RegisterCheckHandler( function( isChecked )
+	g_autoResearch[ Game.GetActivePlayer() ] = isChecked and true or false
+	g_autoSent = nil
+	AutoResearch()
+end)
+
+Events.ActivePlayerTurnStart.Add( AutoResearch )
+Events.SerialEventResearchDirty.Add( AutoResearch )
+
+-------------------------------------------------
 -- Open Tech Tree
 AddSerialEventGameMessagePopup( function( popupInfo )
 	local popupType = popupInfo.Type
@@ -821,6 +881,12 @@ AddSerialEventGameMessagePopup( function( popupInfo )
 	end
 
 	Events.SerialEventGameMessagePopupShown( popupInfo )
+
+	-- auto research answers the "choose research" popup without opening the screen
+	if popupType == ButtonPopupTypes.BUTTONPOPUP_CHOOSETECH and not g_popupInfoType and AutoResearch() then
+		Events.SerialEventGameMessagePopupProcessed.CallImmediate( popupType, 0 )
+		return
+	end
 
 	if g_popupInfoType and not g_isClosing then
 		-- already open: the same hotkey toggles it closed
@@ -936,6 +1002,7 @@ Events.GameplaySetActivePlayer.Add( function()
 	g_refreshPending = false
 	g_pendingTurnCount, g_pendingTurnNext = 0, 1
 	InitActivePlayerData()
+	Controls.AutoResearchCheck:SetCheck( g_autoResearch[ Game.GetActivePlayer() ] == true )
 end)
 
 end)

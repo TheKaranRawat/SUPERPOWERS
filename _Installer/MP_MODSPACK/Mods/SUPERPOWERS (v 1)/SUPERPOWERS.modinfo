@@ -1106,6 +1106,7 @@
     <File md5="6DE77B8FDE14FBB56CD3BFF77C173044" import="0">Lua/Utility/Policy_FreeBuildingClass.lua</File>
     <File md5="D70E771F508AABE762D16C802DD15B69" import="0">Lua/Utility/Policy_FreeBuildingClass.xml</File>
     <File md5="D940C10584DAF2F6F945220B160F57A1" import="1">Lua/Utility/UtilityFunctions.lua</File>
+    <File md5="D940C10584DAF2F6F945220B160F57A1" import="1">Lua/Utility/MPMP_Maker.lua</File>
     <File md5="95FEC49A08B85281E54705E4D8EE4E21" import="0">SQL/DeletionFixinator.sql</File>
     <File md5="D7684AD583C1B7A31836CCC90FC7544C" import="0">SQL/Deletor.sql</File>
     <File md5="A0770B1C7BE7E66AB2AE64D63E40D706" import="0">SQL/GeneralTweaks.sql</File>
@@ -2191,7 +2192,6 @@
     <File md5="AD47E811DC8531A5E80404C5FC0FF249" import="1">UI/Override/TechTree.xml</File>
     <File md5="92E7BE743F5D1171369DA144F2FE270A" import="1">UI/Override/SocialPolicyPopup.lua</File>
     <File md5="7A6D62822C2E1E99A8D6CD257FB409E9" import="0">Lua/UI/WASDHotkeyFix.sql</File>
-    <File md5="4247C993635B0B751ADB8D16BA2962A6" import="1">Lua/UI/WorldView.lua</File>
     <File md5="C167A39678CAA2C5AF7BD644224B56D9" import="0">XML/Gameplay/GoodyHutsNoMaps.xml</File>
     <File md5="1908B10AAB7054123C3723721639F5EF" import="1">Lua/Utility/FeatureGenerator.lua</File>
     <File md5="AAF96145F744625D25BFBEDD25E7ED96" import="1">Art/Projects/Enlightenment_ARDL.dds</File>
@@ -2627,6 +2627,7 @@
     <File md5="93511FF05E4C27FF336CABA4E4D39946" import="1">UI/Override/TurnProcessing.xml</File>
     <File md5="EFEA182385E6FB9772CBCD82ED5CF893" import="1">UI/Override/TurnProcessing.lua</File>
     <File md5="09451FC623E5DE841CF885B69428BE5C" import="1">UI/Override/WorldView.xml</File>
+    <File md5="09451FC623E5DE841CF885B69428BE5C" import="1">UI/Override/WorldView.lua</File>
     <File md5="EE2BF504D2B5866AD18E664A68156473" import="0">Modules/AIThrottle/AIThrottle.lua</File>
     <File md5="CDE203BA44C00EC8AED9BA52CA771833" import="0">Modules/EnemyPromotion/EnemyPromotion.sql</File>
     <File md5="B55186F05D4508E0517AED64F94B5C31" import="0">Modules/EnemyPromotion/EnemyPromotion.xml</File>
@@ -2909,6 +2910,14 @@
     <File md5="2B5413AE6F1E5E70975580ECA4D3FA13" import="1">Modules/Ethics/EthicsSystem.lua</File>
     <File md5="8A8765EDB01C841087C66155BBC9D447" import="1">Modules/Ethics/EthicsPopup.xml</File>
     <File md5="8A8765EDB01C841087C66155BBC9D447" import="0">Modules/Ethics/EthicsText.xml</File>
+
+    <File md5="2B5413AE6F1E5E70975580ECA4D3FA13" import="1">Modules/AIGarrison/AIGarrison.lua</File>
+
+    <File md5="2B5413AE6F1E5E70975580ECA4D3FA13" import="1">Modules/AIIntercept/AIIntercept.lua</File>
+
+    <File md5="2B5413AE6F1E5E70975580ECA4D3FA13" import="1">Modules/AICitySiege/AICitySiege.lua</File>
+
+    <File md5="2B5413AE6F1E5E70975580ECA4D3FA13" import="1">Modules/AIParadrop/AIParadrop.lua</File>
   
   </Files>
   <Actions>
@@ -3363,8 +3372,30 @@
       <Description>EthicsSystem</Description>
     </EntryPoint>
 
+    <EntryPoint type="InGameUIAddin" file="Lua/Utility/MPMP_Maker.lua">
+      <Name>MPMP_Maker</Name>
+      <Description>MPMP_Maker</Description>
+    </EntryPoint>
+
+    <EntryPoint type="InGameUIAddin" file="Modules/AIGarrison/AIGarrison.lua">
+      <Name>AIGarrison</Name>
+      <Description>AIGarrison</Description>
+    </EntryPoint>
+
+    <EntryPoint type="InGameUIAddin" file="Modules/AIIntercept/AIIntercept.lua">
+      <Name>AIIntercept</Name>
+      <Description>AIIntercept</Description>
+    </EntryPoint>
+
+    <EntryPoint type="InGameUIAddin" file="Modules/AICitySiege/AICitySiege.lua">
+      <Name>AICitySiege</Name>
+      <Description>AICitySiege</Description>
+    </EntryPoint>
     
-    
+    <EntryPoint type="InGameUIAddin" file="Modules/AIParadrop/AIParadrop.lua">
+      <Name>AIParadrop</Name>
+      <Description>AIParadrop</Description>
+    </EntryPoint>
 
 	<!-- END MODULE -->
     <EntryPoint type="InGameUIAddin" file="Lua/Maps/Terra.lua">

@@ -3,6 +3,7 @@
 include( "IconSupport" );
 include( "InstanceManager" );
 include( "SupportFunctions"  );
+include( "LuxuryBonus_Core" );
 
 local g_UsTableCitiesIM     = InstanceManager:new( "CityInstance", "Button", Controls.UsTableCitiesStack );
 local g_UsPocketCitiesIM    = InstanceManager:new( "CityInstance", "Button", Controls.UsPocketCitiesStack );
@@ -1541,6 +1542,7 @@ function ResetDisplay()
 				iResourceCount = g_Deal:GetNumResource(g_iUs, resType);
 			    strString = pResource.IconString .. " " .. Locale.ConvertTextKey(pResource.Description) .. " (" .. iResourceCount .. ")";
                 instance.Button:SetText( strString );
+                LuxuryBonus_DecorateTradeItem( instance.Button, strString, resType, g_iUs, true );
             else
                 instance.Button:SetHide( true );
             end
@@ -1608,6 +1610,7 @@ function ResetDisplay()
                 iResourceCount = g_Deal:GetNumResource(g_iThem, resType);
 			    strString = pResource.IconString .. " " .. Locale.ConvertTextKey(pResource.Description) .. " (" .. iResourceCount .. ")";
                 instance.Button:SetText( strString );
+                LuxuryBonus_DecorateTradeItem( instance.Button, strString, resType, g_iUs );
             else
                 instance.Button:SetHide( true );
             end
@@ -2067,7 +2070,9 @@ function DisplayDeal()
                 else
                     Controls.UsTableLuxuryStack:SetHide( false );
                     local row = GameInfo.Resources[ data1 ];
-                    g_UsTableResources[ data1 ].Button:SetText( row.IconString .. " " .. Locale.ConvertTextKey( row.Description ) .. " (" .. data2 .. ")" );
+                    g_UsTableResources[ data1 ].Button:SetText( row.IconString .. " " .. Locale.ConvertTextKey( row.Description ) );
+                    g_UsTableResources[ data1 ].AmountEdit:SetText( data2 );
+                    LuxuryBonus_DecorateTableItem( g_UsTableResources[ data1 ], duration, data1, g_iUs, true );
                 end
             else
 				
@@ -2080,6 +2085,7 @@ function DisplayDeal()
                 else
                     Controls.ThemTableLuxuryStack:SetHide( false );
                     g_ThemTableResources[ data1 ].AmountEdit:SetText( data2 );
+                    LuxuryBonus_DecorateTableItem( g_ThemTableResources[ data1 ], duration, data1, g_iUs );
                 end
             end
             
@@ -2763,7 +2769,7 @@ do
     --print( "adding lux: " .. row.Type );
     AddPocketResource( row, 1, Controls.UsPocketLuxuryStack   );
     AddPocketResource( row, 0, Controls.ThemPocketLuxuryStack );
-    AddTableLuxury(    row, 1, Controls.UsTableLuxuryStack    );
+    AddTableStrategic( row, 1, Controls.UsTableLuxuryStack    );	-- quantity box for your luxuries
     AddTableStrategic( row, 0, Controls.ThemTableLuxuryStack  );	-- gives their luxuries a quantity box
     g_LuxuryList[ row.ID ] = true;
 end 

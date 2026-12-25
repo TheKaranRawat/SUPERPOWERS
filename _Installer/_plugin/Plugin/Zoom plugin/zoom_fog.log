@@ -1,19 +1,19 @@
-[18:48:28] exe base 00D50000, config E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\Plugin\Zoom plugin\zoom_fog.ini
-[18:48:28]   [distance_fog] distance_fog_enabled = 0 (0x0)
-[18:48:28]   [distance_fog] distance_haze_enabled = 0 (0x0)
-[18:48:28]   [third_fog] stack_reserve = 524708 (0x801A4)
-[18:48:28]   [third_fog] tile_limit = 4096 (0x1000)
-[18:48:28]   [third_fog] second_array_size = 262576 (0x401B0)
-[18:48:28]   [main_fog_mask] stack_reserve = 393788 (0x6023C)
-[18:48:28]   [main_fog_mask] tile_limit = 6144 (0x1800)
-[18:48:28]   [second_fog] stack_reserve = 393636 (0x601A4)
-[18:48:28]   [second_fog] tile_limit = 6144 (0x1800)
-[18:48:28]   [fog_buffers] first_buffer_size = 2097152 (0x200000)
-[18:48:28]   [fog_buffers] first_buffer_commands = 16384 (0x4000)
-[18:48:28]   [fog_buffers] second_buffer_size = 2097152 (0x200000)
-[18:48:28]   [fog_buffers] second_buffer_commands = 16384 (0x4000)
-[18:48:28]   [camera] draw_distance = 3500
-[18:48:28]   [camera] max_zoom = 24
-[18:48:28] fog_off: APPLIED (2 patches)
-[18:48:28] fog_buffers: APPLIED (14 patches)
-[18:48:28] camera: APPLIED (2 patches)
+[03:54:42] exe base 00900000, config E:\Program Files\Steam\steamapps\common\Sid Meier's Civilization V\Plugin\Zoom plugin\zoom_fog.ini
+[03:54:42]   [distance_fog] distance_fog_enabled = 0 (0x0)
+[03:54:42]   [distance_fog] distance_haze_enabled = 0 (0x0)
+[03:54:42]   [third_fog] stack_reserve = 524708 (0x801A4)
+[03:54:42]   [third_fog] tile_limit = 4096 (0x1000)
+[03:54:42]   [third_fog] second_array_size = 262576 (0x401B0)
+[03:54:42]   [main_fog_mask] stack_reserve = 393788 (0x6023C)
+[03:54:42]   [main_fog_mask] tile_limit = 6144 (0x1800)
+[03:54:42]   [second_fog] stack_reserve = 393636 (0x601A4)
+[03:54:42]   [second_fog] tile_limit = 6144 (0x1800)
+[03:54:42]   [fog_buffers] first_buffer_size = 2097152 (0x200000)
+[03:54:42]   [fog_buffers] first_buffer_commands = 16384 (0x4000)
+[03:54:42]   [fog_buffers] second_buffer_size = 2097152 (0x200000)
+[03:54:42]   [fog_buffers] second_buffer_commands = 16384 (0x4000)
+[03:54:42]   [camera] draw_distance = 3500
+[03:54:42]   [camera] max_zoom = 24
+[03:54:42] fog_off: APPLIED (2 patches)
+[03:54:42] fog_buffers: APPLIED (14 patches)
+[03:54:42] camera: APPLIED (2 patches)

@@ -54,7 +54,7 @@
              Sheet rows (45px): normal / hover / pressed / disabled.
              The tick box hangs off the bottom-right corner (negative Offset = further outside). -->
         <Button ConsumeMouseOver="1" Anchor="C,T" Offset="0,0" Size="45,45" Texture="DC45_Generic.dds" StateOffsetIncrement="0,45" ID="AutoEndTurnButton" >
-            <CheckBox ID="AutoEndTurnCheck" Anchor="R,B" Offset="-8,-8" IsChecked="0" />
+            <CheckBox ID="AutoEndTurnCheck" Anchor="R,T" Offset="-8,-6" IsChecked="0" />
         </Button>
 
         <!-- Spacer: the stack overlaps items by 13px (Padding=-13), which tucked the scroll button over ours.
@@ -100,5 +100,8 @@
 
 
 
+
+<!-- Pause-on-trade-deal tick box: bottom-right of the auto end turn button. Last, so it draws on top. -->
+    <CheckBox ID="AutoEndTurnDealCheck" Anchor="R,B" Offset="338,0" IsChecked="0" />
 
 </Context>

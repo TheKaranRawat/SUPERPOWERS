@@ -530,6 +530,45 @@ local function AutoEndTurn_Log( s )
 	if AUTO_END_TURN_DEBUG then print( "[AutoEndTurn] " .. tostring( s ) ); end
 end
 
+----------------------------------------------------------------
+-- Pause on pending trade deals
+----------------------------------------------------------------
+local g_PauseOnDealOn = false;            -- second tick box, starts OFF
+local g_PendingDeals  = {};               -- [notification id] = true while that deal notification exists
+
+-- Notification types that mean "a deal is waiting for you". Add your mod's own type here if it differs.
+local g_DealNotificationTypes = {};
+for _, sName in ipairs( { "NOTIFICATION_PLAYER_DEAL_RECEIVED" } ) do
+	local iType = NotificationTypes[sName];
+	if iType ~= nil then g_DealNotificationTypes[iType] = sName; end
+end
+
+-- Tracked all the time, so deals that arrived before you ticked the box still count.
+Events.NotificationAdded.Add( function( iId, iType, sToolTip, sSummary )
+	AutoEndTurn_Log( "notification " .. tostring( iId ) .. " type " .. tostring( iType ) .. ": " .. tostring( sSummary ) );
+	if g_DealNotificationTypes[iType] then g_PendingDeals[iId] = true; end
+end );
+Events.NotificationRemoved.Add( function( iId ) g_PendingDeals[iId] = nil; end );
+
+local function AutoEndTurn_IsDealPending()
+	if next( g_PendingDeals ) ~= nil then return true; end
+	-- Also ask the game about offers from other human players.
+	if UI.ProposedDealExists then
+		local iMe = Game.GetActivePlayer();
+		for i = 0, GameDefines.MAX_MAJOR_CIVS - 1 do
+			if i ~= iMe and UI.ProposedDealExists( i, iMe ) then return true; end
+		end
+	end
+	return false;
+end
+
+local function AutoEndTurn_RefreshDealPause()
+	Controls.AutoEndTurnDealCheck:SetCheck( g_PauseOnDealOn );
+	Controls.AutoEndTurnDealCheck:SetToolTipString( "Pause on trade deals: "
+		.. ( g_PauseOnDealOn and "[COLOR_POSITIVE_TEXT]ON[ENDCOLOR]" or "OFF" )
+		.. "[NEWLINE]Auto End Turn waits while a trade deal is pending." );
+end
+
 local function AutoEndTurn_Refresh()
 	local sTip;
 	if g_AutoEndTurnOn then
@@ -593,6 +632,15 @@ local function AutoEndTurn_OnUpdate( fDTime )
 		return;
 	end
 
+	-- A trade deal is waiting: keep polling, and carry on once it is resolved.
+	if g_PauseOnDealOn and AutoEndTurn_IsDealPending() then
+		if g_LastBlockLogged ~= "deal" then
+			AutoEndTurn_Log( "paused: trade deal pending" );
+			g_LastBlockLogged = "deal";
+		end
+		return;
+	end
+
 	if g_AutoEndTurnWait > 0 then return; end
 	AutoEndTurn_Log( "ending turn" );
 	g_AutoEndTurnWait = AUTO_END_TURN_RETRY;   -- if the turn is still active after this, we simply try again
@@ -622,7 +670,7 @@ end
 Events.WarStateChanged.Add( AutoEndTurn_OnWarStateChanged );
 
 -- Hotseat / player switch: reset to off.
-Events.GameplaySetActivePlayer.Add( function() AutoEndTurn_Log( "active player changed" ); AutoEndTurn_SetOn( false ); end );
+Events.GameplaySetActivePlayer.Add( function() AutoEndTurn_Log( "active player changed" ); g_PendingDeals = {}; AutoEndTurn_SetOn( false ); UI.RebroadcastNotifications(); end );
 
 local function AutoEndTurn_OnClick()
 	AutoEndTurn_SetOn( not g_AutoEndTurnOn );
@@ -634,10 +682,19 @@ Controls.AutoEndTurnCheck:RegisterCheckHandler( function( bIsChecked )
 	AutoEndTurn_SetOn( bIsChecked );
 end );
 
+Controls.AutoEndTurnDealCheck:RegisterCheckHandler( function( bIsChecked )
+	g_PauseOnDealOn = bIsChecked;
+	-- Pick up offers sent before this script was listening (e.g. after loading a save).
+	if bIsChecked then UI.RebroadcastNotifications(); end
+	AutoEndTurn_RefreshDealPause();
+end );
+
 -- Hide for observers (and optionally in network MP).
 if PreGame.GetSlotStatus( Game.GetActivePlayer() ) == SlotStatus.SS_OBSERVER
    or ( AUTO_END_TURN_NO_NETPLAY and Game.IsNetworkMultiPlayer() ) then
 	Controls.AutoEndTurnButton:SetHide( true );
+	Controls.AutoEndTurnDealCheck:SetHide( true );
 end
 
 AutoEndTurn_Refresh();
+AutoEndTurn_RefreshDealPause();

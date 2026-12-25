@@ -1,4 +1,3 @@
-
 -------------------------------------------------
 -- SocialPolicy Chooser Popup
 -------------------------------------------------
@@ -388,6 +387,126 @@ function PolicyBranchSelected( policyBranchIndex )
 end
 
 -------------------------------------------------
+-- Policy automation
+-- "Automate" shows a toggle on each unlocked, unfinished branch. Ticked branches are filled
+-- in the order they were ticked: topmost available policy first, then leftmost, then lowest ID.
+-- Picks use Network.SendUpdatePolicies (the same command as a click), so multiplayer replicates them.
+local g_autoState = {}	-- playerID -> { on = boolean, order = { branchID, ... } } (hot seat safe, not saved)
+local g_autoSent		-- last request, so it is not re-sent while still in transit
+
+local function GetAutoState()
+	local playerID = Game.GetActivePlayer();
+	g_autoState[playerID] = g_autoState[playerID] or { on = false, order = {} };
+	return g_autoState[playerID];
+end
+
+local function FindBranch( order, branchID )
+	for i, id in ipairs( order ) do
+		if id == branchID then return i; end
+	end
+end
+
+function AutoAdoptPolicy()
+	if Game.IsOption(GameOptionTypes.GAMEOPTION_NO_POLICIES) then return; end
+	local playerID = Game.GetActivePlayer();
+	local player = Players[playerID];
+	local state = GetAutoState();
+	if not state.on or not player:IsAlive() or not player:IsTurnActive() or player:GetNumCities() == 0 then
+		return;
+	end
+
+	for _, branchID in ipairs( state.order ) do
+		local branch = GameInfo.PolicyBranchTypes[branchID];
+		if branch and player:IsPolicyBranchUnlocked(branchID) and not player:IsPolicyBranchBlocked(branchID) then
+			local best;
+			for policy in GameInfo.Policies() do
+				if policy.PolicyBranchType == branch.Type and not player:HasPolicy(policy.ID)
+					and not player:IsPolicyBlocked(policy.ID) and player:CanAdoptPolicy(policy.ID)
+				then
+					if not best or policy.GridY < best.GridY
+						or (policy.GridY == best.GridY and (policy.GridX < best.GridX
+							or (policy.GridX == best.GridX and policy.ID < best.ID)))
+					then
+						best = policy;
+					end
+				end
+			end
+			if best then
+				local request = playerID .. ":" .. Game.GetGameTurn() .. ":" .. best.ID;
+				if request ~= g_autoSent then
+					g_autoSent = request;
+					Network.SendUpdatePolicies(best.ID, true, true);
+					Events.AudioPlay2DSound("AS2D_INTERFACE_POLICY");
+				end
+				return;	-- one request at a time
+			end
+		end
+	end
+end
+
+function UpdateAutoControls()
+	local player = Players[Game.GetActivePlayer()];
+	local state = GetAutoState();
+	Controls.AutomateButton:SetHide( Game.IsOption(GameOptionTypes.GAMEOPTION_NO_POLICIES) );
+	Controls.AutomateButton:SetCheck( state.on );
+
+	local i = 0;
+	local branch = GameInfo.PolicyBranchTypes[i];
+	while branch ~= nil and not branch.PurchaseByLevel do
+		local box = Controls["AutoBranch" .. i];
+		if box then
+			box:SetHide( not (state.on and player:IsPolicyBranchUnlocked(i)
+				and not player:IsPolicyBranchBlocked(i) and not IsBranchComplete(player, branch.Type)) );
+			box:SetCheck( FindBranch(state.order, i) ~= nil );
+		end
+		i = i + 1;
+		branch = GameInfo.PolicyBranchTypes[i];
+	end
+end
+
+local function InitAutoControls()
+	Controls.AutomateButton:SetToolTipString( "Show a toggle on each unlocked branch to automate its policy picks."
+		.. "[NEWLINE]Turning this off pauses automation." );
+	Controls.AutomateButton:RegisterCheckHandler( function( isChecked )
+		local state = GetAutoState();
+		state.on = isChecked;
+		g_autoSent = nil;
+		UpdateAutoControls();
+		AutoAdoptPolicy();
+	end );
+
+	local i = 0;
+	local branch = GameInfo.PolicyBranchTypes[i];
+	while branch ~= nil and not branch.PurchaseByLevel do
+		local box = Controls["AutoBranch" .. i];
+		if box then
+			local branchID = i;
+			box:SetToolTipString( "Automatically adopt policies in this branch, including with free policies."
+				.. "[NEWLINE]Ticked branches are filled in the order you ticked them,"
+				.. "[NEWLINE]top row first, left to right." );
+			box:RegisterCheckHandler( function( isChecked )
+				local order = GetAutoState().order;
+				local index = FindBranch( order, branchID );
+				if isChecked and not index then
+					table.insert( order, branchID );
+				elseif not isChecked and index then
+					table.remove( order, index );
+				else
+					return;
+				end
+				g_autoSent = nil;
+				AutoAdoptPolicy();
+			end );
+		end
+		i = i + 1;
+		branch = GameInfo.PolicyBranchTypes[i];
+	end
+
+	Events.ActivePlayerTurnStart.Add( AutoAdoptPolicy );
+	Events.EventPoliciesDirty.Add( AutoAdoptPolicy );
+end
+
+-------------------------------------------------
 -------------------------------------------------
 function OnPopupMessage(popupInfo)
 	
@@ -426,6 +545,7 @@ function UpdateDisplay()
    	CivIconHookup( player:GetID(), 64, Controls.CivIcon, Controls.CivIconBG, Controls.CivIconShadow, false, true );
 
 	print ("In UpdateDisplay()");
+	UpdateAutoControls();
 
     local pTeam = Teams[player:GetTeam()];
     
@@ -1550,6 +1670,7 @@ end
 Events.GameplaySetActivePlayer.Add(OnActivePlayerChanged);
 ContextPtr:SetUpdate( OnAnimUpdate );
 Init();
+InitAutoControls();
 
 -- Register tabbing behavior and assign global TabSelect routine.
 TabSelect = RegisterTabBehavior(g_Tabs, g_Tabs["SocialPolicies"]);

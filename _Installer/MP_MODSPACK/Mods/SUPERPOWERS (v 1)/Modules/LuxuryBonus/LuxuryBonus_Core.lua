@@ -13,23 +13,14 @@ LuxuryBonusConfig = {
     ApplyToAI     = false, -- false = human players only; true = major civ AI gets them too
 }
 
--- Tile yield bonuses work in tiers instead of per copy: you get the bonus of
--- the highest tier where your copies are at least "at". Below the first tier
--- you get nothing, and Threshold is ignored.
--- Add "tiers = { ... }" to a tile resource line below to give it its own tiers.
-LuxuryBonusConfig.TileTiers = {
-    { at = 3, bonus = 1 },
-    { at = 6, bonus = 2 },
-    { at = 9, bonus = 3 },
-}
-
--- Combat bonuses (Fur, Ivory, Truffles, Wine) use tiers too. Here "bonus" is
--- a percent. "at" can be changed freely, but each "bonus" must have matching
--- promotions in LuxuryBonus_Data.sql (5, 10 and 15 exist).
+-- Every bonus starts at the second copy and grows with each extra copy.
+-- Combat bonuses (Fur, Ivory, Truffles, Wine) need matching promotions in
+-- LuxuryBonus_Data.sql: 5, 10 and 15 exist, so keep their percent at 5 and
+-- their max (below) at 15. This table lists those promotion levels.
 LuxuryBonusConfig.CombatTiers = {
-    { at = 3, bonus = 5 },
-    { at = 6, bonus = 10 },
-    { at = 9, bonus = 15 },
+    { at = 2, bonus = 5 },
+    { at = 3, bonus = 10 },
+    { at = 4, bonus = 15 },
 }
 
 -- percent = bonus for EACH copy over the threshold (whole numbers only)
@@ -41,31 +32,31 @@ LuxuryBonusConfig.Resources = {
     { type = "RESOURCE_COPPER", bonus = "UPGRADECOST", percent = 4 },
     { type = "RESOURCE_CORAL", bonus = "GREATPEOPLE", percent = 3 },
     { type = "RESOURCE_COTTON", bonus = "GOLD", percent = 2 },
-    { type = "RESOURCE_CRAB", bonus = "SEAFOOD" },
+    { type = "RESOURCE_CRAB", bonus = "SEAFOOD", percent = 1 },
     { type = "RESOURCE_DYE", bonus = "GOLDENAGEPOINTS", percent = 1 },
-    { type = "RESOURCE_FUR", bonus = "DEFENSE" },
+    { type = "RESOURCE_FUR", bonus = "DEFENSE", percent = 5 },
     { type = "RESOURCE_GEMS", bonus = "HAPPINESS", percent = 1 },
     { type = "RESOURCE_GLASS", bonus = "SCIENCE", percent = 2 },
     { type = "RESOURCE_GOLD", bonus = "TILECOST", percent = 4 },
     { type = "RESOURCE_INCENSE", bonus = "POLICYCOST", percent = 1 },
-    { type = "RESOURCE_IVORY", bonus = "COMBAT" },
+    { type = "RESOURCE_IVORY", bonus = "COMBAT", percent = 5 },
     { type = "RESOURCE_JADE", bonus = "GOLDENAGE", percent = 5 },
-    { type = "RESOURCE_JEWELRY", bonus = "JUNGLEFOOD" },
+    { type = "RESOURCE_JEWELRY", bonus = "JUNGLEFOOD", percent = 1 },
     { type = "RESOURCE_LAPIS", bonus = "FAITH", percent = 1 },
-    { type = "RESOURCE_MARBLE", bonus = "WETLANDPRODUCTION" },
+    { type = "RESOURCE_MARBLE", bonus = "WETLANDPRODUCTION", percent = 1 },
     { type = "RESOURCE_OLIVE", bonus = "BORDERGROWTH", percent = 4 },
-    { type = "RESOURCE_PEARLS", bonus = "SEAGOLD" },
-    { type = "RESOURCE_PERFUME", bonus = "RIVERPRODUCTION" },
+    { type = "RESOURCE_PEARLS", bonus = "SEAGOLD", percent = 1 },
+    { type = "RESOURCE_PERFUME", bonus = "RIVERPRODUCTION", percent = 1 },
     { type = "RESOURCE_PORCELAIN", bonus = "CITYDEFENSE", percent = 3 },
     { type = "RESOURCE_SALT", bonus = "CITYGOLD", percent = 2 },
     { type = "RESOURCE_SILK", bonus = "CITYCULTURE", percent = 2 },
-    { type = "RESOURCE_SILVER", bonus = "FORESTGOLD" },
+    { type = "RESOURCE_SILVER", bonus = "FORESTGOLD", percent = 1 },
     { type = "RESOURCE_SPICES", bonus = "CSINFLUENCE", percent = 1 },
     { type = "RESOURCE_SUGAR", bonus = "CITYFOOD", percent = 2 },
     { type = "RESOURCE_TEA", bonus = "CITYSCIENCE", percent = 2 },
     { type = "RESOURCE_TOBACCO", bonus = "CITYPRODUCTION", percent = 2 },
-    { type = "RESOURCE_TRUFFLES", bonus = "RANGEDATTACK" },
-    { type = "RESOURCE_WINE", bonus = "ATTACK" },
+    { type = "RESOURCE_TRUFFLES", bonus = "RANGEDATTACK", percent = 5 },
+    { type = "RESOURCE_WINE", bonus = "ATTACK", percent = 5 },
 }
 
 -- max = empire-wide cap in percent. "unit" bonuses cannot exceed 31.
@@ -91,17 +82,17 @@ LuxuryBonusTypes = {
     { key = "FAITH", name = "Faith per turn in all cities", max = 20, suffix = "", perCity = true },
     { key = "HAPPINESS", name = "Happiness", max = 10, suffix = "" },
     { key = "GOLDENAGEPOINTS", name = "Golden Age points per turn", max = 20, suffix = "" },
-    { key = "JUNGLEFOOD", name = "Food on jungle tiles", max = 10, suffix = "", perCity = true, tile = true },
-    { key = "SEAGOLD", name = "Gold on sea tiles", max = 10, suffix = "", perCity = true, tile = true },
-    { key = "RIVERPRODUCTION", name = "Production on river tiles", max = 10, suffix = "", perCity = true, tile = true },
-    { key = "FORESTGOLD", name = "Gold on forest tiles", max = 10, suffix = "", perCity = true, tile = true },
+    { key = "JUNGLEFOOD", name = "Food on jungle tiles", max = 1, suffix = "", perCity = true, tile = true },
+    { key = "SEAGOLD", name = "Gold on sea tiles", max = 1, suffix = "", perCity = true, tile = true },
+    { key = "RIVERPRODUCTION", name = "Production on river tiles", max = 1, suffix = "", perCity = true, tile = true },
+    { key = "FORESTGOLD", name = "Gold on forest tiles", max = 1, suffix = "", perCity = true, tile = true },
     { key = "CSINFLUENCE", name = "Influence per turn with each city-state", max = 5, suffix = "" },
-    { key = "WETLANDPRODUCTION", name = "Production on flood plain tiles", max = 10, suffix = "", perCity = true, tile = true },
-    { key = "COMBAT", name = "combat strength", max = 20, unit = true },
-    { key = "DEFENSE", name = "unit defense", max = 31, unit = true },
-    { key = "ATTACK", name = "attack strength", max = 31, unit = true },
-    { key = "RANGEDATTACK", name = "ranged attack", max = 31, unit = true },
-    { key = "SEAFOOD", name = "Food on sea tiles", max = 10, suffix = "", perCity = true, tile = true },
+    { key = "WETLANDPRODUCTION", name = "Production on flood plain tiles", max = 1, suffix = "", perCity = true, tile = true },
+    { key = "COMBAT", name = "combat strength", max = 15, unit = true },
+    { key = "DEFENSE", name = "unit defense", max = 15, unit = true },
+    { key = "ATTACK", name = "attack strength", max = 15, unit = true },
+    { key = "RANGEDATTACK", name = "ranged attack", max = 15, unit = true },
+    { key = "SEAFOOD", name = "Food on sea tiles", max = 1, suffix = "", perCity = true, tile = true },
     { key = "CITYDEFENSE", name = "city defense", max = 50 },
 }
 
@@ -120,11 +111,9 @@ end
 local entries = {}
 for _, r in ipairs(cfg.Resources) do
     local id = GameInfoTypes[r.type]
-    if id and typeByKey[r.bonus] then
+    if id and typeByKey[r.bonus] and r.percent then
         table.insert(entries, { id = id, bonus = r.bonus, percent = r.percent,
-            threshold = r.threshold or cfg.Threshold,
-            tiers = (typeByKey[r.bonus].tile and (r.tiers or cfg.TileTiers))
-                or (typeByKey[r.bonus].unit and (r.tiers or cfg.CombatTiers)) or nil })
+            threshold = r.threshold or cfg.Threshold })
     else
         print("LuxuryBonus: skipped " .. tostring(r.type))
     end
@@ -134,28 +123,11 @@ function LuxuryBonus_IsUpdateTurn()
     return Game.GetGameTurn() % interval == 0
 end
 
--- Tiered bonus for a copy count, plus the next tier up (if any).
-local function TierValue(tiers, count)
-    local value, nextTier = 0, nil
-    for _, tier in ipairs(tiers) do
-        if count >= tier.at then
-            value = math.max(value, tier.bonus)
-        elseif not nextTier or tier.at < nextTier.at then
-            nextTier = tier
-        end
-    end
-    return value, nextTier
-end
-
 -- One luxury's value at a given copy count.
 local function MakeRow(e, count)
-    local value, nextTier
-    if e.tiers then
-        value, nextTier = TierValue(e.tiers, count)
-    else
-        value = math.max(0, count - e.threshold) * e.percent
-    end
-    return { entry = e, count = count, value = value, nextTier = nextTier }
+    local value = math.min(math.max(0, count - e.threshold) * e.percent,
+        typeByKey[e.bonus].max)
+    return { entry = e, count = count, value = value }
 end
 
 -- What the player's current luxuries are worth: totals (capped) and per-luxury rows.
@@ -188,16 +160,10 @@ local function FormatRow(row, showName)
     local head = "  " .. row.count .. res.IconString
     if showName then head = head .. " " .. Locale.ConvertTextKey(res.Description) .. ":" end
     local sfx = t.suffix or "%"
-    if e.tiers then
-        local line = head .. " +" .. row.value .. sfx .. " " .. t.name
-        if row.nextTier then
-            line = line .. " (+" .. row.nextTier.bonus .. sfx .. " at " .. row.nextTier.at .. ")"
-        end
-        return line
-    end
     local sign = t.reduces and "-" or "+"
     local total = (t.reduces and row.value > 0) and ("-" .. row.value) or row.value
-    return head .. " " .. sign .. e.percent .. sfx .. " " .. t.name .. " (" .. total .. sfx .. ")"
+    local label = t.tile and (t.name .. " max") or t.name
+    return head .. " " .. sign .. e.percent .. sfx .. " " .. label .. " (" .. total .. sfx .. ")"
 end
 
 function LuxuryBonus_GetRows(playerID)
@@ -231,4 +197,94 @@ function LuxuryBonus_GetRows(playerID)
         table.insert(lines, "  Hold Shift while hovering to see all luxury bonuses")
     end
     return table.concat(lines, "[NEWLINE]")
+end
+
+-- Short names for the narrow trade list.
+local SHORT = {
+    PRODUCTION = "Prod", GOLD = "Gold", SCIENCE = "Science", FOOD = "Food", CULTURE = "Culture",
+    GREATPEOPLE = "GP Rate", GOLDENAGE = "GA Length", BORDERGROWTH = "Border Cost",
+    TILECOST = "Tile Cost", POLICYCOST = "Policy Cost", UPGRADECOST = "Upgrade Cost",
+    CITYFOOD = "City Food", CITYSCIENCE = "City Science", CITYPRODUCTION = "City Prod",
+    CITYCULTURE = "City Culture", CITYGOLD = "City Gold", FAITH = "City Faith",
+    HAPPINESS = "Happiness", GOLDENAGEPOINTS = "GA Points", JUNGLEFOOD = "Jungle Food",
+    SEAGOLD = "Sea Gold", RIVERPRODUCTION = "River Prod", FORESTGOLD = "Forest Gold",
+    CSINFLUENCE = "CS Influence", WETLANDPRODUCTION = "Flood Plain Prod", COMBAT = "Combat",
+    DEFENSE = "Defense", ATTACK = "Attack", RANGEDATTACK = "Ranged Atk", SEAFOOD = "Sea Food",
+    CITYDEFENSE = "City Defense",
+}
+
+-- Trade screen: copies the player has of one luxury, and its rate.
+-- Returns nil for resources not in the config.
+function LuxuryBonus_GetEffect(playerID, resourceID)
+    local pPlayer = Players[playerID]
+    if not pPlayer then return nil end
+
+    for _, e in ipairs(entries) do
+        if e.id == resourceID then
+            local t = typeByKey[e.bonus]
+            local sign = t.reduces and "-" or "+"
+            local effect = "(" .. sign .. e.percent .. (t.suffix or "%") .. " "
+                .. (SHORT[e.bonus] or t.name) .. (t.tile and " Max)" or "/Item)")
+            return pPlayer:GetNumResourceAvailable(e.id, cfg.CountImports), effect
+        end
+    end
+    return nil
+end
+
+
+---------------- TRADE SCREEN ----------------
+-- Your copy count beside, and the bonus rate under, each luxury on the other civ's side.
+local WRAP = 28        -- characters per line before wrapping
+local LINE_HEIGHT = 20 -- pixels per line
+
+-- Splits text into indented lines that fit the narrow trade list.
+local function AddWrapped(lines, text)
+    local line = ""
+    for word in string.gmatch(text, "%S+") do
+        if line ~= "" and #line + #word + 1 > WRAP then
+            table.insert(lines, "     " .. line)
+            line = word
+        else
+            line = (line == "") and word or (line .. " " .. word)
+        end
+    end
+    if line ~= "" then table.insert(lines, "     " .. line) end
+end
+
+-- Builds "name  Owned: N" plus the effect line. Returns nil for other resources.
+local function TradeLines(text, resourceID, playerID, hideOwned)
+    local count, effect = LuxuryBonus_GetEffect(playerID, resourceID)
+    if not count then return nil end -- strategic resources etc. stay unchanged
+
+    local lines = { hideOwned and text or (text .. "  Owned: " .. count) }
+    AddWrapped(lines, effect)
+    return lines
+end
+
+local function SetButtonLines(button, lines)
+    local height = #lines * LINE_HEIGHT + 4
+    button:SetText(table.concat(lines, "[NEWLINE]"))
+    button:SetSizeY(height)
+    -- re-centre the label inside the taller button, or it rides up over the row above
+    button:GetTextControl():ReprocessAnchoring()
+    return height
+end
+
+-- Side lists: call right after the button's normal text has been set.
+function LuxuryBonus_DecorateTradeItem(button, text, resourceID, playerID, hideOwned)
+    local lines = TradeLines(text, resourceID, playerID, hideOwned)
+    if lines then SetButtonLines(button, lines) end
+end
+
+-- Middle panels. The turns text moves under the effect so nothing overlaps.
+function LuxuryBonus_DecorateTableItem(instance, duration, resourceID, playerID, hideOwned)
+    local res = GameInfo.Resources[resourceID]
+    local text = res.IconString .. " " .. Locale.ConvertTextKey(res.Description)
+
+    local lines = TradeLines(text, resourceID, playerID, hideOwned)
+    if not lines then return end
+    table.insert(lines, "     " .. Locale.ConvertTextKey("TXT_KEY_DIPLO_TURNS", duration))
+
+    instance.DurationEdit:SetHide(true)
+    instance.Container:SetSizeY(SetButtonLines(instance.Button, lines))
 end

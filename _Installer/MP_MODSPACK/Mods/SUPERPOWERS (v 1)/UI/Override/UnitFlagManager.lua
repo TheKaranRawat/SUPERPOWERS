@@ -68,6 +68,7 @@ local g_spareAirbaseFlags = {}
 -- Dirty-plot batching queue: stores plot INDEXES only (numbers), never plot objects
 local g_DirtyPlots = {}
 local g_HasDirtyPlots = false
+local g_AirDirty = false
 
 -- Reusable scratch tables to avoid per-plot GC allocations during AI turns
 local g_TempFlags = {}
@@ -305,6 +306,32 @@ local function UpdatePlotFlags( plotIndex )
 end
 
 --==========================================================
+-- "Can still attack / sweep" icon, own aircraft only (display only, safe in MP)
+--==========================================================
+local function UpdateAttackReady( flag )
+	local isReady = false
+	if flag.m_IsAirCraft and flag.m_PlayerID == g_activePlayerID then
+		local unit = GetFlagUnit( flag )
+		isReady = unit ~= nil
+			and unit:GetBaseRangedCombatStrength() > 0
+			and unit:CanMove()
+			and not unit:IsOutOfAttacks()
+	end
+	flag.AttackReady:SetHide( not isReady )
+end
+
+local function UpdateAllAttackReady()
+	local playerFlags = g_UnitFlags[ g_activePlayerID ]
+	if playerFlags then
+		for _, flag in pairs( playerFlags ) do
+			if flag.m_IsAirCraft then
+				UpdateAttackReady( flag )
+			end
+		end
+	end
+end
+
+--==========================================================
 -- Deferred Plot Flag Batching (Eliminates redundant layout passes during AI turns)
 --==========================================================
 local function FlushDirtyPlots()
@@ -319,11 +346,28 @@ local function FlushDirtyPlots()
 			DebugPrint( "UpdatePlotFlags failed:", err )
 		end
 	end
+
+	if g_AirDirty then
+		g_AirDirty = false
+		local ok, err = pcall( UpdateAllAttackReady )
+		if not ok then
+			DebugPrint( "UpdateAllAttackReady failed:", err )
+		end
+	end
 end
 
 local function QueuePlotUpdate( plotIndex )
 	if not plotIndex then return end
 	g_DirtyPlots[ plotIndex ] = true
+	if not g_HasDirtyPlots then
+		g_HasDirtyPlots = true
+		ContextPtr:SetUpdate( FlushDirtyPlots )
+	end
+end
+
+-- Several events can fire at once: refresh only once, on the next frame
+local function QueueAttackReadyUpdate()
+	g_AirDirty = true
 	if not g_HasDirtyPlots then
 		g_HasDirtyPlots = true
 		ContextPtr:SetUpdate( FlushDirtyPlots )
@@ -675,6 +719,7 @@ local function CreateNewFlag( playerID, unitID, isSelected, isHiddenByFog, isInv
 			flag.FlagHighlight:SetColor( g_colorRed )
 		end
 		FinishMove( flag )
+		UpdateAttackReady( flag ) -- also resets the icon on recycled flags
 
 		return flag
 	end
@@ -1046,6 +1091,15 @@ Events.GameplaySetActivePlayer.Add( function( activePlayerID )
 		end
 	end
 end)
+
+--==========================================================
+-- Attacks / moves may have changed
+--==========================================================
+Events.SerialEventUnitInfoDirty.Add( QueueAttackReadyUpdate )
+Events.UnitShouldDimFlag.Add( QueueAttackReadyUpdate )
+Events.EndCombatSim.Add( QueueAttackReadyUpdate )
+Events.ActivePlayerTurnStart.Add( QueueAttackReadyUpdate )
+Events.GameplaySetActivePlayer.Add( QueueAttackReadyUpdate )
 
 --==========================================================
 -- Shutdown & Hotload Cleanup

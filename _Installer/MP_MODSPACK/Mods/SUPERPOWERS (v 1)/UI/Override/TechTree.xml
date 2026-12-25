@@ -101,6 +101,11 @@
 
   </ScrollPanel>
 
+  <!--Auto research toggle, left edge, just below the era bar. The CheckBox text is drawn to the left of the tick box-->
+  <Box ID="AutoResearchBox" Anchor="L,C" Offset="12,-328" Size="170,32" Color="0,0,0,0" ConsumeMouse="1">
+    <CheckBox ID="AutoResearchCheck" Anchor="L,C" Offset="128,0" Font="TwCenMT20" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="Auto research" />
+  </Box>
+
   </Container>
 
   <Instance Name="TechButtonInstance" >

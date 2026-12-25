@@ -20,20 +20,19 @@ local ENTER_AFTER_SETUP = true     -- siege units: enter range mode once set up
 
 -- Aircraft
 local AIR_STYLE = "FireRangeBorder"
-local AIR_COLOR = Vector4(1, 0, 0, 1)
+local AIR_COLOR = Vector4(1, 0, 0, 0.6)
 local AIR_RING_ONLY = false                      -- true = only the outer ring of hexes
 local AIR_TARGET_STYLE = "ValidFireTargetBorder" -- verify this style exists
 local AIR_TARGET_COLOR = Vector4(1, 0.9, 0, 1)   -- yellow
 local AIR_SELECT_DELAY = 2                       -- frames to wait after selection
 local AIR_DIRTY_DELAY = 1                        -- frames to wait after other updates
 local AIR_DIRTY_INTERVAL = 10                    -- min frames between dirty-triggered air rescans
-local AUTO_AIRSTRIKE = true                      -- aircraft enter air strike mode when enemies are in range
 
 -- Auto-order for aircraft that have used all their attacks
 local AUTO_AIR_ORDER = true                     -- MASTER SWITCH. false = the script never gives aircraft any
                                                  -- order (no heal/sleep, ever). true = enable the options below.
 local AIR_ORDER_DELAY = 6                        -- frames to wait after the last attack (lets combat finish)
-local AIR_ORDER_MAX_RETRIES = 20                 -- retry attempts while the unit/UI is still busy
+local AIR_ORDER_MAX_RETRIES = 60                 -- retry attempts while the unit/UI is still busy
 local AIR_ORDER_RETRY_DELAY = 3                  -- frames between retries
 local AIR_ORDER_IF_ALREADY_SPENT = false         -- also order aircraft that are already spent when selected
 local AUTO_ORDER_ON_SELECT = true                -- at the START OF THE TURN only: the aircraft the game
@@ -43,8 +42,7 @@ local AUTO_ORDER_ON_SELECT = true                -- at the START OF THE TURN onl
 local AUTO_ORDER_ON_SELECT_WINDOW = 20          -- frames after turn start in which a selection counts as
                                                  -- "start of turn" (~2 s at 60 fps; 0 = never on select)
 local AIR_SELECT_ORDER_DELAY = 1                 -- frames to wait after selection before ordering
-local AUTO_ORDER_WHEN_CLEAR = false               -- also re-check after a strike (attacks may remain) or a rebase:
-                                                 -- no enemy in range -> heal, else sleep
+local SLEEP_AFTER_REBASE = true                  -- after a rebase: no enemy in range -> sleep
 -- First available one wins, in this order:
 local AIR_ORDER_PRIORITY = { "MISSION_HEAL", "MISSION_SLEEP" }
 -- If an enemy is still in range after the last attack, only these orders are allowed
@@ -54,6 +52,8 @@ local AIR_ORDER_WITH_ENEMY = { MISSION_HEAL = true }
 local RANGE_MODE = InterfaceModeTypes.INTERFACEMODE_RANGE_ATTACK
 local SELECT_MODE = InterfaceModeTypes.INTERFACEMODE_SELECTION
 local AIR_MODE = InterfaceModeTypes.INTERFACEMODE_AIRSTRIKE
+local REBASE_MODE = InterfaceModeTypes.INTERFACEMODE_REBASE
+local SWEEP_MODE = InterfaceModeTypes.INTERFACEMODE_AIR_SWEEP
 
 local HAVE_UPDATE = ContextPtr ~= nil and ContextPtr.SetUpdate ~= nil
 
@@ -68,21 +68,10 @@ local g_gameCheckBroken = false
 local g_airShown = false
 local g_airWait = 0
 local g_airForce = false
-local g_airTryEnter = false     -- next air refresh may auto-enter air strike mode
 local g_airCooldown = 0         -- frames until the next dirty-triggered rescan is allowed
 local g_airPending = false      -- a dirty event arrived during the cooldown
-local g_weSetAirMode = false    -- we put the game into air strike mode
-local g_leavingAir = false      -- we are leaving air strike mode ourselves
-local g_airID, g_airX, g_airY = nil, nil, nil   -- selected aircraft (detects rebasing)
-local g_airLeft = false         -- the game just left air strike mode; decide strike vs cancel on the next refresh
-local g_airRetry = 0            -- retries while the aircraft is still busy (attack animation)
-local g_airStruck = false       -- a combat by the selected aircraft finished (event-based strike detection)
-local g_madeID, g_madeNum = nil, nil            -- attacks made so far (strike detection by count)
-local AIR_REENTER_DELAY = 4                      -- frames to wait after leaving air strike mode before deciding
+local g_airID, g_airX, g_airY = nil, nil, nil   -- last selected aircraft (detects rebasing)
 local g_frame = 0                                -- frame counter (advanced by the update callback)
-local g_airLeftFrame = 0                         -- frame on which air strike mode was left
-local g_cancelFrame = -1000                      -- frame of the last right click / Escape
-
 -- Start-of-turn tracking (local UI state only; never networked)
 local g_turnStartFrame = -100000                 -- frame on which the local player's turn started
 local g_turnStartPending = false                 -- fallback when there is no update callback: first selection only
@@ -91,7 +80,7 @@ local g_turnStartPending = false                 -- fallback when there is no up
 local g_orderWait = 0           -- frames until the pending order is attempted
 local g_orderID = nil           -- aircraft the pending order is for
 local g_orderRetries = 0
-local g_orderOnSelect = false   -- pending order came from a start-of-turn selection / rebase / strike (not from spending attacks)
+local g_orderReason = nil       -- "spent", "turnstart" or "rebase"
 local g_hadID = nil             -- aircraft whose attack state we are tracking
 local g_hadAttacks = false      -- that aircraft still had attacks left last time we looked
 local g_orderActions = nil      -- cached action IDs, in priority order
@@ -365,73 +354,11 @@ local function DrawAirRange(unit, force)
 end
 
 ------------------------------------------------------------
--- Air strike mode (aircraft)
+-- Air range display
 ------------------------------------------------------------
-local function LeaveAirMode()
-    if g_weSetAirMode then
-        g_weSetAirMode = false
-        if AIR_MODE and UI.GetInterfaceMode() == AIR_MODE then
-            g_leavingAir = true   -- the mode-changed handler must not react to this
-            UI.SetInterfaceMode(SELECT_MODE)
-            g_leavingAir = false
-        end
-    end
-end
-
-local function CanAutoEnterAir(unit)
-    if not AUTO_AIRSTRIKE or not AIR_MODE then return false end
-    if not IsLocalOwnedUnit(unit) or not IsMyTurn() then return false end
-    if UI.GetInterfaceMode() ~= SELECT_MODE then return false end   -- don't hijack other modes
-    if not IsRangedUnit(unit) then return false end
-    if unit.IsOutOfAttacks and unit:IsOutOfAttacks() then return false end
-    if unit.CanAirAttack and not unit:CanAirAttack() then return false end
-    return true
-end
-
-local function EnterAirMode()
-    -- Remove our own circle first, so we don't wipe the game's highlights afterwards
-    ClearAirRange(true)
-    local ok, err = pcall(UI.SetInterfaceMode, AIR_MODE)
-    if not ok then
-        print("RangeDisplay: air SetInterfaceMode failed: " .. tostring(err))
-        return false
-    end
-    g_weSetAirMode = true
-    if DEBUG then print("RangeDisplay: entered air strike mode") end
-    return true
-end
-
--- Records the aircraft's attack count as the baseline for detecting a strike.
-local function MadeAttacks(unit)
-    local getter = unit.GetMadeAttackNum or unit.GetNumAttacksMade or unit.GetAttacksMade
-    if getter then
-        local ok, n = pcall(getter, unit)
-        if ok and type(n) == "number" then return n end
-    end
-    return nil
-end
-
-local function NoteAttackBaseline(unit)
-    local n = MadeAttacks(unit)
-    if n ~= nil then g_madeID, g_madeNum = unit:GetID(), n end
-end
-
--- True if the aircraft struck since the last baseline (attack count went up, or
--- a combat-finished event fired for it). A plain cancel (right click) is neither.
-local function ConsumeStrike(unit)
-    local struck = g_airStruck
-    g_airStruck = false
-    local n = MadeAttacks(unit)
-    if n ~= nil then
-        if g_madeID == unit:GetID() and g_madeNum ~= nil and n > g_madeNum then struck = true end
-        g_madeID, g_madeNum = unit:GetID(), n
-    end
-    return struck
-end
-
 local function ProcessAirRefresh()
-    local force, tryEnter, left = g_airForce, g_airTryEnter, g_airLeft
-    g_airForce, g_airTryEnter, g_airLeft = false, false, false
+    local force = g_airForce
+    g_airForce = false
     if HAVE_UPDATE then g_airCooldown = AIR_DIRTY_INTERVAL end
 
     local unit = UI.GetHeadSelectedUnit()
@@ -440,52 +367,16 @@ local function ProcessAirRefresh()
         return
     end
 
-    -- Too early to judge a just-left air strike mode (an unrelated refresh got here first):
-    -- keep the flag and come back when the settle delay is over.
-    if HAVE_UPDATE and left then
-        local elapsed = g_frame - g_airLeftFrame
-        if elapsed < AIR_REENTER_DELAY then
-            g_airForce, g_airTryEnter, g_airLeft = force, tryEnter, true
-            local remaining = AIR_REENTER_DELAY - elapsed
-            if g_airWait < remaining then g_airWait = remaining end
-            return
-        end
-    end
-
-    -- Attack animation still running: decide a little later, otherwise the
-    -- unit can't be re-entered into air strike mode yet.
-    if HAVE_UPDATE and (tryEnter or left) and g_airRetry < AIR_ORDER_MAX_RETRIES
-       and unit.IsBusy and unit:IsBusy() then
-        g_airRetry = g_airRetry + 1
-        g_airForce, g_airTryEnter, g_airLeft = force, tryEnter, left
-        if g_airWait < 3 then g_airWait = 3 end
+    -- No attacks / air sweeps left: nothing to show.
+    if IsSpent(unit) then
+        ClearAirRange(false)
         return
-    end
-    g_airRetry = 0
-
-    if left then
-        -- We left air strike mode. Stay in strike mode (while attacks remain and targets are
-        -- in range) unless the player cancelled: a right click / Escape around the moment the
-        -- mode was left. A detected strike (attack count / combat event) always counts.
-        local struck = ConsumeStrike(unit)
-        local cancelled = g_cancelFrame >= g_airLeftFrame - 3
-        if struck or not cancelled then tryEnter = true end
-        if DEBUG then
-            print("RangeDisplay: left air mode, struck=" .. tostring(struck)
-                .. ", cancelled=" .. tostring(cancelled) .. ", reenter=" .. tostring(tryEnter))
-        end
-    elseif not (AIR_MODE and UI.GetInterfaceMode() == AIR_MODE) then
-        NoteAttackBaseline(unit)
     end
 
     -- The game is already drawing its own air strike display; don't draw over it.
     if AIR_MODE and UI.GetInterfaceMode() == AIR_MODE then return end
 
-    ScanAirTargets(unit)  -- single scan, shared by the auto-enter check and the circle
-
-    if tryEnter and g_nTgt > 0 and CanAutoEnterAir(unit) and EnterAirMode() then
-        return
-    end
+    ScanAirTargets(unit)
     DrawAirRange(unit, force)
 end
 
@@ -533,7 +424,7 @@ local function ClearOrder()
     g_orderWait = 0
     g_orderID = nil
     g_orderRetries = 0
-    g_orderOnSelect = false
+    g_orderReason = nil
 end
 
 local function QueueOrderRetry(id)
@@ -573,6 +464,17 @@ local function EnemyInRange(unit)
     return false
 end
 
+-- Interceptors are read from the game database, so modded units are included:
+-- anything with an interception range, or with an air sweep promotion.
+local function IsInterceptor(unit)
+    local info = GameInfo.Units[unit:GetUnitType()]
+    if info and (info.AirInterceptRange or 0) > 0 then return true end
+    for promotion in GameInfo.UnitPromotions("AirSweepCapable = 1") do
+        if unit:IsHasPromotion(promotion.ID) then return true end
+    end
+    return false
+end
+
 local function ProcessAirOrder()
     local id = g_orderID
     g_orderID = nil
@@ -585,7 +487,7 @@ local function ProcessAirOrder()
     if not unit or unit:GetID() ~= id then return end
     if not IsAirUnit(unit) or not IsLocalOwnedUnit(unit) then return end
     local spent = IsSpent(unit)
-    if not spent and not g_orderOnSelect then return end
+    if not spent and g_orderReason == "spent" then return end
 
     -- Game.HandleAction applies to the whole selection; only act on a lone unit.
     if UI.GetNumSelectedUnits and UI.GetNumSelectedUnits() > 1 then return end
@@ -599,17 +501,22 @@ local function ProcessAirOrder()
     -- Still animating combat, or the game hasn't dropped out of air strike mode yet: try again shortly.
     if unit.IsBusy and unit:IsBusy() then QueueOrderRetry(id) return end
     local mode = UI.GetInterfaceMode()
-    if AIR_MODE and mode == AIR_MODE then QueueOrderRetry(id) return end
+    if (AIR_MODE and mode == AIR_MODE) or (REBASE_MODE and mode == REBASE_MODE) or (SWEEP_MODE and mode == SWEEP_MODE) then QueueOrderRetry(id) return end
     if mode ~= SELECT_MODE then return end   -- the player is doing something else; leave them alone
 
     local enemyNear = EnemyInRange(unit)
     if DEBUG then print("RangeDisplay: enemy in range = " .. tostring(enemyNear) .. ", spent = " .. tostring(spent)) end
 
-    -- Selected with attacks left and a target in range: leave it for the player.
-    if enemyNear and not spent then return end
+    -- A target in range: leave it for the player (after the last attack, it may still heal).
+    if enemyNear and (g_orderReason == "rebase" or not spent) then return end
+
+    -- A spent interceptor may sleep even with an enemy in range.
+    local restAnyway = spent and IsInterceptor(unit)
 
     for _, action in ipairs(GetOrderActions()) do
-        local allowed = (not enemyNear) or AIR_ORDER_WITH_ENEMY[action.name]
+        local allowed = (not enemyNear) or restAnyway or AIR_ORDER_WITH_ENEMY[action.name]
+        -- A rebase only ever sleeps.
+        if g_orderReason == "rebase" then allowed = action.name == "MISSION_SLEEP" end
         local okCan, can = false, false
         if allowed then okCan, can = pcall(Game.CanHandleAction, action.id) end
         if okCan and can then
@@ -626,11 +533,11 @@ local function ProcessAirOrder()
     if DEBUG then print("RangeDisplay: no heal/sleep action available") end
 end
 
-local function ScheduleAirOrder(unit, onSelect, delay)
+local function ScheduleAirOrder(unit, reason, delay)
     if not AUTO_AIR_ORDER then return end   -- master switch
     g_orderID = unit:GetID()
     g_orderRetries = 0
-    g_orderOnSelect = onSelect and true or false
+    g_orderReason = reason
     if HAVE_UPDATE then
         g_orderWait = delay or AIR_ORDER_DELAY
     else
@@ -655,7 +562,7 @@ local function CheckAirSpent(unit)
         g_hadAttacks = true
     elseif g_hadAttacks then
         g_hadAttacks = false
-        if IsMyTurn() then ScheduleAirOrder(unit) end
+        if IsMyTurn() then ScheduleAirOrder(unit, "spent") end
     end
 end
 
@@ -741,9 +648,8 @@ local function ProcessMoveCheck()
     TryEnterRangeMode(unit)
 end
 
-local function RequestAirRefresh(force, delay, tryEnter)
+local function RequestAirRefresh(force, delay)
     if force then g_airForce = true end
-    if tryEnter then g_airTryEnter = true end
     if HAVE_UPDATE then
         if g_airWait < delay then g_airWait = delay end
     else
@@ -801,14 +707,8 @@ end
 local function ResetPending()
     g_airWait = 0
     g_airForce = false
-    g_airTryEnter = false
     g_airCooldown = 0
     g_airPending = false
-    g_airLeft = false
-    g_airRetry = 0
-    g_airStruck = false
-    g_madeID, g_madeNum = nil, nil
-    g_airID, g_airX, g_airY = nil, nil, nil
     g_moveWait = 0
     g_trackID, g_trackX, g_trackY = nil, nil, nil
     g_trackedSetUp = nil
@@ -817,7 +717,6 @@ end
 local function ResetAll()
     ResetPending()
     ClearAirRange(true)
-    LeaveAirMode()
     LeaveRangeMode()
 end
 
@@ -826,7 +725,24 @@ local function ResetEverything()
     g_hadID, g_hadAttacks = nil, false
     g_turnStartFrame = -100000     -- no start-of-turn window until the next turn starts
     g_turnStartPending = false
+    g_airID, g_airX, g_airY = nil, nil, nil
     ResetAll()
+end
+
+------------------------------------------------------------
+-- Rebase detection
+------------------------------------------------------------
+-- Remembers where the selected aircraft is. Kept across reselection, because the
+-- game may re-fire selection events during a rebase. Selecting any other unit
+-- replaces it, so moving a carrier doesn't count as rebasing its aircraft.
+local function TrackAircraft(unit)
+    local id, x, y = unit:GetID(), unit:GetX(), unit:GetY()
+    local rebased = id == g_airID and (x ~= g_airX or y ~= g_airY)
+    g_airID, g_airX, g_airY = id, x, y
+    if rebased and SLEEP_AFTER_REBASE and IsMyTurn() then
+        ScheduleAirOrder(unit, "rebase")
+    end
+    return rebased
 end
 
 ------------------------------------------------------------
@@ -844,9 +760,8 @@ Events.UnitSelectionChanged.Add(Safe("selection", function(playerID, unitID, i, 
     g_trackID, g_trackX, g_trackY = unit:GetID(), unit:GetX(), unit:GetY()
     g_trackedSetUp = IsSetUp(unit)
 
-    -- Aircraft: red circle normally; auto air strike mode if an enemy is in range
+    -- Aircraft: draw the range and mark targets
     if IsAirUnit(unit) then
-        g_airID, g_airX, g_airY = g_trackID, g_trackX, g_trackY
         if AUTO_AIR_ORDER then
             g_hadID = unit:GetID()
             g_hadAttacks = (not IsSpent(unit)) or AIR_ORDER_IF_ALREADY_SPENT
@@ -855,11 +770,14 @@ Events.UnitSelectionChanged.Add(Safe("selection", function(playerID, unitID, i, 
         -- Only at the start of the turn (the game's automatic selection): if nothing is in
         -- range, heal/sleep right away. Clicking an aircraft later in the turn never does this.
         if AUTO_AIR_ORDER and AUTO_ORDER_ON_SELECT and IsMyTurn() and InTurnStartWindow() then
-            ScheduleAirOrder(unit, true, AIR_SELECT_ORDER_DELAY)
+            ScheduleAirOrder(unit, "turnstart", AIR_SELECT_ORDER_DELAY)
         end
-        RequestAirRefresh(true, AIR_SELECT_DELAY, true)
+        TrackAircraft(unit)   -- after the turn-start order, so a rebase takes precedence
+        RequestAirRefresh(true, AIR_SELECT_DELAY)
         return
     end
+
+    g_airID, g_airX, g_airY = nil, nil, nil
 
     TryEnterRangeMode(unit)
 end))
@@ -879,18 +797,12 @@ Events.SerialEventUnitInfoDirty.Add(Safe("unit dirty", function()
 
         if AUTO_AIR_ORDER then CheckAirSpent(unit) end
 
-        local id, x, y = unit:GetID(), unit:GetX(), unit:GetY()
-        if id ~= g_airID or x ~= g_airX or y ~= g_airY then
-            -- Rebased: rescan right away and allow auto-entering air strike mode again
-            g_airID, g_airX, g_airY = id, x, y
-            RequestAirRefresh(true, AIR_DIRTY_DELAY, true)
-            if AUTO_AIR_ORDER and AUTO_ORDER_WHEN_CLEAR and IsMyTurn() then
-                ScheduleAirOrder(unit, true, AIR_ORDER_DELAY)
-            end
+        if TrackAircraft(unit) then
+            RequestAirRefresh(true, AIR_DIRTY_DELAY)
         elseif g_airCooldown > 0 then
             g_airPending = true        -- throttled; flushed when the cooldown ends
         else
-            RequestAirRefresh(false, AIR_DIRTY_DELAY, false)
+            RequestAirRefresh(false, AIR_DIRTY_DELAY)
         end
         return
     elseif g_airShown then
@@ -939,46 +851,14 @@ Events.InterfaceModeChanged.Add(Safe("mode changed", function(oldMode, newMode)
         g_weSetMode = false
     end
 
-    -- Left air strike mode (right click / cancel / attack done): bring the red circle back.
-    if AIR_MODE and oldMode == AIR_MODE and newMode ~= AIR_MODE and not g_leavingAir then
-        g_weSetAirMode = false
-        local sel = UI.GetHeadSelectedUnit()
-        if IsAirUnit(sel) then
-            -- Strike or cancel? Decided in ProcessAirRefresh once the attack has settled:
-            -- a strike re-enters air strike mode if attacks remain and targets are in range,
-            -- a cancel does not (so cancel sticks).
-            g_airLeft = true
-            g_airLeftFrame = g_frame
-            RequestAirRefresh(true, AIR_REENTER_DELAY, false)
-            -- After a strike the plane may still have attacks left; if nothing is in range now, heal/sleep.
-            if AUTO_AIR_ORDER and AUTO_ORDER_WHEN_CLEAR and IsLocalOwnedUnit(sel) and IsMyTurn() then
-                ScheduleAirOrder(sel, true, AIR_ORDER_DELAY)
-            end
+    -- Left air strike or rebase mode: redraw the range.
+    if (AIR_MODE and oldMode == AIR_MODE and newMode ~= AIR_MODE)
+       or (REBASE_MODE and oldMode == REBASE_MODE and newMode ~= REBASE_MODE) then
+        if IsAirUnit(UI.GetHeadSelectedUnit()) then
+            RequestAirRefresh(true, AIR_SELECT_DELAY)
         end
     end
 end))
-
--- Passive input watcher: only notes WHEN the player right-clicked or pressed Escape
--- (so a cancelled air strike stays cancelled). It never consumes input.
-if ContextPtr ~= nil and ContextPtr.SetInputHandler ~= nil and MouseEvents ~= nil then
-    ContextPtr:SetInputHandler(function(uiMsg, wParam)
-        if uiMsg == MouseEvents.RButtonDown or uiMsg == MouseEvents.RButtonUp
-           or (KeyEvents ~= nil and uiMsg == KeyEvents.KeyDown and Keys ~= nil and wParam == Keys.VK_ESCAPE) then
-            g_cancelFrame = g_frame
-        end
-        return false
-    end)
-end
-
--- Second way to detect that the selected aircraft actually struck (in case the
--- attack-count getter isn't available). Guarded: not every build exposes it.
-if Events.EndCombatSim then
-    Events.EndCombatSim.Add(Safe("combat end", function(attackerPlayerID, attackerUnitID)
-        if attackerPlayerID == Game.GetActivePlayer() and g_airID ~= nil and attackerUnitID == g_airID then
-            g_airStruck = true
-        end
-    end))
-end
 
 -- Remember when the local player's turn started, so only the unit the game selects
 -- automatically at that moment can be ordered on selection. Local UI state only.

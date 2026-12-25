@@ -28,6 +28,9 @@
           <!-- one shared crossed-swords text icon, placed by Lua on the last icon's lower-right corner -->
           <Label ID="WarIcon" Anchor="L,T" Offset="56,54" Font="TwCenMT24"/>
 
+          <!-- peace dove: shown when an enemy AI in this war wants peace -->
+          <Label ID="PeaceIcon" Anchor="L,T" Offset="56,8" Font="TwCenMT24" Hidden="1"/>
+
           <Label ID="MoreLabel" Anchor="L,T" Offset="212,36" Font="TwCenMT20" Color="235,205,120,255"/>
 
           <!-- war exhaustion bar under the icons (Lua sizes it, picks one fill colour, hides it when no war is tracked) -->

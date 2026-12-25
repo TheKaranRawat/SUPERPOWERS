@@ -6,6 +6,8 @@
 //   * This plugin tails Lua.log and plays the sound mapped in unitselect.ini.
 //     A specific unit entry wins; otherwise CIV_SELECT_DEFAULT is used.
 //   * .wav or .mp3 (mp3 / non-16-bit wav decode via Windows Media Foundation).
+//   * Optional per-sound delay:  CIV_SELECT_KILL_WARRIOR = kill.mp3, delay=1.5   (seconds)
+//     [unitselect] kill_delay=1.5 is the default for kill sounds without their own delay
 //   * unitselect.ini and the sound files are reloaded live.
 //
 // Loaded by the msimg32 proxy loader, which calls PluginInit(folder).
@@ -30,10 +32,13 @@
 #include <wchar.h>
 
 #define MAX_ACTIVE_PLAYS 32
-#define MAX_SOUNDS       256
-#define MAX_SEEN         256
+#define MAX_SOUNDS       1024
+#define MAX_PENDING      64
+#define MAX_DELAY_MS     60000
+#define MAX_SEEN         1024
 #define MAX_PCM_BYTES    (32u * 1024 * 1024)
 #define TOKEN_PREFIX     "CIV_SELECT_"
+#define KILL_PREFIX     "CIV_SELECT_KILL_"
 #define DEFAULT_KEY      "CIV_SELECT_DEFAULT"
 
 // ---------------------------------------------------------------- globals / logging
@@ -83,6 +88,7 @@ typedef struct {
     int     pollMs;          // how often Lua.log is checked (5..250)
     int     maxOverlap;      // max simultaneous sounds (1..MAX_ACTIVE_PLAYS)
     int     interrupt;       // 1 = a new selection sound cuts off the previous one
+    int     killDelayMs;     // default delay for CIV_SELECT_KILL_* sounds
 } Config;
 
 static Config g_cfg;
@@ -92,6 +98,7 @@ typedef struct {
     wchar_t file[MAX_PATH];  // resolved path (empty = silent)
     int     silent;          // entry set to "none"
     int     vol;             // per-sound multiplier percent
+    int     delayMs;         // own delay; -1 = not set
     DWORD   last;
     int     played;
     int     warnedMissing;
@@ -99,6 +106,16 @@ typedef struct {
 
 static SoundDef g_defs[MAX_SOUNDS];
 static int      g_defCount;
+
+// "1.5" (seconds) -> 1500 ms; returns -1 if it is not a plain number
+static int parse_seconds(const wchar_t *s) {
+    if (!*s || wcsspn(s, L"0123456789.") != wcslen(s)) return -1;
+    wchar_t *end;
+    double sec = wcstod(s, &end);
+    if (*end || end == s) return -1;
+    if (sec > MAX_DELAY_MS / 1000.0) sec = MAX_DELAY_MS / 1000.0;
+    return (int)(sec * 1000.0 + 0.5);
+}
 
 static void read_config(Config *c) {
     wchar_t tmp[MAX_PATH];
@@ -111,6 +128,10 @@ static void read_config(Config *c) {
     c->pollMs     = clampi(GetPrivateProfileIntW(L"unitselect", L"poll_ms", 20, g_ini), 5, 250);
     c->maxOverlap = clampi(GetPrivateProfileIntW(L"unitselect", L"max_overlap", 6, g_ini), 1, MAX_ACTIVE_PLAYS);
     c->interrupt  = GetPrivateProfileIntW(L"unitselect", L"interrupt", 0, g_ini);
+
+    GetPrivateProfileStringW(L"unitselect", L"kill_delay", L"0", tmp, MAX_PATH, g_ini);
+    int kd = parse_seconds(wtrim(tmp));
+    c->killDelayMs = kd < 0 ? 0 : kd;
 
     GetPrivateProfileStringW(L"unitselect", L"lua_log", L"", tmp, MAX_PATH, g_ini);
     if (tmp[0]) lstrcpyW(c->luaLog, tmp);
@@ -137,13 +158,13 @@ static SoundDef *find_def(const char *key) {
 // [SOUND]:  CIV_SELECT_WARRIOR = warrior.wav, 80     (optional per-sound volume %)
 //           CIV_SELECT_SETTLER = none                (silent for that unit)
 static void rebuild_defs(void) {
-    static wchar_t sec[32768];
+    static wchar_t sec[65536];
     static SoundDef old[MAX_SOUNDS];
     int oldCount = g_defCount;
     memcpy(old, g_defs, sizeof(SoundDef) * oldCount);
     g_defCount = 0;
 
-    GetPrivateProfileSectionW(L"SOUND", sec, 32768, g_ini);
+    GetPrivateProfileSectionW(L"SOUND", sec, 65536, g_ini);
     for (wchar_t *p = sec; *p; p += wcslen(p) + 1) {
         if (*p == L';' || *p == L'#') continue;
         wchar_t *eq = wcschr(p, L'=');
@@ -152,19 +173,32 @@ static void rebuild_defs(void) {
         wchar_t *k = wtrim(p), *v = wtrim(eq + 1);
         if (!*k || !*v || g_defCount >= MAX_SOUNDS) continue;
 
-        int vol = 100;
-        wchar_t *comma = wcsrchr(v, L',');
-        if (comma) {
-            wchar_t *r = comma + 1; int digits = 1;
-            while (*r == L' ') r++;
-            if (!*r) digits = 0;
-            for (wchar_t *q = r; *q; q++) if (*q < L'0' || *q > L'9') digits = 0;
-            if (digits) { vol = clampi(_wtoi(r), 0, 400); *comma = 0; v = wtrim(v); }
+        // optional ", volume" and ", delay=ms" after the file name, in either order
+        int vol = 100, delay = -1;
+        wchar_t *comma;
+        while ((comma = wcsrchr(v, L',')) != NULL) {
+            wchar_t *r = wtrim(comma + 1);
+            int isDelay = _wcsnicmp(r, L"delay", 5) == 0;
+            if (isDelay) {
+                r = wtrim(r + 5);
+                if (*r != L'=') break;
+                r = wtrim(r + 1);
+            }
+            if (isDelay) {
+                int ms = parse_seconds(r);
+                if (ms < 0) break;
+                delay = ms;
+            } else {
+                if (!*r || wcsspn(r, L"0123456789") != wcslen(r)) break;
+                vol = clampi(_wtoi(r), 0, 400);
+            }
+            *comma = 0; v = wtrim(v);
         }
         SoundDef *d = &g_defs[g_defCount++];
         memset(d, 0, sizeof *d);
         WideCharToMultiByte(CP_ACP, 0, k, -1, d->key, sizeof d->key, NULL, NULL);
         d->vol = vol;
+        d->delayMs = delay;
         if (_wcsicmp(v, L"none") == 0 || _wcsicmp(v, L"off") == 0) d->silent = 1;
         else resolve_path(d->file, v);
     }
@@ -476,6 +510,34 @@ static void note_seen(const char *tok, const char *using_) {
     dbg("first selection of %s -> %s (add \"%s = file.wav\" to [SOUND] for its own sound)", tok, using_, tok);
 }
 
+// sounds waiting for their delay to run out
+typedef struct { char key[96]; DWORD start, wait; int active; } Pending;
+static Pending g_pending[MAX_PENDING];
+
+static void start_sound(const SoundDef *d) {
+    SoundDef *m = find_def(d->key);
+    Wav *w = cache_find(d->file);
+    if (!w || !w->ok) {
+        if (m && !m->warnedMissing) { m->warnedMissing = 1; dbg("%s: sound not available (%ls)", d->key, d->file); }
+        return;
+    }
+    int vol = (g_cfg.volume * d->vol) / 100;
+    if (vol <= 0) return;
+    play_sound(w, vol);
+    if (g_cfg.debug) dbg("%s -> %ls (volume=%d%%, active=%d)", d->key, d->file, vol, g_playCount);
+}
+
+static void pending_run(void) {
+    DWORD now = GetTickCount();
+    for (int i = 0; i < MAX_PENDING; i++) {
+        Pending *q = &g_pending[i];
+        if (!q->active || now - q->start < q->wait) continue;
+        q->active = 0;
+        SoundDef *d = find_def(q->key);   // looked up again in case the ini was reloaded
+        if (d && !d->silent && g_cfg.enabledAll) start_sound(d);
+    }
+}
+
 static void on_token(const char *tok, DWORD now) {
     if (!g_cfg.enabledAll) return;
     SoundDef *d = find_def(tok);
@@ -487,17 +549,18 @@ static void on_token(const char *tok, DWORD now) {
     if (d->silent) return;
     if (d->played && now - d->last < g_cfg.cooldownMs) return;
 
-    Wav *w = cache_find(d->file);
-    if (!w || !w->ok) {
-        if (!d->warnedMissing) { d->warnedMissing = 1; dbg("%s: sound not available (%ls)", d->key, d->file); }
+    d->played = 1; d->last = now;
+    int delay = d->delayMs;
+    if (delay < 0) delay = _strnicmp(tok, KILL_PREFIX, strlen(KILL_PREFIX)) == 0 ? g_cfg.killDelayMs : 0;
+    if (!delay) { start_sound(d); return; }
+    for (int i = 0; i < MAX_PENDING; i++) {
+        Pending *q = &g_pending[i];
+        if (q->active) continue;
+        lstrcpynA(q->key, d->key, sizeof q->key);
+        q->start = now; q->wait = (DWORD)delay; q->active = 1;
         return;
     }
-    int vol = (g_cfg.volume * d->vol) / 100;
-    if (vol <= 0) return;
-
-    play_sound(w, vol);
-    d->played = 1; d->last = now;
-    if (g_cfg.debug) dbg("%s -> %ls (volume=%d%%, active=%d)", tok, d->file, vol, g_playCount);
+    dbg("too many delayed sounds waiting, skipped %s", d->key);
 }
 
 static void handle_tokens(const char *buf, DWORD len) {
@@ -520,7 +583,7 @@ static void log_config(const char *why) {
         g_cfg.cooldownMs, g_cfg.pollMs, g_cfg.maxOverlap, g_cfg.interrupt, g_defCount);
     if (!find_def(DEFAULT_KEY)) dbg("note: no CIV_SELECT_DEFAULT entry in [SOUND]; units without their own entry stay silent");
     for (int i = 0; i < g_defCount; i++)
-        dbg("  %s = %ls (x%d%%)%s", g_defs[i].key, g_defs[i].silent ? L"(silent)" : g_defs[i].file, g_defs[i].vol, "");
+        dbg("  %s = %ls (x%d%%, delay=%dms, -1=default)", g_defs[i].key, g_defs[i].silent ? L"(silent)" : g_defs[i].file, g_defs[i].vol, g_defs[i].delayMs);
 }
 
 // ---------------------------------------------------------------- worker
@@ -553,6 +616,7 @@ static DWORD WINAPI worker(LPVOID unused) {
     for (;;) {
         Sleep((DWORD)g_cfg.pollMs);
         plays_reap();
+        pending_run();
 
         DWORD tnow = GetTickCount();
         if (tnow - lastCheck >= 500) {               // ini + sound file hot reload

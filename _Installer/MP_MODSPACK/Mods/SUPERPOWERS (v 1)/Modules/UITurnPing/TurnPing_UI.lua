@@ -164,15 +164,62 @@ local function scanCities()
     end
 end
 
+------------------------------------------------------------------------------------------
+-- All your wars have ended -> CIV_TURN_PEACE_ALL <turn>
+-- Includes wars with city-states, ignores barbarians. Loading a save makes no noise.
+------------------------------------------------------------------------------------------
+local wasAtWar = {}   -- [playerID] = true/false (per player, for hotseat)
+
+local function scanPeace()
+    local me = Game.GetActivePlayer()
+    local p = Players[me]
+    if not (p and p:IsAlive()) then return end
+    local myTeam = p:GetTeam()
+    local atWar = false
+    local barb = (GameDefines and GameDefines.BARBARIAN_TEAM) or 63
+    for t = 0, barb - 1 do
+        local team = Teams[t]
+        if t ~= myTeam and team and team:IsAlive() and Teams[myTeam]:IsAtWar(t) then
+            atWar = true
+            break
+        end
+    end
+    if wasAtWar[me] and not atWar then ping("PEACE_ALL", Game.GetGameTurn()) end
+    wasAtWar[me] = atWar
+end
+
+------------------------------------------------------------------------------------------
+-- Declarations on you are held briefly so that several arriving together play one sound:
+--   one civ        -> CIV_TURN_WAR_ON_YOU <their team>
+--   two or more    -> CIV_TURN_WAR_ON_YOU_MULTI <number of teams>
+------------------------------------------------------------------------------------------
+local WAR_WAIT = 3            -- seconds after the latest declaration; raise to group more
+local pendingWars, warWait = {}, 0
+
+local function flushWars(dt)
+    if #pendingWars == 0 then return end
+    warWait = warWait + (dt or 0)
+    if warWait < WAR_WAIT then return end
+    if #pendingWars == 1 then
+        ping("WAR_ON_YOU", pendingWars[1])
+    else
+        ping("WAR_ON_YOU_MULTI", #pendingWars)
+    end
+    pendingWars = {}
+end
+
 -- One light check roughly every 30 frames drives both the multiplayer fallback and the city check.
 local frames = 0
 local okPoll = pcall(function()
-    ContextPtr:SetUpdate(function()
+    ContextPtr:SetHide(false) -- updates don't run on hidden contexts
+    ContextPtr:SetUpdate(function(dt)
+        safe(flushWars)(dt)
         frames = frames + 1
         if frames >= 30 then
             frames = 0
             safe(scan)()
             safe(scanCities)()
+            safe(scanPeace)()
         end
     end)
 end)
@@ -190,6 +237,7 @@ hook("turn-ready", function() return Events.ActivePlayerTurnStart end, function(
     end
     safe(scan)()                      -- (multiplayer) note who is active at turn start
     safe(scanCities)()
+    safe(scanPeace)()
 end)
 
 ------------------------------------------------------------------------------------------
@@ -259,28 +307,52 @@ hook("city-destroyed", function() return Events.SerialEventCityDestroyed end,
     end))
 
 ------------------------------------------------------------------------------------------
--- 5. Wars. Assumes the first team in the event is the one that declared.
---   you declare war                  -> CIV_TURN_WAR_YOU_DECLARED <their team>
+-- 5. Wars, using the DLL's GameEvents.DeclareWar, which says who declared.
+--   you (or a teammate) declare war  -> CIV_TURN_WAR_YOU_DECLARED <their team>
 --   war is declared on you           -> CIV_TURN_WAR_ON_YOU <their team>
--- Barbarians are ignored. The first few raw events are logged so you can verify who is who.
+-- The arguments depend on the DLL option EVENTS_WAR_AND_PEACE:
+--   off: (declaringTeam, targetTeam)     on: (playerID, targetTeam, isAggressor)
+-- Barbarians and city-states joining an ally's war are ignored.
 ------------------------------------------------------------------------------------------
 local warTurn, warSeen = -1, {}
-hook("war", function() return Events.WarStateChanged end, safe(function(team1, team2, isWar)
-    if not isWar then return end
+hook("war", function() return GameEvents.DeclareWar end, safe(function(first, targetTeam, aggressor)
+    local legacy = (aggressor == nil)
+    local fromTeam = first
+    if not legacy then
+        local p = Players[first]
+        if not p then return end
+        fromTeam = p:GetTeam()
+    end
+
     local barb = GameDefines and GameDefines.BARBARIAN_TEAM
-    if barb and (team1 == barb or team2 == barb) then return end
-    local turn = Game.GetGameTurn()
-    if turn ~= warTurn then warTurn, warSeen = turn, {} end
-    local key = tostring(team1) .. ">" .. tostring(team2)
-    if warSeen[key] then return end
-    warSeen[key] = true
+    if barb and (fromTeam == barb or targetTeam == barb) then return end
 
     local myTeam = Players[Game.GetActivePlayer()]:GetTeam()
-    diag("WarStateChanged team1=" .. tostring(team1) .. " team2=" .. tostring(team2) .. " myTeam=" .. tostring(myTeam))
-    if team1 == myTeam and team2 ~= myTeam then
-        ping("WAR_YOU_DECLARED", team2)
-    elseif team2 == myTeam and team1 ~= myTeam then
-        ping("WAR_ON_YOU", team1)
+    diag("DeclareWar first=" .. tostring(first) .. " target=" .. tostring(targetTeam) ..
+         " aggressor=" .. tostring(aggressor) .. " myTeam=" .. tostring(myTeam))
+
+    local follower = (aggressor == false or aggressor == 0)
+    if (legacy or follower) and Teams[fromTeam]:IsMinorCiv() then return end
+
+    local token, other
+    if fromTeam == myTeam and targetTeam ~= myTeam then
+        token, other = "WAR_YOU_DECLARED", targetTeam
+    elseif targetTeam == myTeam and fromTeam ~= myTeam then
+        token, other = "WAR_ON_YOU", fromTeam
+    else
+        return
+    end
+
+    local turn = Game.GetGameTurn()
+    if turn ~= warTurn then warTurn, warSeen = turn, {} end
+    local key = token .. tostring(other)
+    if warSeen[key] then return end
+    warSeen[key] = true
+    if token == "WAR_ON_YOU" and okPoll then
+        pendingWars[#pendingWars + 1] = other
+        warWait = 0
+    else
+        ping(token, other)
     end
 end))
 

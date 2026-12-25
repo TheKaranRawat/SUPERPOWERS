@@ -16,7 +16,7 @@ local WM_XBUTTONDOWN, WM_XBUTTONUP = 523, 524;
 
 -- Diplo corner button art. Offsets are {x, y} inside the icon sheet.
 local BUTTON_ART = {
-    texture = "DC45_AdvisorCounsel.dds",
+    texture = "DC45_Greatworks.dds",
     normal  = { 0, 0 },
     hover   = { 0, 45 },
     active  = { 0, 90 },  -- shown while the Ethics window is open

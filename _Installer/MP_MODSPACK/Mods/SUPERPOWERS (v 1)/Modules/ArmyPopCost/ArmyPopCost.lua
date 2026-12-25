@@ -8,7 +8,7 @@ local POP_COST            = 1      -- population removed per military unit
 local MIN_CITY_POP        = 1      -- a city never drops below this size
 local BLOCK_IF_TOO_SMALL  = true   -- hide units from the build list if the city can't afford the pop
 local APPLY_TO_PURCHASED  = true   -- also charge when the unit is bought with gold/faith
-local SHOW_NOTIFICATION   = true   -- tell the player when pop is deducted
+local SHOW_NOTIFICATION   = false   -- tell the player when pop is deducted
 
 ---------------------------------------------------------------
 -- EXCLUSIONS (case-insensitive; must otherwise match the DB Type exactly)

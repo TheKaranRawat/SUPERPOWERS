@@ -59,10 +59,10 @@
 
     <Instance Name="DiploCornerButton">
         <Button ID="Button" ConsumeMouseOver="1" Anchor="R,T" Size="45,45">
-            <Image ID="ArtNormal" Size="45,45" Texture="DC45_AdvisorCounsel.dds" />
-            <Image ID="ArtActive" Size="45,45" Texture="DC45_AdvisorCounsel.dds" Hidden="1" />
+            <Image ID="ArtNormal" Size="45,45" Texture="DC45_Advisor.dds" />
+            <Image ID="ArtActive" Size="45,45" Texture="DC45_Advisor.dds" Hidden="1" />
             <ShowOnMouseOver>
-                <Image ID="ArtHover" Size="45,45" Texture="DC45_AdvisorCounsel.dds" />
+                <Image ID="ArtHover" Size="45,45" Texture="DC45_Advisor.dds" />
             </ShowOnMouseOver>
             <!-- unread notification bars, just under the icon -->
             <Box ID="GoodBar" Anchor="C,B" Offset="0,-3" Size="16,4" Color="70,210,80,255" Hidden="1" />

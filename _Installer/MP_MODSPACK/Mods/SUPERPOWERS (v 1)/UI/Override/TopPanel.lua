@@ -183,7 +183,7 @@ local function UpdateCorruption( activePlayer )
 	else
 		color = "[COLOR:255:60:60:255]"     -- red
 	end
-	Controls.CorruptionString:SetText( format( "%s%i%%[ENDCOLOR][ICON_STABILITY]", color, corruption ) )
+	Controls.CorruptionString:SetText( format( "%s%i%%[ENDCOLOR] [ICON_STABILITY]", color, corruption ) )
 
 	-- Tooltip: plain string tooltip (same mechanism WarningString uses), refreshed with the panel
 	local ok, tip = pcall( CorruptionLib.BuildTooltip, activePlayer )

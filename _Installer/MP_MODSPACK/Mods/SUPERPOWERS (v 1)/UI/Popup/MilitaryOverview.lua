@@ -5,9 +5,15 @@ include( "IconSupport" );
 include( "InstanceManager" );
 
 local m_bDirty = false;       -- unit data changed while the screen is open
-local m_Upgrade = nil;        -- state of a running Upgrade All
+local m_Upgrade = nil;        -- state of a running Upgrade All or auto upgrade
+
+-- Auto Upgrade
+local AUTO_INTERVAL    = 5;     -- scan on every turn divisible by this
+local AUTO_GOLD_FACTOR = 5;     -- gold on hand must be at least this many times the upgrade price
+local AUTO_DELAY       = 0.1;   -- seconds to let the turn settle before the first command
 
 local m_PopupInfo = nil;
+local m_PendingAlerts = {};     -- player ID -> IDs of auto upgraded units to put on alert next turn
 
 -- Set true to write unhandled input messages to Lua.log (to find your mouse side button code)
 local DEBUG_INPUT = false;
@@ -72,7 +78,7 @@ function OnUpdate( fDTime )
         UpdateScreen();          -- many dirty events in one frame = one rebuild
     end
 
-    if m_Upgrade then
+    if m_Upgrade and not m_Upgrade.auto then      -- auto runs have their own tick
         StepUpgrades( math.min( fDTime or 0, MAX_FRAME_DT ) );
     end
 
@@ -82,7 +88,7 @@ function OnUpdate( fDTime )
     ApplyAnimation();
 
     if m_Fade == m_AnimTarget and m_Slide == m_AnimTarget then
-        if not m_Upgrade then
+        if not m_Upgrade or m_Upgrade.auto then
             ContextPtr:ClearUpdate();        -- idle: no per-frame cost
         end
         if m_bClosing then
@@ -135,7 +141,7 @@ function OnClose()
     if m_bClosing or ContextPtr:IsHidden() then
         return;
     end
-    CancelUpgrades();        -- nothing more is sent once the player closes the screen
+    CancelManualUpgrades();  -- an auto upgrade run carries on with the screen closed
     if FADE_TIME <= 0 and SLIDE_DURATION <= 0 then
         UIManager:DequeuePopup( ContextPtr );
         return;
@@ -570,11 +576,14 @@ for i, category in ipairs( CATEGORIES ) do
 end
 
 local UPGRADE_ACTION = nil;
+local ALERT_ACTION, SLEEP_ACTION = nil, nil;   -- orders given after an auto upgrade
 for iAction = 0, #GameInfoActions do
     local action = GameInfoActions[ iAction ];
-    if action and action.Type == "COMMAND_UPGRADE" then
-        UPGRADE_ACTION = iAction;
-        break;
+    if action then
+        if action.Type == "COMMAND_UPGRADE" then UPGRADE_ACTION = iAction;
+        elseif action.Type == "MISSION_ALERT" then ALERT_ACTION = iAction;
+        elseif action.Type == "MISSION_SLEEP" then SLEEP_ACTION = iAction;
+        end
     end
 end
 
@@ -652,13 +661,36 @@ local function BlockReasons( pPlayer, unit, newType, price, resources )
     return table.concat( reasons, ", " );
 end
 
+-- At war with any living major civ or city-state (barbarians don't count)
+local function IsAtWar( pPlayer )
+    local team = Teams[ pPlayer:GetTeam() ];
+    for iTeam = 0, GameDefines.MAX_CIV_TEAMS - 1 do
+        local other = Teams[ iTeam ];
+        if other and other:IsAlive() and not other:IsBarbarian() and team:IsAtWar( iTeam ) then
+            return true;
+        end
+    end
+    return false;
+end
+
+-- In our own borders and not busy. Fortify, sleep and alert are stances, not pending orders.
+local function IsAutoEligible( unit )
+    local activity = unit:GetActivityType();
+    return unit:GetPlot():GetOwner() == unit:GetOwner()
+        and not unit:IsAutomated()
+        and unit:GetBuildType() == -1
+        and activity ~= ActivityTypes.ACTIVITY_MISSION     -- queued / multi-turn move
+        and activity ~= ActivityTypes.ACTIVITY_HEAL;       -- heal until full
+end
+
 -- Works out, without changing anything, what a run would do right now
-local function BuildUpgradePlan( pPlayer )
+local function BuildUpgradePlan( pPlayer, bAuto )
     local candidates = {};
     local plan = { queue = {}, blocked = {}, cost = 0, units = 0, maxed = 0 };
 
     for unit in pPlayer:Units() do
-        if IsMilitary( unit ) and not unit:IsDelayedDeath() then
+        if IsMilitary( unit ) and not unit:IsDelayedDeath()
+           and (not bAuto or IsAutoEligible( unit )) then
             plan.units = plan.units + 1;
             local newType = unit:GetUpgradeUnitType();
             if newType == nil or newType < 0 then
@@ -692,7 +724,9 @@ local function BuildUpgradePlan( pPlayer )
         local label     = Locale.Lookup( unit:GetNameKey() ) .. " -> " .. TextOf( GameInfo.Units[ c.newType ] );
         local reason    = nil;
 
-        if not unit:CanUpgradeRightNow() then
+        if bAuto and gold < price * AUTO_GOLD_FACTOR then
+            reason = "waiting for gold";
+        elseif not unit:CanUpgradeRightNow() then
             reason = BlockReasons( pPlayer, unit, c.newType, price, resources );
         elseif price > gold then
             reason = "needs " .. price .. " [ICON_GOLD], only " .. gold .. " left after the units ahead of it";
@@ -784,20 +818,35 @@ local function UpdateUpgradeButton( pPlayer )
     Controls.UpgradeButton:SetToolTipString( tip );
 end
 
+-- A hidden screen gets no SetUpdate calls, so auto runs use the app tick.
+-- It is only hooked while a run is in progress.
+local m_LastClock = 0;
+local function OnAutoTick()
+    local now = os.clock();
+    local dt  = math.min( math.max( now - m_LastClock, 0 ), 0.5 );
+    m_LastClock = now;
+    if m_Upgrade and m_Upgrade.auto then StepUpgrades( dt ); end
+end
+
 -- Ends a run (finished or cancelled) and puts the player's selection back
 function CancelUpgrades()
     local run = m_Upgrade;
     if not run then return; end
     m_Upgrade = nil;
+    if run.auto then Events.LocalMachineAppUpdate.Remove( OnAutoTick ); end
     if run.player ~= Game.GetActivePlayer() then return; end    -- hotseat hand-over
     local original = run.selected and Players[ run.player ]:GetUnitByID( run.selected );
     if original then UI.SelectUnit( original ); end
 end
 
+function CancelManualUpgrades()
+    if m_Upgrade and not m_Upgrade.auto then CancelUpgrades(); end
+end
+
 local function FinishUpgrades()
     CancelUpgrades();
     m_bDirty = false;
-    UpdateScreen();
+    if not ContextPtr:IsHidden() then UpdateScreen(); end
 end
 
 -- IDs of this player's units of one type on one plot
@@ -812,15 +861,115 @@ local function UnitsAt( pPlayer, unitType, x, y )
     return ids;
 end
 
+-- Puts an auto upgraded unit on alert (sleep if it can't, e.g. aircraft) so it
+-- doesn't ask for orders. Select on one frame, give the order on a later one,
+-- and try again if it hasn't taken. Repeating an alert or sleep order is harmless.
+local ALERT_RETRY = 1;      -- seconds before trying an order again
+local ALERT_TRIES = 3;
+
+local function IsResting( unit )
+    local activity = unit:GetActivityType();
+    return activity == ActivityTypes.ACTIVITY_SENTRY or activity == ActivityTypes.ACTIVITY_SLEEP;
+end
+
+-- Sends the order and moves straight on; CheckSent confirms it later
+local function StepAlert( run, pPlayer, dt )
+    local alert = run.alert;
+    local unit  = pPlayer:GetUnitByID( alert.id );
+    run.wait = run.wait + dt;
+    if not unit or unit:IsDelayedDeath() or IsResting( unit ) or run.wait > CONFIRM_TIMEOUT then
+        run.alert, run.wait = nil, 0;
+        return;
+    end
+
+    local selected = UI.GetHeadSelectedUnit();
+    if alert.selecting and selected and selected:GetID() == alert.id then
+        for _, action in ipairs( { ALERT_ACTION, SLEEP_ACTION } ) do
+            if Game.CanHandleAction( action ) then
+                Game.HandleAction( action );
+                table.insert( run.waiting, { alert = true, id = alert.id, age = 0 } );
+                run.alert, run.wait = nil, 0;
+                return;
+            end
+        end
+        alert.selecting = false;
+    else
+        alert.selecting = true;
+        UI.SelectUnit( unit );
+    end
+end
+
+-- Confirms commands already sent. Alerts are retried; upgrades are never resent.
+local function CheckSent( run, pPlayer, dt )
+    for i = #run.waiting, 1, -1 do
+        local w    = run.waiting[ i ];
+        local unit = pPlayer:GetUnitByID( w.id );
+        local gone = not unit or unit:IsDelayedDeath();
+        w.age = w.age + dt;
+
+        if w.alert then
+            if gone or IsResting( unit ) then
+                table.remove( run.waiting, i );
+            elseif w.age > ALERT_RETRY then
+                table.remove( run.waiting, i );
+                run.tries[ w.id ] = (run.tries[ w.id ] or 0) + 1;
+                if run.tries[ w.id ] < ALERT_TRIES then
+                    table.insert( run.alerts, w.id );
+                else
+                    print( "Auto upgrade: unit " .. w.id .. " was NOT put on alert" );
+                end
+            end
+        elseif gone then     -- upgraded: remember the new unit for next turn
+            for id in pairs( UnitsAt( pPlayer, w.newType, w.x, w.y ) ) do
+                if not w.before[ id ] then
+                    if w.selected then run.selected = id; end
+                    m_PendingAlerts[ run.player ] = m_PendingAlerts[ run.player ] or {};
+                    table.insert( m_PendingAlerts[ run.player ], id );
+                end
+            end
+            table.remove( run.waiting, i );
+        elseif w.age > CONFIRM_TIMEOUT then
+            print( "Auto upgrade: upgrade of unit " .. w.id .. " was not confirmed" );
+            table.remove( run.waiting, i );
+        end
+    end
+end
+
 -- Called once per frame while a run is in progress
 function StepUpgrades( dt )
     local run     = m_Upgrade;
     local pPlayer = Players[ Game.GetActivePlayer() ];
     local entry   = run.queue[ run.index ];
-    if not entry or not pPlayer:IsTurnActive() then
+    run.waiting, run.alerts, run.tries = run.waiting or {}, run.alerts or {}, run.tries or {};
+    if not (entry or run.alert or #run.alerts > 0 or #run.waiting > 0) or not pPlayer:IsTurnActive() then
         FinishUpgrades();
         return;
     end
+
+    if run.delay and run.delay > 0 then
+        run.delay = run.delay - dt;
+        return;
+    end
+
+    CheckSent( run, pPlayer, dt );
+
+    -- last turn's upgrades first, skipping any that can't move or already have orders
+    while not run.alert and run.alerts and #run.alerts > 0 do
+        local id = table.remove( run.alerts, 1 );
+        local u  = pPlayer:GetUnitByID( id );
+        if u and not u:IsDelayedDeath() and u:MovesLeft() > 0 and not u:IsAutomated()
+           and u:GetBuildType() == -1 and u:GetActivityType() == ActivityTypes.ACTIVITY_AWAKE then
+            run.alert, run.wait = { id = id }, 0;
+        else
+            print( "Auto upgrade: skipping alert for unit " .. id
+                   .. (u and (" (moves " .. u:MovesLeft() .. ", activity " .. u:GetActivityType() .. ")") or " (not found)") );
+        end
+    end
+    if run.alert then
+        StepAlert( run, pPlayer, dt );
+        return;
+    end
+    if not entry then return; end      -- only confirmations left
 
     local unit = pPlayer:GetUnitByID( entry.id );
     local function NextUnit()
@@ -832,7 +981,9 @@ function StepUpgrades( dt )
         -- upgrading replaces the unit; if it was the selected one, follow the new unit
         if run.sent and run.follow then
             for id in pairs( UnitsAt( pPlayer, entry.newType, run.follow.x, run.follow.y ) ) do
-                if not run.follow.before[ id ] then run.selected = id; end
+                if not run.follow.before[ id ] then
+                    if run.follow.selected then run.selected = id; end
+                end
             end
         end
         NextUnit();
@@ -841,7 +992,9 @@ function StepUpgrades( dt )
         run.wait = run.wait + dt;
         if run.wait > CONFIRM_TIMEOUT then NextUnit(); end
     elseif not unit:CanUpgradeRightNow() or unit:GetUpgradeUnitType() ~= entry.newType
-        or unit:UpgradePrice( entry.newType ) > entry.price then
+        or unit:UpgradePrice( entry.newType ) > entry.price
+        or (run.auto and (IsAtWar( pPlayer ) or not IsAutoEligible( unit )
+            or pPlayer:GetGold() < unit:UpgradePrice( entry.newType ) * AUTO_GOLD_FACTOR)) then
         NextUnit();      -- something changed since the button was pressed
     else
         run.wait = run.wait + dt;
@@ -849,11 +1002,16 @@ function StepUpgrades( dt )
         if run.selecting and selected and selected:GetID() == entry.id
            and Game.CanHandleAction( UPGRADE_ACTION ) then
             run.sent, run.wait = true, 0;
-            if run.selected == entry.id then
-                local x, y = unit:GetX(), unit:GetY();
-                run.follow = { x = x, y = y, before = UnitsAt( pPlayer, entry.newType, x, y ) };
-            end
+            local x, y = unit:GetX(), unit:GetY();
+            run.follow = { x = x, y = y, before = UnitsAt( pPlayer, entry.newType, x, y ),
+                           selected = run.selected == entry.id };
             Game.HandleAction( UPGRADE_ACTION );
+            if run.auto then      -- don't wait: CheckSent follows up
+                local f = run.follow or {};
+                f.id, f.newType, f.age = entry.id, entry.newType, 0;
+                table.insert( run.waiting, f );
+                NextUnit();
+            end
         elseif run.wait > CONFIRM_TIMEOUT then
             NextUnit();
         else
@@ -876,11 +1034,98 @@ local function OnUpgradeAll()
 end
 Controls.UpgradeButton:RegisterCallback( Mouse.eLClick, OnUpgradeAll );
 
+-------------------------------------------------------------------------------
+-- Auto Upgrade. The on/off choice is a local preference (on unless switched off).
+-------------------------------------------------------------------------------
+local m_UserData    = Modding.OpenUserData( "MilitaryOverviewAutoUpgrade", 1 );
+local m_bAutoEnabled = m_UserData.GetValue( "Enabled" ) ~= 0;
+
+local function UpdateAutoButton()
+    local turn = Game.GetGameTurn();
+    local tip = "Every " .. AUTO_INTERVAL .. " turns, upgrades units in your territory that have no pending orders,"
+        .. " while you are at peace and have at least " .. AUTO_GOLD_FACTOR .. "x the upgrade price in [ICON_GOLD]."
+        .. " Upgraded units are put on alert next turn.";
+    if m_bAutoEnabled then
+        tip = tip .. "[NEWLINE]Next scan: turn " .. (turn - turn % AUTO_INTERVAL + AUTO_INTERVAL) .. ".";
+    end
+    Controls.AutoUpgradeCheck:SetCheck( m_bAutoEnabled );
+    Controls.AutoUpgradeCheck:SetToolTipString( tip );
+end
+
+local function OnToggleAuto( bChecked )
+    if bChecked == m_bAutoEnabled then return; end
+    m_bAutoEnabled = bChecked;
+    m_UserData.SetValue( "Enabled", m_bAutoEnabled and 1 or 0 );
+    if not m_bAutoEnabled and m_Upgrade and m_Upgrade.auto then
+        CancelUpgrades();
+        UpdateScreen();
+    end
+    UpdateAutoButton();
+end
+Controls.AutoUpgradeCheck:RegisterCheckHandler( OnToggleAuto );
+
+-- Orders every pending unit at once, with no selecting or camera movement.
+-- PushMission only changes this machine's game, so network games can't use it.
+-- Returns the IDs that still need the slower, networked route.
+local function AlertAtOnce( pPlayer, ids )
+    if Game.IsNetworkMultiPlayer() then return ids; end
+    local left = {};
+    for _, id in ipairs( ids ) do
+        local unit = pPlayer:GetUnitByID( id );
+        if unit and not unit:IsDelayedDeath() and not unit:IsAutomated() and unit:GetBuildType() == -1
+           and unit:GetActivityType() == ActivityTypes.ACTIVITY_AWAKE then
+            for _, mission in ipairs( { MissionTypes.MISSION_ALERT, MissionTypes.MISSION_SLEEP } ) do
+                if unit:GetActivityType() == ActivityTypes.ACTIVITY_AWAKE
+                   and unit:CanStartMission( mission, -1, -1 ) then
+                    unit:PushMission( mission, -1, -1, 0 );
+                end
+            end
+            if unit:GetActivityType() == ActivityTypes.ACTIVITY_AWAKE then
+                print( "Auto upgrade: couldn't order unit " .. id .. " directly, using selection" );
+                table.insert( left, id );
+            end
+        end
+    end
+    return left;
+end
+
+local function OnAutoTurnStart()
+    if m_Upgrade then return; end
+    local iPlayer = Game.GetActivePlayer();
+    local pPlayer = Players[ iPlayer ];
+    if not pPlayer or not pPlayer:IsTurnActive() then return; end
+
+    local alerts = m_PendingAlerts[ iPlayer ] or {};
+    m_PendingAlerts[ iPlayer ] = nil;
+    alerts = AlertAtOnce( pPlayer, alerts );
+
+    local queue = {};
+    if m_bAutoEnabled and UPGRADE_ACTION ~= nil and Game.GetGameTurn() % AUTO_INTERVAL == 0
+       and not IsAtWar( pPlayer ) then
+        queue = BuildUpgradePlan( pPlayer, true ).queue;
+    end
+    if #queue == 0 and #alerts == 0 then return; end
+
+    local selected = UI.GetHeadSelectedUnit();
+    m_Upgrade = { auto = true, delay = AUTO_DELAY, queue = queue, alerts = alerts, index = 1, wait = 0,
+                  player = iPlayer, selected = selected and selected:GetID() };
+    m_LastClock = os.clock();
+    Events.LocalMachineAppUpdate.Add( OnAutoTick );
+end
+Events.ActivePlayerTurnStart.Add( OnAutoTurnStart );
+
+local function StopAutoRun()
+    if m_Upgrade and m_Upgrade.auto then CancelUpgrades(); end
+end
+Events.ActivePlayerTurnEnd.Add( StopAutoRun );
+Events.GameplaySetActivePlayer.Add( StopAutoRun );
+
 function UpdateScreen()
     local pPlayer = Players[ Game.GetActivePlayer() ];
     UpdateSupply( pPlayer );
     BuildUnitGrid( pPlayer );
     UpdateUpgradeButton( pPlayer );
+    UpdateAutoButton();
 end
 
 -------------------------------------------------------------------------------
@@ -913,7 +1158,7 @@ function ShowHideHandler( bIsHide, bInitState )
     else
         m_bClosing = false;
         m_bDirty   = false;
-        CancelUpgrades();                       -- hidden by any other route
+        CancelManualUpgrades();                 -- hidden by any other route
         ContextPtr:ClearUpdate();
         m_Fade = 1; m_Slide = 1;
         ApplyAnimation();

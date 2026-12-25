@@ -68,6 +68,9 @@
 			<Box Anchor="L,T" Size="1165,668" Offset="18,73" Color="0,0,0,0" ID="SocialPolicyPane" Hidden="1">
 				<Box Size="970,25" Anchor="L,T" Offset="0,0" Color="0,0,0,0">
 					<Label Anchor="C,C" Offset="0,0" Font="TwCenMT20" FontStyle="Shadow" Color0="Beige.255" Color1="Black.128" String="Warlord A of the B" ID="PlayerTitleLabel"/>
+					<CheckBox Anchor="L,C" Offset="6,0" IsChecked="0" ID="AutomateButton">
+						<Label Anchor="R,C" AnchorSide="O,I" Offset="2,0" Font="TwCenMT18" FontStyle="Shadow" Color0="Beige.255" Color1="Black.128" String="Automate"/>
+					</CheckBox>
 					<!-- Advanced Checkbox -->
 					
 					<CheckBox Anchor="R,C" Offset="0,-1000" Font="TwCenMT18" FontStyle="Shadow" String="TXT_KEY_ADVANCED_VIEW" IsChecked="0" ID="PolicyInfo"/>
@@ -116,7 +119,9 @@
 								</HideOnMouseOver>
 							</Box>
 							<!-- Title -->
-							<Label Anchor="C,T" Offset="0,8" String="TXT_KEY_POLICY_BRANCH_TRADITION_CAP" Font="TwCenMT20" FontStyle="Shadow" Color0="Beige.255" Color1="Black.255"/>
+							<Label Anchor="C,T" Offset="0,8" String="TXT_KEY_POLICY_BRANCH_TRADITION_CAP" Font="TwCenMT20" FontStyle="Shadow" Color0="Beige.255" Color1="Black.255">
+								<CheckBox Anchor="R,C" AnchorSide="O,I" Offset="0,0" Hidden="1" ID="AutoBranch0"/>
+							</Label>
 							<!-- Era Label
                         <Label ID="EraLabel0" Anchor="C,T" Offset="0,40"  WrapWidth="185" LeadingOffset="-4" String="TXT_KEY_ERA_AVAILALBE" Font="TwCenMT18"  FontStyle="Stroke"  Color0="Beige.255" Color1="Black.128"  />
                         -->
@@ -154,7 +159,9 @@
 								</HideOnMouseOver>
 							</Box>
 							<!-- Title -->
-							<Label Anchor="C,T" Offset="0,8" String="TXT_KEY_POLICY_BRANCH_LIBERTY_CAP" Font="TwCenMT20" FontStyle="Shadow" Color0="Beige.255" Color1="Black.255"/>
+							<Label Anchor="C,T" Offset="0,8" String="TXT_KEY_POLICY_BRANCH_LIBERTY_CAP" Font="TwCenMT20" FontStyle="Shadow" Color0="Beige.255" Color1="Black.255">
+								<CheckBox Anchor="R,C" AnchorSide="O,I" Offset="0,0" Hidden="1" ID="AutoBranch1"/>
+							</Label>
 							<!-- Era Label 
 						<Label ID="EraLabel1" Anchor="C,T" Offset="0,40"  WrapWidth="185" LeadingOffset="-4" String="TXT_KEY_ERA_AVAILALBE" Font="TwCenMT16"  FontStyle="Shadow"  Color0="Beige.255" Color1="Black.128"  />
                         -->
@@ -192,7 +199,9 @@
 								</HideOnMouseOver>
 							</Box>
 							<!-- Title -->
-							<Label Anchor="C,T" Offset="0,8" String="TXT_KEY_POLICY_BRANCH_HONOR_CAP" Font="TwCenMT20" FontStyle="Shadow" Color0="Beige.255" Color1="Black.255"/>
+							<Label Anchor="C,T" Offset="0,8" String="TXT_KEY_POLICY_BRANCH_HONOR_CAP" Font="TwCenMT20" FontStyle="Shadow" Color0="Beige.255" Color1="Black.255">
+								<CheckBox Anchor="R,C" AnchorSide="O,I" Offset="0,0" Hidden="1" ID="AutoBranch2"/>
+							</Label>
 							<!-- Era Label 
                         <Label ID="EraLabel2" Anchor="C,T" Offset="0,40"  WrapWidth="185" LeadingOffset="-4" String="TXT_KEY_ERA_AVAILALBE" Font="TwCenMT16"  FontStyle="Shadow"  Color0="Beige.255" Color1="Black.128"  />
                         -->
@@ -230,7 +239,9 @@
 								</HideOnMouseOver>
 							</Box>
 							<!-- Title -->
-							<Label Anchor="C,T" Offset="0,8" String="TXT_KEY_POLICY_BRANCH_PIETY_CAP" Font="TwCenMT20" FontStyle="Shadow" Color0="Beige.255" Color1="Black.255"/>
+							<Label Anchor="C,T" Offset="0,8" String="TXT_KEY_POLICY_BRANCH_PIETY_CAP" Font="TwCenMT20" FontStyle="Shadow" Color0="Beige.255" Color1="Black.255">
+								<CheckBox Anchor="R,C" AnchorSide="O,I" Offset="0,0" Hidden="1" ID="AutoBranch3"/>
+							</Label>
 							<!-- Era Label 
                         <Label ID="EraLabel3" Anchor="C,T" Offset="0,40"  WrapWidth="185" LeadingOffset="-4" String="TXT_KEY_ERA_AVAILALBE" Font="TwCenMT16"  FontStyle="Shadow"  Color0="Beige.255" Color1="Black.128"  />
                         -->
@@ -268,7 +279,9 @@
 								</HideOnMouseOver>
 							</Box>
 							<!-- Title -->
-							<Label Anchor="C,T" Offset="0,8" String="TXT_KEY_POLICY_BRANCH_AESTHETICS_CAP" Font="TwCenMT20" FontStyle="Shadow" Color0="Beige.255" Color1="Black.255"/>
+							<Label Anchor="C,T" Offset="0,8" String="TXT_KEY_POLICY_BRANCH_AESTHETICS_CAP" Font="TwCenMT20" FontStyle="Shadow" Color0="Beige.255" Color1="Black.255">
+								<CheckBox Anchor="R,C" AnchorSide="O,I" Offset="0,0" Hidden="1" ID="AutoBranch5"/>
+							</Label>
 							-->
 						</Box>
 
@@ -306,7 +319,9 @@
 								</HideOnMouseOver>
 							</Box>
 							<!-- Title -->
-							<Label Anchor="C,T" Offset="0,8" String="TXT_KEY_POLICY_BRANCH_PATRONAGE_CAP" Font="TwCenMT20" FontStyle="Shadow" Color0="Beige.255" Color1="Black.255"/>
+							<Label Anchor="C,T" Offset="0,8" String="TXT_KEY_POLICY_BRANCH_PATRONAGE_CAP" Font="TwCenMT20" FontStyle="Shadow" Color0="Beige.255" Color1="Black.255">
+								<CheckBox Anchor="R,C" AnchorSide="O,I" Offset="0,0" Hidden="1" ID="AutoBranch4"/>
+							</Label>
 							<!-- Era Label 
                         <Label ID="EraLabel4" Anchor="C,T" Offset="0,40"  WrapWidth="185" LeadingOffset="-4" String="TXT_KEY_ERA_AVAILALBE" Font="TwCenMT16"  FontStyle="Shadow"  Color0="Beige.255" Color1="Black.128"  />
                         -->
@@ -368,7 +383,9 @@
 									</HideOnMouseOver>
 								</Box>
 								<!-- Title -->
-								<Label Anchor="C,T" Offset="0,8" String="TXT_KEY_POLICY_BRANCH_EXPLORATION_CAP" Font="TwCenMT20" FontStyle="Shadow" Color0="Beige.255" Color1="Black.255"/>
+								<Label Anchor="C,T" Offset="0,8" String="TXT_KEY_POLICY_BRANCH_EXPLORATION_CAP" Font="TwCenMT20" FontStyle="Shadow" Color0="Beige.255" Color1="Black.255">
+									<CheckBox Anchor="R,C" AnchorSide="O,I" Offset="0,0" Hidden="1" ID="AutoBranch7"/>
+								</Label>
 								-->
 							</Box>
 						</Box>
@@ -408,7 +425,9 @@
 								</HideOnMouseOver>
 							</Box>
 							<!-- Title -->
-							<Label Anchor="C,T" Offset="0,8" String="TXT_KEY_POLICY_BRANCH_RATIONALISM_CAP" Font="TwCenMT20" FontStyle="Shadow" Color0="Beige.255" Color1="Black.255"/>
+							<Label Anchor="C,T" Offset="0,8" String="TXT_KEY_POLICY_BRANCH_RATIONALISM_CAP" Font="TwCenMT20" FontStyle="Shadow" Color0="Beige.255" Color1="Black.255">
+								<CheckBox Anchor="R,C" AnchorSide="O,I" Offset="0,0" Hidden="1" ID="AutoBranch8"/>
+							</Label>
 							
 						</Box>
 							
@@ -446,7 +465,9 @@
 								</HideOnMouseOver>
 							</Box>
 							<!-- Title -->
-							<Label Anchor="C,T" Offset="0,8" String="TXT_KEY_POLICY_BRANCH_ORDER1_CAP" Font="TwCenMT20" FontStyle="Shadow" Color0="Beige.255" Color1="Black.255"/>
+							<Label Anchor="C,T" Offset="0,8" String="TXT_KEY_POLICY_BRANCH_ORDER1_CAP" Font="TwCenMT20" FontStyle="Shadow" Color0="Beige.255" Color1="Black.255">
+								<CheckBox Anchor="R,C" AnchorSide="O,I" Offset="0,0" Hidden="1" ID="AutoBranch10"/>
+							</Label>
 							<!-- Era Label 
 						<Label ID="EraLabel8" Anchor="C,T" Offset="0,40"  WrapWidth="185" LeadingOffset="-4" String="TXT_KEY_ERA_AVAILALBE" Font="TwCenMT16"  FontStyle="Shadow"  Color0="Beige.255" Color1="Black.128"  />
                         -->
@@ -485,7 +506,9 @@
 								</HideOnMouseOver>
 							</Box>
 							<!-- Title -->
-							<Label Anchor="C,T" Offset="0,8" String="TXT_KEY_POLICY_BRANCH_AUTOCRACY1_CAP" Font="TwCenMT20" FontStyle="Shadow" Color0="Beige.255" Color1="Black.255"/>
+							<Label Anchor="C,T" Offset="0,8" String="TXT_KEY_POLICY_BRANCH_AUTOCRACY1_CAP" Font="TwCenMT20" FontStyle="Shadow" Color0="Beige.255" Color1="Black.255">
+								<CheckBox Anchor="R,C" AnchorSide="O,I" Offset="0,0" Hidden="1" ID="AutoBranch11"/>
+							</Label>
 							<!-- Era Label 
 						<Label ID="EraLabel9" Anchor="C,T" Offset="0,40"  WrapWidth="185" LeadingOffset="-4" String="TXT_KEY_ERA_AVAILALBE" Font="TwCenMT16"  FontStyle="Shadow"  Color0="Beige.255" Color1="Black.128"  />
                         -->
@@ -524,7 +547,9 @@
 								</HideOnMouseOver>
 							</Box>
 							<!-- Title -->
-							<Label Anchor="C,T" Offset="0,8" String="TXT_KEY_POLICY_BRANCH_FREEDOM1_CAP" Font="TwCenMT20" FontStyle="Shadow" Color0="Beige.255" Color1="Black.255"/>
+							<Label Anchor="C,T" Offset="0,8" String="TXT_KEY_POLICY_BRANCH_FREEDOM1_CAP" Font="TwCenMT20" FontStyle="Shadow" Color0="Beige.255" Color1="Black.255">
+								<CheckBox Anchor="R,C" AnchorSide="O,I" Offset="0,0" Hidden="1" ID="AutoBranch9"/>
+							</Label>
 							<!-- Era Label 
                         <Label ID="EraLabel7" Anchor="C,T" Offset="0,40"  WrapWidth="185" LeadingOffset="-4" String="TXT_KEY_ERA_AVAILALBE" Font="TwCenMT16"  FontStyle="Shadow"  Color0="Beige.255" Color1="Black.128"  />
                         -->
@@ -564,7 +589,9 @@
 									</HideOnMouseOver>
 								</Box>
 								<!-- Title -->
-								<Label Anchor="C,T" Offset="0,8" String="TXT_KEY_POLICY_BRANCH_COMMERCE_CAP" Font="TwCenMT20" FontStyle="Shadow" Color0="Beige.255" Color1="Black.255"/>
+								<Label Anchor="C,T" Offset="0,8" String="TXT_KEY_POLICY_BRANCH_COMMERCE_CAP" Font="TwCenMT20" FontStyle="Shadow" Color0="Beige.255" Color1="Black.255">
+									<CheckBox Anchor="R,C" AnchorSide="O,I" Offset="0,0" Hidden="1" ID="AutoBranch6"/>
+								</Label>
 								-->
 							</Box>
 							

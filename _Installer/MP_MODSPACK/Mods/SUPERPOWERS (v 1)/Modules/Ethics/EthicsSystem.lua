@@ -152,7 +152,7 @@ local EthicsDefs = {
       target = 8, fact = "annexed",
       building = ID("BUILDING_ETHIC_CONQUEROR") },
     { id = "PARIAH", category = "NEGATIVE", title = "Trade Sanctions",
-      conditionText = "Civs denouncing you[NEWLINE]{p}/2",
+      conditionText = "Civs embargoing you[NEWLINE]{p}/2",
       effectText = "-10% [ICON_GOLD] Gold/city",
       target = 2, fact = "denouncedBy",
       building = ID("BUILDING_ETHIC_PARIAH") },

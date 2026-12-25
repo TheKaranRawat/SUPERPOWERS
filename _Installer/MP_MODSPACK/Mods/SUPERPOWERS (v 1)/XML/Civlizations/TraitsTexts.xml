@@ -1421,8 +1421,60 @@
 		<Row Tag="TXT_KEY_NOTIFICATION_SUMMARY_AI_DECLARED_WAR"><Text>[ICON_WAR] War Declared!</Text></Row>
 		<Row Tag="TXT_KEY_NOTIFICATION_SUMMARY_AI_APPROACHES"><Text>[ICON_DIPLOMAT] {1_CivName} Approaches</Text></Row>
 
-
+		<!-- embargo -->
+		 <Replace Tag="TXT_KEY_NOTIFICATION_YOU_DENOUNCE"><Text>You have embargoed {1_CivName}! All trade routes between you have ended and no new ones can be made while the embargo lasts.</Text></Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_YOU_DENOUNCE_S"><Text>You embargoed {1_CivName}</Text></Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCE_YOU"><Text>{1_CivName} has embargoed you! All trade routes between you have ended and no new ones can be made while the embargo lasts.</Text></Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCED_YOU_S"><Text>{1_CivName} embargoed you.</Text></Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCE"><Text>{1_CivName} has embargoed {2_CivName}. Trade routes between them have ended.</Text></Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCE_S"><Text>{1_CivName} embargoed {2_CivName}</Text></Replace>
+		<Replace Tag="TXT_KEY_DIPLO_DISCUSS_DENOUNCE"><Text>Trade Embargo on {1_CivName}</Text></Replace>
+		<Replace Tag="TXT_KEY_DIPLO_DISCUSS_DENOUNCE_TT"><Text>Impose a trade embargo. All trade routes between you end and no new ones can be made for a long time. This also ends any friendship, closes embassies and damages relations.</Text></Replace>
+		<Replace Tag="TXT_KEY_CONFIRM_DENOUNCE"><Text>Are you sure you want to impose a trade embargo on {1_CivName}?</Text></Replace>
+		<Replace Tag="TXT_KEY_MP_DENOUNCE_HUMAN"><Text>Trade Embargo</Text></Replace>
+		<Replace Tag="TXT_KEY_MP_DENOUNCE_HUMAN_TT"><Text>Impose a trade embargo on this player. All trade routes between you end and no new ones can be made for a long time.</Text></Replace>
+		<Replace Tag="TXT_KEY_DIPLO_DISCUSS_CAUGHT_DENOUNCE_FOR_SPYING"><Text>Impose a trade embargo on {1_CivName} for spying</Text></Replace>
+		<Replace Tag="TXT_KEY_DENOUNCE_HUMAN"><Text>Trade Embargo</Text></Replace>
+		<Replace Tag="TXT_KEY_NTFN_DENOUNCED_US_S"><Text>Trade Embargo</Text></Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCE_VICTORY"><Text>{1_CivName:textkey} {@1_CivName: plural 1?has; other?have;} imposed a trade embargo on {2_CivName:textkey}, citing competition over global supremacy!</Text></Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCE_MINORS"><Text>{1_CivName:textkey} {@1_CivName: plural 1?has; other?have;} imposed a trade embargo on {2_CivName:textkey} due to competition over City-States!</Text></Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCE_WONDERS"><Text>{1_CivName:textkey} {@1_CivName: plural 1?has; other?have;} imposed a trade embargo on {2_CivName:textkey} as a result of World Wonder competition!</Text></Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCE_WARMONGER"><Text>{1_CivName:textkey} {@1_CivName: plural 1?has; other?have;} imposed a trade embargo on {2_CivName:textkey}, citing concerns over warmongering!</Text></Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCE_UNTRUSTWORTHY"><Text>{1_CivName:textkey} {@1_CivName: plural 1?has; other?have;} imposed a trade embargo on {2_CivName:textkey} due to a breakdown in foreign relations!</Text></Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCE_UNFORGIVEABLE"><Text>{1_CivName:textkey} {@1_CivName: plural 1?has; other?have;} imposed a trade embargo on {2_CivName:textkey}, stating that they are unforgiveable!</Text></Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCE_NUKED"><Text>{1_CivName:textkey} {@1_CivName: plural 1?has; other?have;} imposed a trade embargo on {2_CivName:textkey} due to the use of nuclear weapons!</Text></Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCE_LAND"><Text>{1_CivName:textkey} {@1_CivName: plural 1?has; other?have;} imposed a trade embargo on {2_CivName:textkey}, citing border disputes!</Text></Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCE_IDEOLOGY"><Text>{1_CivName:textkey} {@1_CivName: plural 1?has; other?have;} imposed a trade embargo on {2_CivName:textkey} due to ideological divisions!</Text></Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCE_FAITH"><Text>{1_CivName:textkey} {@1_CivName: plural 1?has; other?have;} imposed a trade embargo on {2_CivName:textkey} due to religious differences!</Text></Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCE_DOGPILE"><Text>{1_CivName:textkey} {@1_CivName: plural 1?has; other?have;} imposed a trade embargo on {2_CivName:textkey} due to their poor global reputation!</Text></Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCE_DOF"><Text>{1_CivName:textkey} {@1_CivName: plural 1?has; other?have;} imposed a trade embargo on {2_CivName:textkey} out of respect towards the opinions of friends!</Text></Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCE_DIGGING"><Text>{1_CivName:textkey} {@1_CivName: plural 1?has; other?have;} imposed a trade embargo on {2_CivName:textkey} as a result of archaeological theft!</Text></Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCE_SPIES"><Text>{1_CivName:textkey} {@1_CivName: plural 1?has; other?have;} imposed a trade embargo on {2_CivName:textkey} after catching their spies!</Text></Replace>
+		<Replace Tag="TXT_KEY_DIPLO_DENOUNCED_BY_US"><Text>We have embargoed them!</Text></Replace>
+		<Replace Tag="TXT_KEY_DIPLO_DENOUNCED_BY_THEM"><Text>They have embargoed us!</Text></Replace>
+		<Replace Tag="TXT_KEY_DIPLO_DENOUNCED"><Text>Trade embargo on {1_CivName}</Text></Replace>
+		<Replace Tag="TXT_KEY_DIPLO_YOU_HAVE_DENOUNCED"><Text>You have imposed a trade embargo</Text></Replace>
+		<Replace Tag="TXT_KEY_DIPLO_MUTUAL_DENOUNCEMENT"><Text>We have embargoed each other!</Text></Replace>
+		<Replace Tag="TXT_KEY_DIPLO_MAJOR_CIV_DIPLO_STATE_DENOUNCING"><Text>Trade Embargo</Text></Replace>
+		<Replace Tag="TXT_KEY_DIPLO_DENOUNCED_BY_PEOPLE_WE_TRUST_MORE"><Text>Their friends or allies have embargoed you!</Text></Replace>
+		<Replace Tag="TXT_KEY_DIPLO_ALLOW_EMBASSY_DENOUNCEMENT"><Text>Embassies cannot be established if either Civilization has imposed a trade embargo on the other.</Text></Replace>
+		<Replace Tag="TXT_KEY_DIPLO_BACKSTAB_WARNING_DENOUNCE_ONLY_TURNS"><Text>If you impose a trade embargo on them within the next {1_Num} {1_Num: plural 1?turn; other?turns;}, other civilizations might view you as a backstabber.</Text></Replace>
+		<Replace Tag="TXT_KEY_DIPLO_HUMAN_DENOUNCED_FRIEND"><Text>You have embargoed a leader they made a Declaration of Friendship with!</Text></Replace>
+		<Replace Tag="TXT_KEY_DIPLO_HUMAN_FRIEND_DENOUNCED"><Text>We made a Declaration of Friendship and then embargoed them!</Text></Replace>
+		<Replace Tag="TXT_KEY_DIPLO_HUMAN_DENOUNCED_FRIENDS"><Text>You have embargoed leaders you've made Declarations of Friendship with!</Text></Replace>
+		<Replace Tag="TXT_KEY_DIPLO_HUMAN_DENOUNCED_BY_FRIENDS"><Text>Your friends found reason to embargo you!</Text></Replace>
+		<Replace Tag="TXT_KEY_MINOR_CIV_QUEST_DENOUNCE_MAJOR_NAME"><Text>Trade Embargo</Text></Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_QUEST_DENOUNCE_MAJOR"><Text>Impose a trade embargo on {1_CivName} to win our favor.</Text></Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_SUMMARY_QUEST_DENOUNCE_MAJOR"><Text>Embargo {1_CivName}</Text></Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_QUEST_COMPLETE_DENOUNCE_MAJOR"><Text>You imposed a trade embargo on {1_CivName}. We are grateful.</Text></Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_SUMMARY_QUEST_COMPLETE_DENOUNCE_MAJOR"><Text>Embargo on {1_CivName} complete</Text></Replace>
+		<Replace Tag="TXT_KEY_CITY_STATE_QUEST_DENOUNCE_MAJOR_FORMAL"><Text>Impose a trade embargo on {1_CivName}</Text></Replace>
+		<Replace Tag="TXT_KEY_DIPLO_MUTUAL_ENEMY"><Text>You have embargoed one of their declared enemies!</Text></Replace>
+		<Replace Tag="TXT_KEY_VO_TREATMENT_DENOUNCING"><Text>Embargoing them: {1_Num}</Text></Replace>
 		
+		<Row Tag="TXT_KEY_SWEEP_TIP">
+            <Text>[ICON_CITY_STATE] Within City Air Defense Range[NEWLINE]Land units near a city will scramble Air Defenses</Text>
+        </Row>
 
 	</Language_en_US>
 	

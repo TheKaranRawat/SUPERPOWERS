@@ -36,6 +36,16 @@ local g_ForceSecondary = {
     -- add more Type names here
 };
 
+-- Unit classes that should not show the Air Strike button
+local g_NoAirStrikeClasses = {
+    UNITCLASS_TRIPLANE = true,
+	UNITCLASS_FIGHTER = true,
+	UNITCLASS_INTERCEPTER = true,
+	UNITCLASS_JET_FIGHTER = true,
+	UNITCLASS_FW_DRONE_FIGHTER_2 = true,
+    -- add more unit classes here
+};
+
 local tipControlTable = {};
 TTManager:GetTypeControlTable( "TypeUnitAction", tipControlTable );
     
@@ -316,7 +326,11 @@ function UpdateUnitActions( unit )
         end
         
 		-- test CanHandleAction w/ visible flag (ie COULD train if ... )
-        if( bShowActionButton and action.Visible and Game.CanHandleAction( iAction, 0, 1 ) ) 
+		local hideStrike = action.Type == "INTERFACEMODE_AIRSTRIKE"
+			and g_NoAirStrikeClasses[GameInfo.Units[unit:GetUnitType()].Class]
+
+		-- test CanHandleAction w/ visible flag (ie COULD train if ... )
+        if( not hideStrike and bShowActionButton and action.Visible and Game.CanHandleAction( iAction, 0, 1 ) ) 
         then
             local instance;
             local extraXOffset = 0;

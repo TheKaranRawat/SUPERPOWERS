@@ -1,18 +1,18 @@
 PluginInit called (tilt-shift 2.7)
 map_icons=blur (2 HUD markers)
-settings: ui_mode=preui ui_target=auto skip_ui_passes=2 enabled=1 blur=7.0
+settings: ui_mode=preui ui_target=auto skip_ui_passes=1 enabled=1 blur=7.0
 hook thread started; waiting for game to load d3d11
-hook Present                      71385690 -> MH_OK
+hook Present                      70a95690 -> MH_OK
 shaders compiled
-hook DrawIndexed                  715cbaa0 -> MH_OK
-hook Draw                         715cb2e0 -> MH_OK
-hook DrawIndexedInstanced         715d4f80 -> MH_OK
-hook DrawInstanced                7156ba80 -> MH_OK
-hook ExecuteCommandList           7156c9c0 -> MH_OK
-hook Draw (deferred)              7156c080 -> MH_OK
-hook FinishCommandList            71570020 -> MH_OK
+hook DrawIndexed                  70cdbaa0 -> MH_OK
+hook Draw                         70cdb2e0 -> MH_OK
+hook DrawIndexedInstanced         70ce4f80 -> MH_OK
+hook DrawInstanced                70c7ba80 -> MH_OK
+hook ExecuteCommandList           70c7c9c0 -> MH_OK
+hook Draw (deferred)              70c7c080 -> MH_OK
+hook FinishCommandList            70c80020 -> MH_OK
 map_icons=blur (2 HUD markers)
-settings: ui_mode=preui ui_target=auto skip_ui_passes=2 enabled=1 blur=7.0
+settings: ui_mode=preui ui_target=auto skip_ui_passes=1 enabled=1 blur=7.0
 frame 600: effect NOT applied (0 UI passes seen, 0 depth-tested draws)
 frame 1200: effect NOT applied (0 UI passes seen, 0 depth-tested draws)
 frame 1800: effect NOT applied (0 UI passes seen, 0 depth-tested draws)
@@ -33,32 +33,9 @@ frame 10200: effect NOT applied (0 UI passes seen, 0 depth-tested draws)
 frame 10800: effect NOT applied (0 UI passes seen, 0 depth-tested draws)
 frame 11400: effect NOT applied (0 UI passes seen, 0 depth-tested draws)
 frame 12000: effect NOT applied (0 UI passes seen, 0 depth-tested draws)
-frame 14769: 3D view, effect on (243 depth-tested draws)
-copy texture (re)created 1366x768 fmt=28
-frame 136859: menu/2D screen, effect off (0 depth-tested draws)
-frame 136877: 3D view, effect on (243 depth-tested draws)
-map_icons=blur (2 HUD markers)
-settings: ui_mode=preui ui_target=auto skip_ui_passes=1 enabled=1 blur=7.0
-map_icons=blur (2 HUD markers)
-settings: ui_mode=preui ui_target=auto skip_ui_passes=0 enabled=1 blur=7.0
-frame 223500: menu/2D screen, effect off (0 depth-tested draws)
-frame 223518: 3D view, effect on (254 depth-tested draws)
-frame 265434: menu/2D screen, effect off (0 depth-tested draws)
-frame 265452: 3D view, effect on (243 depth-tested draws)
-frame 298346: menu/2D screen, effect off (0 depth-tested draws)
-frame 298369: 3D view, effect on (286 depth-tested draws)
-frame 310012: menu/2D screen, effect off (0 depth-tested draws)
-frame 310035: 3D view, effect on (286 depth-tested draws)
-frame 328317: menu/2D screen, effect off (0 depth-tested draws)
-frame 328340: 3D view, effect on (286 depth-tested draws)
-frame 338750: menu/2D screen, effect off (0 depth-tested draws)
-frame 338773: 3D view, effect on (286 depth-tested draws)
-frame 342985: menu/2D screen, effect off (0 depth-tested draws)
-frame 343008: 3D view, effect on (286 depth-tested draws)
-frame 363988: menu/2D screen, effect off (0 depth-tested draws)
-frame 364011: 3D view, effect on (286 depth-tested draws)
-frame 373293: menu/2D screen, effect off (0 depth-tested draws)
-frame 373316: 3D view, effect on (275 depth-tested draws)
-frame 379661: menu/2D screen, effect off (0 depth-tested draws)
-frame 379684: 3D view, effect on (286 depth-tested draws)
-frame 394848: menu/2D screen, effect off (0 depth-tested draws)
+frame 67351: 3D view, effect on (594 depth-tested draws)
+copy texture (re)created 1440x900 fmt=28
+frame 157783: menu/2D screen, effect off (0 depth-tested draws)
+frame 157823: 3D view, effect on (581 depth-tested draws)
+frame 184021: menu/2D screen, effect off (0 depth-tested draws)
+frame 242064: 3D view, effect on (289 depth-tested draws)

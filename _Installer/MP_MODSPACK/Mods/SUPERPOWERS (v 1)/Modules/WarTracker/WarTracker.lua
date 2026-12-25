@@ -427,6 +427,31 @@ local function TeamCivName(team)
 	return pid and CivName(Players[pid]) or "Unknown"
 end
 
+-------------------------------------------------
+-- Peace dove (read-only): asks each enemy AI whether it currently wants peace with us
+-------------------------------------------------
+local function WantsPeace(team)
+	local pid = TeamLeaderID(team)
+	if pid == nil or Players[pid]:IsHuman() then return false end
+	local ok, r = pcall(function() return Players[pid]:IsWillAcceptPeaceWithPlayer(Game.GetActivePlayer()) end)
+	if not ok then LogError("WantsPeace", r) end
+	return ok and r == true
+end
+
+-- Shows/hides the dove on one chip and rebuilds info.tip (ApplyExhaustion then sets the tooltip)
+local function ApplyPeace(info)
+	local names = {}
+	for team in pairs(info.c.enemyTeams) do
+		if WantsPeace(team) then names[#names + 1] = TeamCivName(team) end
+	end
+	table.sort(names)
+	info.tip = info.baseTip
+	if #names > 0 then
+		info.tip = info.tip .. "[NEWLINE][NEWLINE][ICON_PEACE] Wants peace:[NEWLINE]- " .. table.concat(names, "[NEWLINE]- ")
+	end
+	info.chip.PeaceIcon:SetHide(#names == 0)
+end
+
 -- Shows/hides the bar on one chip. Value shown = the LOWEST exhaustion among the attackers in
 -- this conflict (the war ends when the first of them runs out). Only direct pairs count:
 -- we attacked an enemy in this conflict, or an enemy in this conflict attacked us.
@@ -597,7 +622,10 @@ end
 local function RefreshExhaustion()
 	if #g_ChipInfos == 0 or not Ready() then return end
 	local wars = ReadWars()
-	for _, info in ipairs(g_ChipInfos) do Try("ApplyExhaustion", ApplyExhaustion, info, wars) end
+	for _, info in ipairs(g_ChipInfos) do
+		Try("ApplyPeace", ApplyPeace, info)
+		Try("ApplyExhaustion", ApplyExhaustion, info, wars)
+	end
 	if g_OpenID then   -- popup open: keep its breakdown current too
 		local c = FindByID(g_OpenID)
 		if c then Try("PopulateExhaustion", PopulateExhaustion, c, wars) end
@@ -648,6 +676,10 @@ local function RebuildChips()
 		chip.WarIcon:SetText("[ICON_WAR]")
 		chip.WarIcon:SetOffsetVal(lastX + 40, 54)
 
+		-- dove on the upper-right corner of the last icon (ApplyPeace decides whether it shows)
+		chip.PeaceIcon:SetText("[ICON_PEACE]")
+		chip.PeaceIcon:SetOffsetVal(lastX + 40, 8)
+
 		local more = total > shown
 		chip.MoreLabel:SetText(more and ("+" .. (total - shown)) or "")
 		chip.MoreLabel:SetOffsetVal(lastX + ICON + 4, 36)
@@ -662,8 +694,9 @@ local function RebuildChips()
 		chip.ExhBox:SetOffsetVal(PAD, 83)
 		chip.ExhBox:SetSizeVal(trackW, 10)
 		chip.ExhTrack:SetSizeVal(trackW, 10)
-		local info = { c = c, chip = chip, tip = tooltip, trackW = trackW }
+		local info = { c = c, chip = chip, baseTip = tooltip, tip = tooltip, trackW = trackW }
 		g_ChipInfos[#g_ChipInfos + 1] = info
+		Try("ApplyPeace", ApplyPeace, info)
 		Try("ApplyExhaustion", ApplyExhaustion, info, wars)   -- also sets the tooltip
 		local id = c.id
 		chip.ChipButton:RegisterCallback(Mouse.eLClick, Safe("ChipClick", function() TogglePopup(id) end))

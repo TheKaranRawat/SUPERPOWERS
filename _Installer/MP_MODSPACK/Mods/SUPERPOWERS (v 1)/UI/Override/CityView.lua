@@ -1565,6 +1565,15 @@ local function SortSelectionList( a, b )
 end
 
 local g_maxQueueLength = 7
+
+-- True if the Automate checkbox (AutoCityProduction.lua) is on for this city.
+-- That script keeps the flag in the save data; the key format must match its SaveKey().
+local function IsCityAutomated( city )
+	local ok, value = pcall( function()
+		return Modding.OpenSaveData().GetValue( "AutoCity_" .. tostring( city:GetOwner() ) .. "_" .. tostring( city:GetID() ) )
+	end )
+	return ok and value == 1
+end
 local g_SelectionListCallBacks = {
 	Button = {
 		[Mouse.eLClick] = function( orderID, itemID )
@@ -1576,7 +1585,9 @@ local g_SelectionListCallBacks = {
 				end
 				-- Game.CityPushOrder( city, orderID, itemID, repeatBuild, replaceQueue, bottomOfQueue )
 				-- Shift -> bottomOfQueue = false -> front of the queue
-				Game.CityPushOrder( city, orderID, itemID, false, false, not UI.ShiftKeyDown() )
+				-- Automated city -> front too, except processes (they never finish, so would block the queue)
+				local toFront = UI.ShiftKeyDown() or ( orderID ~= OrderTypes.ORDER_MAINTAIN and IsCityAutomated( city ) )
+				Game.CityPushOrder( city, orderID, itemID, false, false, not toFront )
 				local cityOwnerID, cityID = city:GetOwner(), city:GetID()
 				Events.SpecificCityInfoDirty( cityOwnerID, cityID, CityUpdateTypes.CITY_UPDATE_TYPE_BANNER )
 				Events.SpecificCityInfoDirty( cityOwnerID, cityID, CityUpdateTypes.CITY_UPDATE_TYPE_PRODUCTION )

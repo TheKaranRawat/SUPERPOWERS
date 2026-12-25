@@ -5,6 +5,7 @@
 --   * wars declared
 --   * declarations of friendship signed
 --   * defensive pacts signed
+--   * trade embargoes (this mod's renamed denouncement)
 --   * cities captured (+ "preparing a nuclear strike" warning)
 --   * nuclear strikes on cities
 --
@@ -117,6 +118,7 @@ local NUKE_UNIT_KEYS = { "UNIT_ATOMIC_BOMB", "UNIT_NUCLEAR_MISSILE" }
 --   war        : {AGGRESSOR} {DEFENDER}      ({CIV} = aggressor)   + {AGGRESSOR_ADJ} {DEFENDER_ADJ}
 --   friendship : {CIV1} {CIV2}               (you are CIV1 if you are involved)   + {CIV1_ADJ} {CIV2_ADJ}
 --   pact       : {CIV1} {CIV2}               + {CIV1_ADJ} {CIV2_ADJ}
+--   embargo    : {AGGRESSOR} {DEFENDER}      ({CIV1} = who declared it, {CIV2} = target)   + {AGGRESSOR_ADJ} {DEFENDER_ADJ}
 --   capture    : {NEW} {OLD} {CITY}          ({CIV} = new owner)   + {NEW_ADJ} {OLD_ADJ}
 --   nuke warn  : {OLD} {NEW} {CITY}          ({CIV} = old owner)   + {OLD_ADJ} {NEW_ADJ}
 --   nuke strike: {LAUNCHER} {OWNER} {CITY} {CASUALTIES}   + {LAUNCHER_ADJ} {OWNER_ADJ}
@@ -650,6 +652,16 @@ local WORLD = {
         },
     },
 
+    -- denouncing is renamed "Trade Embargo" in this mod; it cancels all trade between the two civs
+    EMBARGO = {
+        enabled = true, scope = "ALL", hideUnknown = true,
+        variants = {
+            { title = "Trade Embargo Declared", desc = "{AGGRESSOR} has embargoed {DEFENDER}. All trade between them is cancelled." },
+            { title = "Markets Closed",         desc = "A trade embargo by {AGGRESSOR} ends all trade with {DEFENDER}." },
+            { title = "Commerce Severed",       desc = "{AGGRESSOR} declares a trade embargo on {DEFENDER}, halting all trade." },
+        },
+    },
+
     CAPTURE = {
         enabled = true, scope = "ALL", includeCityStates = false, hideUnknown = true,
         -- SerialEventCityCaptured(hexPos, oldOwnerID, cityID, newOwnerID). If old / new show up
@@ -693,6 +705,7 @@ local feed       = {}      -- world facts to announce: { kind = ..., ... } (mile
 local cursor     = {}      -- activePlayerID -> how much of `feed` they have been told about
 local dofState   = {}      -- "a:b" -> true while a declaration of friendship is active
 local pactState  = {}      -- "teamA:teamB" -> true while a defensive pact is active
+local embargoState = {}    -- "from:to" -> true while a trade embargo (denouncement) is active
 local treatyBroken = {}    -- feature name -> true if an API call failed (feature disabled)
 local baselined  = false   -- first poll is silent
 local g_ready    = false   -- war / capture / nuke events are ignored until the game finished loading
@@ -1308,7 +1321,7 @@ local function FindCity(ev, pid)
 end
 
 -------------------------------------------------
--- DETECTION: treaties (polled once per turn)
+-- DETECTION: treaties + trade embargoes (polled once per turn)
 -- Records the current state of every pair of major civs and adds a feed entry
 -- when a friendship / pact appears that wasn't there last turn.
 -------------------------------------------------
@@ -1316,7 +1329,8 @@ local function PollTreaties(silent)
     local cfgF, cfgP = WORLD.FRIENDSHIP, WORLD.PACT
     local wantF = cfgF.enabled and not treatyBroken.FRIENDSHIP
     local wantP = cfgP.enabled and not treatyBroken.PACT
-    if not (wantF or wantP) then return end
+    local wantE = WORLD.EMBARGO.enabled and not treatyBroken.EMBARGO
+    if not (wantF or wantP or wantE) then return end
 
     local ids = {}
     for pid = 0, GameDefines.MAX_MAJOR_CIVS - 1 do
@@ -1329,6 +1343,26 @@ local function PollTreaties(silent)
         local a = ids[i]
         for j = i + 1, #ids do
             local b = ids[j]
+
+            -- one-way, so check both directions
+            if wantE then
+                for _, pair in ipairs({ { a, b }, { b, a } }) do
+                    local from, to = pair[1], pair[2]
+                    local ok, now = pcall(function() return Players[from]:IsDenouncedPlayer(to) end)
+                    if not ok then
+                        treatyBroken.EMBARGO = true
+                        wantE = false
+                        print("EventBanner: Player:IsDenouncedPlayer unavailable, embargo banners disabled")
+                        break
+                    end
+                    local key = from .. ":" .. to
+                    now = now and true or false
+                    if now and not embargoState[key] and not silent then
+                        feed[#feed + 1] = { kind = "EMBARGO", a = from, b = to }
+                    end
+                    embargoState[key] = now
+                end
+            end
 
             if wantF then
                 local ok, now = pcall(function() return Players[a]:IsDoF(b) end)
@@ -1384,6 +1418,12 @@ local function Announce(active, f)
     if not cfg or not cfg.enabled then return end
     if cfg.scope == "ME" and not Involves(active, f.a, f.b) then return end
     if HiddenByUnknown(cfg, active, f.a, f.b) then return end
+
+    -- direction matters for embargoes, so never reorder them (left = declarer, right = target)
+    if f.kind == "EMBARGO" then
+        Enqueue(BuildWar(active, cfg, f.a, f.b))
+        return
+    end
 
     local a, b = OrderPair(active, f.a, f.b)
     Enqueue(BuildPair(active, cfg, a, b))

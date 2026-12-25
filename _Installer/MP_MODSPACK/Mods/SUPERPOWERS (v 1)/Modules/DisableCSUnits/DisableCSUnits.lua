@@ -1,3 +1,4 @@
+--[[
 function NoMinorCivUnits(playerID, unitType)
     local player = Players[playerID]
     if player and player:IsMinorCiv() then
@@ -6,3 +7,4 @@ function NoMinorCivUnits(playerID, unitType)
     return true
 end
 GameEvents.PlayerCanTrain.Add(NoMinorCivUnits)
+]]--

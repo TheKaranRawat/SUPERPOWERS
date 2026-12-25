@@ -1,584 +1,446 @@
 --==========================================================
--- AI Nuclear Retaliation (with fading top-of-screen banner)
+-- AI Nuclear Retaliation (game logic only, no UI)
 --
--- When an AI loses a city to a human (or another AI), it
--- announces a strike, then tries to nuke the captor's cities
--- on the following turn. Banners are drawn by the matching
--- .xml file (same name, same folder).
+-- When an AI loses a city, it tries to nuke the captor's
+-- cities on its next turn. Add as InGameUIAddin, ONCE,
+-- with the matching .xml (same name, same folder).
 --
--- Add BOTH files to your mod as InGameUIAddin content, ONCE.
---
--- MULTIPLAYER DESIGN
---  * Game logic only uses synced state (events, units, cities,
---    teams). No randomness, no os/time calls, no pairs() over
---    hash tables, nothing that depends on the local player.
---  * All banner/UI work is local-only and is isolated behind
---    pcall, so a UI problem can never change what the game
---    logic does on one machine but not another.
---  * Pending strikes are saved into the savegame, so a
---    reloaded/rejoined client resumes exactly where the
---    others are instead of diverging.
---
--- PERFORMANCE DESIGN
---  * PlayerDoTurn exits after one table lookup unless that AI
---    has a strike pending.
---  * Unit/city scans only happen on the turn a strike runs.
---  * The per-frame UI update only exists while a banner is
---    visible, and only touches controls while fading/sliding.
+-- Multiplayer: uses only synced game state, fixed iteration
+-- order, no randomness and nothing tied to the local player.
 --==========================================================
-include("IconSupport")
 
-------------------------- CONFIG -------------------------
-local MAX_NUKES_PER_STRIKE = 4    -- 1 city lost = 1 nuke ... 4+ cities = 4 nukes
-local RETRY_DELAY          = 5    -- turns to wait after an abandoned strike
-local MAX_RETRIES          = 10   -- stop retrying after this many
-local MAX_PREP_ATTEMPTS    = 3    -- max rebase turns before giving up for now
-local REBASE_RANGE_MULT    = 2    -- air rebase range = unit range * this
-local AI_VS_AI             = true -- AI also retaliates against AI captors
-local AI_ALERT_ONLY_IF_MET = true -- AI-vs-AI banners only for players who have met either civ
+local MAX_NUKES         = 3    -- most nukes owed against one captor
+local MAX_PREP_ATTEMPTS = 3    -- rebase turns before backing off
+local RETRY_DELAY       = 3    -- turns until the next attempt after backing off
+local MAX_RETRIES       = 3
+local AI_VS_AI          = true -- AI also retaliates against AI captors
+local SPARE_BLAST       = true -- also skip targets whose blast reaches a lost city
+local BLAST_RADIUS      = GameDefines.NUKE_BLAST_RADIUS or 2
+local SAVE_KEY          = "AINukesStrike_State_v3"
 
--- Banner switches (the strikes themselves are unaffected by these)
-local SHOW_PREPARING_BANNER   = false  -- "is preparing a nuclear strike" popup
-local SHOW_DETONATION_BANNER  = false  -- "nuclear detonation over ..." popup
+-- Army / navy strikes (human players only)
+local GROUP_STRIKES    = true
+local GROUP_RADIUS     = 3  -- tiles counted around the centre
+local GROUP_MIN_UNITS  = 7  -- "greater than 8"
+-- Unit classes that can be the centre of a group
+local KEY_CLASS_NAMES = {
+    "UNITCLASS_CARRIER", "UNITCLASS_NUCLEAR_CARRIER", "UNITCLASS_SUPER_CARRIER", "UNITCLASS_BATTLESHIP", "UNITCLASS_FUTURE_BATTLESHIP", 
+    "UNITCLASS_ARTILLERY", "UNITCLASS_SELF_PROPELLED_ARTILLERY", "UNITCLASS_ROCKET_ARTILLERY",
+    "UNITCLASS_TANK", "UNITCLASS_MAIN_BATTLE_TANK", "UNITCLASS_MODERN_ARMOR",
+}
 
--- Banner look (positions are in pixels, measured from the TOP of the screen)
-local POSITION_X       = "center" -- horizontal placement: "left", "center" or "right"
-local OFFSET_X         = 0        -- extra horizontal nudge in px (+ = right, - = left)
-local OFFSET_Y         = 80       -- gap between the top of the screen and the banner
-local EDGE_MARGIN      = 24       -- gap to the screen edge when POSITION_X is left/right
-local SLIDE_IN         = true     -- also slide down from above the screen while fading in
-local FADE_IN_TIME     = 0.8      -- seconds to fade in
-local HOLD_TIME        = 4.0      -- seconds fully visible
-local FADE_OUT_TIME    = 1.0      -- seconds to fade out
-local BACKDROP_ALPHA   = 0.75     -- maximum opacity of the dark backdrop
-local BANNER_W         = 420      -- must match the Size in the XML
-local BANNER_H         = 410      -- must match the Size in the XML
-local DETONATION_DELAY = 1.0      -- seconds to wait after detonation before measuring pop loss
-local MAX_QUEUE        = 6        -- queued banners (oldest dropped beyond this)
-local CUSTOM_ATLAS     = "AI_NUKE_ICON_ATLAS" -- optional native 256px atlas
-local SAVE_KEY         = "AINukesStrike_State_v1"
------------------------------------------------------------
+local plans = {}  -- [aiID][captorID] = { turn, remaining, preps, retries }
+local lost  = {}  -- [aiID] = list of { x, y } taken from that AI
+local saveData = Modding.OpenSaveData()
 
-local PHASE_ALERT = 1   -- waiting to (re)announce
-local PHASE_ACT   = 2   -- announced; launch / rebase on this turn
-
-local PlotDistance = Map.PlotDistance
-local mathFloor, mathMax, mathMin = math.floor, math.max, math.min
-
--- Synced game-logic state (saved with the game, see Persist/LoadState)
-local captures = {}         -- [aiID] = cities lost (capped)
-local plans    = {}         -- [aiID] = { phase, turn, target, remaining, preps, retries, cityKey }
-
--- Local, UI-only state (never read by game logic)
-local pendingStrikes = {}   -- launched nukes waiting to detonate
-local knownReal, knownRealCount = {}, 0
-local HAS_DETONATION_EVENT = (GameEvents.NuclearDetonation ~= nil)
-local ANY_BANNERS = SHOW_PREPARING_BANNER or SHOW_DETONATION_BANNER
-
--- Cache which unit types are nukes (done once at load)
 local nukeTypes = {}
 for row in GameInfo.Units() do
-    if (row.NukeDamageLevel and row.NukeDamageLevel > 0)
-       or row.Type == "UNIT_ATOMIC_BOMB"
-       or row.Type == "UNIT_NUCLEAR_MISSILE" then
-        nukeTypes[row.ID] = true
+    if (row.NukeDamageLevel or -1) > 0 then nukeTypes[row.ID] = true end
+end
+
+----------------------------------------------------------
+-- Save / load
+----------------------------------------------------------
+local lastSaved -- skip the database write when nothing changed
+local function Save()
+    local records = {}
+    for id = 0, GameDefines.MAX_MAJOR_CIVS - 1 do
+        for captor = 0, GameDefines.MAX_MAJOR_CIVS - 1 do
+            local p = plans[id] and plans[id][captor]
+            if p then
+                records[#records + 1] = table.concat(
+                    { "P", id, captor, p.turn, p.remaining, p.preps, p.retries }, ",")
+            end
+        end
+        for _, c in ipairs(lost[id] or {}) do
+            records[#records + 1] = table.concat({ "L", id, c.x, c.y }, ",")
+        end
+    end
+    local state = table.concat(records, ";")
+    if state ~= lastSaved then
+        saveData.SetValue(SAVE_KEY, state)
+        lastSaved = state
+    end
+end
+
+local function Load()
+    local s = saveData.GetValue(SAVE_KEY)
+    if type(s) ~= "string" then return end
+    for record in s:gmatch("[^;]+") do
+        local f = {}
+        for v in record:gmatch("[^,]+") do f[#f + 1] = v end
+        local kind, id = f[1], tonumber(f[2])
+        if kind == "P" then
+            plans[id] = plans[id] or {}
+            plans[id][tonumber(f[3])] = {
+                turn = tonumber(f[4]), remaining = tonumber(f[5]),
+                preps = tonumber(f[6]), retries = tonumber(f[7]) }
+        elseif kind == "L" then
+            lost[id] = lost[id] or {}
+            table.insert(lost[id], { x = tonumber(f[3]), y = tonumber(f[4]) })
+        end
     end
 end
 
 ----------------------------------------------------------
--- Persistence (keeps every client's logic state identical
--- across save/load and rejoin). Safe no-op if unavailable.
+-- Lost cities
 ----------------------------------------------------------
-local function Persist()
-    pcall(function()
-        local db = Modding.OpenSaveData()
-        local parts = {}
-        for id = 0, GameDefines.MAX_MAJOR_CIVS - 1 do
-            local c, p = captures[id], plans[id]
-            if c or p then
-                parts[#parts + 1] = table.concat({
-                    id, c or 0,
-                    p and p.phase or 0, p and p.turn or 0, p and p.target or -1,
-                    p and p.remaining or 0, p and p.preps or 0, p and p.retries or 0,
-                    (p and p.cityKey) or "",
-                }, ",")
-            end
-        end
-        db.SetValue(SAVE_KEY, table.concat(parts, ";"))
-    end)
+local function SetLost(id, x, y, isLost)
+    local list = lost[id] or {}
+    for i = #list, 1, -1 do
+        if list[i].x == x and list[i].y == y then table.remove(list, i) end
+    end
+    if isLost then list[#list + 1] = { x = x, y = y } end
+    lost[id] = list
 end
 
-local function LoadState()
-    pcall(function()
-        local db = Modding.OpenSaveData()
-        local s = db.GetValue(SAVE_KEY)
-        if not s or s == "" then return end
-        for rec in string.gmatch(s, "[^;]+") do
-            local f = {}
-            for v in string.gmatch(rec .. ",", "([^,]*),") do f[#f + 1] = v end
-            local id = tonumber(f[1])
-            if id and id >= 0 then
-                local c = tonumber(f[2]) or 0
-                if c > 0 then captures[id] = c end
-                local phase, target = tonumber(f[3]) or 0, tonumber(f[5]) or -1
-                if phase > 0 and target >= 0 then
-                    plans[id] = { phase = phase, turn = tonumber(f[4]) or 0, target = target,
-                                  remaining = tonumber(f[6]) or 0, preps = tonumber(f[7]) or 0,
-                                  retries = tonumber(f[8]) or 0,
-                                  cityKey = (f[9] and f[9] ~= "") and f[9] or nil }
+-- True if nuking this city would hit one the AI founded or lost
+local function IsSpared(id, city)
+    if city:GetOriginalOwner() == id then return true end
+    local x, y = city:GetX(), city:GetY()
+    local radius = SPARE_BLAST and BLAST_RADIUS or 0
+    for _, c in ipairs(lost[id] or {}) do
+        local held = Map.GetPlot(c.x, c.y):GetPlotCity()
+        if held and held:GetOwner() ~= id
+           and Map.PlotDistance(x, y, c.x, c.y) <= radius then
+            return true
+        end
+    end
+    -- Founded by this AI, taken before the script was tracking it
+    if SPARE_BLAST then
+        for i = 0, GameDefines.MAX_CIV_PLAYERS - 1 do
+            local p = Players[i]
+            if i ~= id and p and p:IsAlive() then
+                for other in p:Cities() do
+                    if other:GetOriginalOwner() == id
+                       and Map.PlotDistance(x, y, other:GetX(), other:GetY()) <= radius then
+                        return true
+                    end
                 end
             end
         end
-    end)
-end
-LoadState()
-
-----------------------------------------------------------
--- Generic helpers
-----------------------------------------------------------
-local function CivName(pPlayer)
-    return Locale.ConvertTextKey(pPlayer:GetCivilizationShortDescription())
-end
-
-local function CityName(key, fallback)
-    if key then return Locale.ConvertTextKey(key) end
-    return fallback
-end
-
--- Civ's own "real population" figure (pop^2.8 * 1000), with a fallback formula
-local function RealPop(city)
-    local ok, v = pcall(city.GetRealPopulation, city)
-    if ok and v then return v end
-    return mathFloor(city:GetPopulation() ^ 2.8) * 1000
-end
-
-local function FormatNumber(n)
-    local s = tostring(mathFloor(n))
-    local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
-    return (out:gsub("^,", ""))
-end
-
-local function GetNukes(pPlayer)
-    local list = {}
-    for unit in pPlayer:Units() do
-        if nukeTypes[unit:GetUnitType()] then
-            list[#list + 1] = unit
-        end
-    end
-    return list
-end
-
--- Lightweight city list: only what the strike logic needs
-local function GetCityList(pPlayer, withInfo)
-    local list = {}
-    for city in pPlayer:Cities() do
-        if withInfo then
-            list[#list + 1] = { x = city:GetX(), y = city:GetY(),
-                                pop = city:GetPopulation(), nameKey = city:GetNameKey() }
-        else
-            list[#list + 1] = { x = city:GetX(), y = city:GetY() }
-        end
-    end
-    return list
-end
-
-----------------------------------------------------------
--- Banner UI (local only; nothing here may affect game logic)
-----------------------------------------------------------
-local PH_WAIT, PH_IN, PH_HOLD, PH_OUT = 1, 2, 3, 4
-local queue, current, uiPhase, uiTimer = {}, nil, nil, 0
-local bannerX, restY, startY = 0, 0, 0
-local fadeInTime  = mathMax(FADE_IN_TIME, 0.01)
-local fadeOutTime = mathMax(FADE_OUT_TIME, 0.01)
-
--- IconTextureAtlases has no Type column, so it can't be indexed by name: scan it instead
-local function AtlasExists(name)
-    for row in GameInfo.IconTextureAtlases() do
-        if row.Atlas == name then return true end
     end
     return false
 end
 
-local function SetupIcon()
-    -- Preferred: a native 256px atlas built from the Manhattan Project art
-    if AtlasExists(CUSTOM_ATLAS)
-       and IconHookup(0, 256, CUSTOM_ATLAS, Controls.NukeIcon) then
-        Controls.NukeIcon:SetSizeVal(256, 256)
-        return
-    end
-    -- Fallback: the game's own Manhattan Project icon (largest size is 128), scaled up
-    local proj = GameInfo.Projects["PROJECT_MANHATTAN_PROJECT"]
-    if proj then
-        IconHookup(proj.PortraitIndex, 128, proj.IconAtlas, Controls.NukeIcon)
-    end
-    Controls.NukeIcon:SetSizeVal(256, 256)
-end
-if ANY_BANNERS then pcall(SetupIcon) end   -- an icon problem must never stop the script from loading
-
--- Smoothstep easing: gentle start and gentle finish
-local function Ease(t)
-    if t <= 0 then return 0 elseif t >= 1 then return 1 end
-    return t * t * (3 - 2 * t)
-end
-
--- One place that moves and fades the banner
-local function Apply(alpha, y)
-    Controls.Backdrop:SetAlpha(alpha * BACKDROP_ALPHA)
-    Controls.NukeIcon:SetAlpha(alpha)
-    Controls.BannerText:SetAlpha(alpha)
-    Controls.Banner:SetOffsetVal(bannerX, y)
-end
-
-local function StartItem()
-    -- Resolve position now so resolution changes are respected
-    local screenW = UIManager:GetScreenSizeVal()
-    if POSITION_X == "left" then
-        bannerX = EDGE_MARGIN
-    elseif POSITION_X == "right" then
-        bannerX = screenW - BANNER_W - EDGE_MARGIN
-    else
-        bannerX = mathFloor((screenW - BANNER_W) / 2)
-    end
-    bannerX = bannerX + OFFSET_X
-    restY   = OFFSET_Y
-    startY  = SLIDE_IN and -BANNER_H or restY
-
-    local ok, text = pcall(current.build)
-    Controls.BannerText:SetText(ok and text or "A nuclear strike is underway.")
-    Apply(0, startY)                 -- start fully transparent, then reveal
-    Controls.Banner:SetHide(false)
-    uiPhase, uiTimer = PH_IN, 0
-end
-
-local function NextItem()
-    current = table.remove(queue, 1)
-    if not current then
-        uiPhase = nil
-        Controls.Banner:SetHide(true)
-        ContextPtr:ClearUpdate()     -- no per-frame cost while idle
-        return
-    end
-    uiPhase, uiTimer = PH_WAIT, 0
-end
-
-local function OnUpdate(dt)
-    uiTimer = uiTimer + (dt or 0)
-    if uiPhase == PH_WAIT then
-        if uiTimer >= (current.delay or 0) then StartItem() end
-    elseif uiPhase == PH_IN then
-        local t = uiTimer / fadeInTime
-        if t >= 1 then
-            Apply(1, restY)
-            uiPhase, uiTimer = PH_HOLD, 0
-        else
-            local e = Ease(t)
-            Apply(e, startY + (restY - startY) * e)
-        end
-    elseif uiPhase == PH_HOLD then
-        if uiTimer >= HOLD_TIME then uiPhase, uiTimer = PH_OUT, 0 end
-    elseif uiPhase == PH_OUT then
-        local t = uiTimer / fadeOutTime
-        if t >= 1 then
-            Controls.Banner:SetHide(true)
-            NextItem()
-        else
-            Apply(1 - Ease(t), restY)
+----------------------------------------------------------
+-- Strike
+----------------------------------------------------------
+-- True if a blast here would reach a city the AI currently holds
+local function HitsOwnCity(pAI, x, y)
+    for city in pAI:Cities() do
+        if Map.PlotDistance(x, y, city:GetX(), city:GetY()) <= BLAST_RADIUS then
+            return true
         end
     end
+    return false
 end
 
--- Drop everything on screen/queued (local player change, or a UI error)
-local function ClearBanners()
-    queue, current = {}, nil
-    if uiPhase then
-        uiPhase = nil
-        Controls.Banner:SetHide(true)
-        ContextPtr:ClearUpdate()
+-- City in reach with the fewest nukes assigned, then the highest population
+local function PickTarget(unit, targets)
+    local best = nil
+    for _, t in ipairs(targets) do
+        if t.plot:IsCity() and unit:CanNukeAt(t.x, t.y)
+           and (not best or t.hits < best.hits
+                or (t.hits == best.hits and t.pop > best.pop)) then
+            best = t
+        end
     end
+    return best
 end
 
--- If the banner code ever errors, clear it instead of erroring every frame
-local function SafeUpdate(dt)
-    if not pcall(OnUpdate, dt) then ClearBanners() end
-end
-
-local function Enqueue(item)
-    if #queue >= MAX_QUEUE then table.remove(queue, 1) end
-    queue[#queue + 1] = item
-    if not uiPhase then
-        NextItem()
-        ContextPtr:SetUpdate(SafeUpdate)
-    end
-end
-
--- Each client only shows banners to its own local player
-local function IsVisibleToLocal(iAI, iTarget)
-    local iActive = Game.GetActivePlayer()
-    local pActive = Players[iActive]
-    if not pActive or not pActive:IsAlive() then return false end
-    if iActive == iAI or iActive == iTarget then return true end
-    if Players[iTarget]:IsHuman() or not AI_ALERT_ONLY_IF_MET then return true end
-    local team = Teams[pActive:GetTeam()]
-    return team:IsHasMet(Players[iAI]:GetTeam()) or team:IsHasMet(Players[iTarget]:GetTeam())
-end
-
-local function QueuePreparing(iAI, plan)
-    if not SHOW_PREPARING_BANNER then return end
-    if not IsVisibleToLocal(iAI, plan.target) then return end
-    local text = CivName(Players[iAI]) .. " is preparing a nuclear strike after "
-                 .. CivName(Players[plan.target]) .. " captured "
-                 .. CityName(plan.cityKey, "one of its cities") .. "."
-    Enqueue({ delay = 0, build = function() return text end })
-end
-
-local function QueueDetonation(rec)
-    if not SHOW_DETONATION_BANNER then return end
-    if not IsVisibleToLocal(rec.iAI, rec.target) then return end
-    Enqueue({
-        delay = DETONATION_DELAY,
-        build = function()
-            -- Measured when the banner is about to show, after the blast has been applied
-            local turn = Game.GetGameTurn()
-            local key  = rec.x .. "," .. rec.y
-            local prev = knownReal[key]
-            local before = (prev and prev.turn == turn) and prev.real or rec.realBefore
-            local plot = Map.GetPlot(rec.x, rec.y)
-            local city = plot and plot:GetPlotCity()
-            local after = city and RealPop(city) or 0
-
-            if knownRealCount > 32 then knownReal, knownRealCount = {}, 0 end  -- bounded memory
-            if not knownReal[key] then knownRealCount = knownRealCount + 1 end
-            knownReal[key] = { turn = turn, real = after }
-
-            return "Nuclear detonation over " .. CityName(rec.toKey, "a city") .. "![NEWLINE]"
-                .. "Launched by " .. CivName(Players[rec.iAI]) .. " from "
-                .. CityName(rec.fromKey, "a naval unit") .. "[NEWLINE]"
-                .. FormatNumber(mathMax(before - after, 0)) .. " lives lost"
-        end,
-    })
-end
-
--- Game logic calls banners ONLY through this wrapper, so a UI error (or any
--- difference in what each player can see) can never alter the game logic.
-local function SafeUI(fn, a, b)
-    local ok, err = pcall(fn, a, b)
-    if not ok then print("AI Nuclear Retaliation (banner): " .. tostring(err)) end
-end
-
-----------------------------------------------------------
--- Strike execution (synced game logic)
-----------------------------------------------------------
-local function PrunePending(turn)
-    for i = #pendingStrikes, 1, -1 do
-        if turn - pendingStrikes[i].turn > 5 then table.remove(pendingStrikes, i) end
-    end
-end
-
-local function ScheduleRetry(iAI, plan, turn)
-    plan.retries = plan.retries + 1
-    if plan.retries > MAX_RETRIES then
-        plans[iAI] = nil
-        return
-    end
-    plan.phase = PHASE_ALERT
-    plan.turn  = turn + RETRY_DELAY
-    plan.preps = 0
-end
-
-local function ExecutePlan(iAI, plan, turn)
-    local pAI     = Players[iAI]
-    local pTarget = Players[plan.target]
-
-    if not pAI or not pTarget or not pAI:IsAlive() or pAI:GetNumCities() == 0
-       or not pTarget:IsAlive()
-       or not Teams[pAI:GetTeam()]:IsAtWar(pTarget:GetTeam()) then
-        plans[iAI] = nil
-        return
-    end
-
-    local nukes = GetNukes(pAI)
-    if #nukes == 0 then plans[iAI] = nil return end
-
-    local targets = GetCityList(pTarget, true)
-    if #targets == 0 then plans[iAI] = nil return end
-
-    PrunePending(turn)
-
-    local remaining = plan.remaining
-    local launched  = 0
-    local used      = {}
-    local assigned  = {}
-
-    -- Pass 1: launch every nuke that already has a target in range
-    for n = 1, #nukes do
-        if launched >= remaining then break end
-        local unit  = nukes[n]
-        local range = unit:Range()
-        local ux, uy = unit:GetX(), unit:GetY()
-
-        -- Prefer cities with fewer nukes assigned, then higher population
-        local best, bestCount, bestPop
-        for t = 1, #targets do
-            local tc = targets[t]
-            if PlotDistance(ux, uy, tc.x, tc.y) <= range then
-                local c = assigned[t] or 0
-                if not best or c < bestCount or (c == bestCount and tc.pop > bestPop) then
-                    best, bestCount, bestPop = t, c, tc.pop
+-- Own city this nuke can rebase to and fire from (closest to a target)
+local function PickBase(unit, pAI, targets)
+    local from, best, bestDist = unit:GetPlot(), nil, nil
+    for city in pAI:Cities() do
+        local x, y = city:GetX(), city:GetY()
+        if unit:CanRebaseAt(from, x, y) then
+            for _, t in ipairs(targets) do
+                local d = Map.PlotDistance(x, y, t.x, t.y)
+                if d > 0 and (unit:Range() <= 0 or d <= unit:Range()) then
+                    if not bestDist or d < bestDist then
+                        best, bestDist = city, d
+                    end
                 end
             end
         end
+    end
+    return best
+end
 
-        if best then
-            used[n] = true
-            local tc = targets[best]
+-- Returns true if the plan should be kept
+local function ExecutePlan(aiID, captorID, plan, turn)
+    local pAI, pTarget = Players[aiID], Players[captorID]
 
-            -- Note the launch city BEFORE the missile leaves
-            local fromPlot = Map.GetPlot(ux, uy)
-            local fromCity = fromPlot and fromPlot:GetPlotCity()
-            local fromKey  = fromCity and fromCity:GetNameKey() or nil
-            local realBefore = 0
-            if SHOW_DETONATION_BANNER then
-                local toPlot = Map.GetPlot(tc.x, tc.y)
-                local toCity = toPlot and toPlot:GetPlotCity()
-                realBefore = toCity and RealPop(toCity) or 0
+    -- Store IDs, not unit objects: a blast can destroy other units
+    local nukeIDs = {}
+    for unit in pAI:Units() do
+        if nukeTypes[unit:GetUnitType()] then
+            nukeIDs[#nukeIDs + 1] = unit:GetID()
+        end
+    end
+
+    local targets = {}
+    for city in pTarget:Cities() do
+        if not IsSpared(aiID, city) and not HitsOwnCity(pAI, city:GetX(), city:GetY()) then
+            targets[#targets + 1] = { plot = city:Plot(), x = city:GetX(), y = city:GetY(),
+                                      pop = city:GetPopulation(), hits = 0 }
+        end
+    end
+
+    print("NUKE plan: ai", aiID, "turn", turn, "nukes", #nukeIDs, "targets", #targets, "owed", plan.remaining)
+
+    -- Diagnostic: list everything in each blast that isn't at war with this AI
+    local team = Teams[pAI:GetTeam()]
+    for _, t in ipairs(targets) do
+        local function Report(what, owner, plot)
+            if owner >= 0 and not team:IsAtWar(Players[owner]:GetTeam()) then
+                print("NUKE blocker: target", t.x, t.y, what, "owner", owner,
+                      Players[owner]:GetCivilizationShortDescription(), "at", plot:GetX(), plot:GetY())
             end
-
-            local ok = pcall(unit.PushMission, unit, MissionTypes.MISSION_NUKE, tc.x, tc.y, 0, 0, 1)
-            if ok then
-                launched = launched + 1
-                assigned[best] = (assigned[best] or 0) + 1
-
-                if SHOW_DETONATION_BANNER then
-                    local rec = { iAI = iAI, target = plan.target, x = tc.x, y = tc.y,
-                                  fromKey = fromKey, toKey = tc.nameKey,
-                                  realBefore = realBefore, turn = turn }
-                    if HAS_DETONATION_EVENT then
-                        pendingStrikes[#pendingStrikes + 1] = rec
-                    else
-                        SafeUI(QueueDetonation, rec)   -- no detonation event: report on launch
+        end
+        for dx = -BLAST_RADIUS, BLAST_RADIUS do
+            for dy = -BLAST_RADIUS, BLAST_RADIUS do
+                local plot = Map.PlotXYWithRangeCheck(t.x, t.y, dx, dy, BLAST_RADIUS)
+                if plot then
+                    Report("territory", plot:GetOwner(), plot)
+                    for i = 0, plot:GetNumUnits() - 1 do
+                        Report("unit", plot:GetUnit(i):GetOwner(), plot)
                     end
                 end
             end
         end
     end
 
-    -- Pass 2: rebase out-of-range nukes to an AI city that can reach a target
-    local need  = remaining - launched
+    -- Nothing to fire or nothing to hit yet: keep waiting
+    if #nukeIDs == 0 or #targets == 0 then
+        plan.turn = turn + 1
+        return true
+    end
+
+    local waiting, tired = {}, false
+    for _, id in ipairs(nukeIDs) do
+        if plan.remaining <= 0 then return false end
+        local unit = pAI:GetUnitByID(id)
+        if unit then
+            print("NUKE unit", id, "moves", unit:MovesLeft(), "range", unit:Range(), "at", unit:GetX(), unit:GetY())
+            if unit:MovesLeft() <= 0 then
+                tired = true
+            else
+                local t = PickTarget(unit, targets)
+                for _, c in ipairs(targets) do
+                    print("NUKE check: target", c.x, c.y, "distance",
+                          Map.PlotDistance(unit:GetX(), unit:GetY(), c.x, c.y),
+                          "canNuke", unit:CanNukeAt(c.x, c.y), "picked", t == c)
+                end
+                if t then
+                    unit:PushMission(MissionTypes.MISSION_NUKE, t.x, t.y)
+                    local after = pAI:GetUnitByID(id)
+                    if not after or after:IsDelayedDeath() or after:MovesLeft() <= 0 then
+                        t.hits = t.hits + 1
+                        plan.remaining = plan.remaining - 1
+                    end
+                else
+                    waiting[#waiting + 1] = id
+                end
+            end
+        end
+    end
+    if plan.remaining <= 0 then return false end
+
     local moved = 0
-    if need > 0 then
-        local myCities = GetCityList(pAI, false)
-        for n = 1, #nukes do
-            if moved >= need then break end
-            if not used[n] then
-                local unit  = nukes[n]
-                local range = unit:Range()
-                local rebaseRange = range * REBASE_RANGE_MULT
-                local ux, uy = unit:GetX(), unit:GetY()
-
-                local bestBase, bestDist
-                for m = 1, #myCities do
-                    local mc = myCities[m]
-                    if (mc.x ~= ux or mc.y ~= uy)
-                       and PlotDistance(ux, uy, mc.x, mc.y) <= rebaseRange then
-                        for t = 1, #targets do
-                            local d = PlotDistance(mc.x, mc.y, targets[t].x, targets[t].y)
-                            if d <= range and (not bestDist or d < bestDist) then
-                                bestBase, bestDist = mc, d
-                            end
-                        end
-                    end
-                end
-
-                if bestBase then
-                    local ok = pcall(unit.PushMission, unit, MissionTypes.MISSION_REBASE,
-                                     bestBase.x, bestBase.y)
-                    if ok then moved = moved + 1 end
-                end
-            end
+    for _, id in ipairs(waiting) do
+        if moved >= plan.remaining then break end
+        local unit = pAI:GetUnitByID(id)
+        local base = unit and PickBase(unit, pAI, targets)
+        if base then
+            unit:PushMission(MissionTypes.MISSION_REBASE, base:GetX(), base:GetY())
+            moved = moved + 1
         end
     end
 
-    plan.remaining = remaining - launched
-    if plan.remaining <= 0 then
-        plans[iAI] = nil
-    elseif moved > 0 and plan.preps < MAX_PREP_ATTEMPTS then
+    if moved > 0 and plan.preps < MAX_PREP_ATTEMPTS then
         plan.preps = plan.preps + 1
-        plan.phase = PHASE_ACT
+        plan.turn  = turn + 1
+    elseif moved == 0 and tired then
         plan.turn  = turn + 1
     else
-        ScheduleRetry(iAI, plan, turn)
+        plan.preps   = 0
+        plan.retries = plan.retries + 1
+        plan.turn    = turn + RETRY_DELAY
     end
+    return plan.retries <= MAX_RETRIES
 end
 
 ----------------------------------------------------------
--- Event handlers
+-- Events
 ----------------------------------------------------------
-local function OnCityCaptured(iOldOwner, bIsCapital, iX, iY, iNewOwner, iPop, bConquest)
-    if bConquest == false then return end
+local function OnCityCaptured(iOldOwner, _, iX, iY, iNewOwner, _, bConquest)
     if iOldOwner == iNewOwner then return end
 
-    local pOld = Players[iOldOwner]
-    local pNew = Players[iNewOwner]
-    if not pOld or not pNew then return end
+    -- A city that comes back is no longer lost
+    if lost[iNewOwner] then SetLost(iNewOwner, iX, iY, false) end
 
-    if pOld:IsHuman() or pOld:IsMinorCiv() or pOld:IsBarbarian() then return end
-    if pNew:IsMinorCiv() or pNew:IsBarbarian() then return end
-    if not pNew:IsHuman() and not AI_VS_AI then return end
-
-    local plot = Map.GetPlot(iX, iY)
-    local city = plot and plot:GetPlotCity()
-    local cityKey = city and city:GetNameKey() or nil
-
-    local count = mathMin((captures[iOldOwner] or 0) + 1, MAX_NUKES_PER_STRIKE)
-    captures[iOldOwner] = count
-
-    local plan = plans[iOldOwner]
-    if plan then
-        plan.remaining = count
-        plan.target    = iNewOwner
-        plan.cityKey   = cityKey
-    else
-        plan = { phase = PHASE_ACT, turn = Game.GetGameTurn() + 1, target = iNewOwner,
-                 remaining = count, preps = 0, retries = 0, cityKey = cityKey }
-        plans[iOldOwner] = plan
-        SafeUI(QueuePreparing, iOldOwner, plan)
+    local pOld, pNew = Players[iOldOwner], Players[iNewOwner]
+    if bConquest == false or not pOld or not pNew
+       or pOld:IsHuman() or pOld:IsMinorCiv() or pOld:IsBarbarian() then
+        Save()
+        return
     end
-    Persist()
+
+    SetLost(iOldOwner, iX, iY, true)
+
+    if not pNew:IsMinorCiv() and not pNew:IsBarbarian()
+       and (AI_VS_AI or pNew:IsHuman()) then
+        plans[iOldOwner] = plans[iOldOwner] or {}
+        local old = plans[iOldOwner][iNewOwner]
+        local nextTurn = Game.GetGameTurn() -- fires on the AI's next turn
+        plans[iOldOwner][iNewOwner] = {
+            turn      = old and math.min(old.turn, nextTurn) or nextTurn,
+            remaining = math.min((old and old.remaining or 0) + 1, MAX_NUKES),
+            preps     = 0,
+            retries   = 0,
+        }
+    end
+    print("NUKE capture: victim", iOldOwner, "captor", iNewOwner, "turn", Game.GetGameTurn())
+    Save()
 end
 
 local function OnPlayerDoTurn(iPlayer)
-    local plan = plans[iPlayer]
-    if not plan then return end                -- fast exit for almost every call
+    local mine = plans[iPlayer]
+    if not mine then return end
 
-    local turn = Game.GetGameTurn()
-    if turn < plan.turn then return end
-
-    if plan.phase == PHASE_ALERT then
-        SafeUI(QueuePreparing, iPlayer, plan)  -- retry: announce again, act next turn
-        plan.phase = PHASE_ACT
-        plan.turn  = turn + 1
-    else
-        ExecutePlan(iPlayer, plan, turn)
-    end
-    Persist()
-end
-
-local function OnNuclearDetonation(iPlayer, iX, iY)
-    for i = 1, #pendingStrikes do
-        local rec = pendingStrikes[i]
-        if rec.iAI == iPlayer and rec.x == iX and rec.y == iY then
-            table.remove(pendingStrikes, i)
-            SafeUI(QueueDetonation, rec)
-            return
+    local turn, pAI = Game.GetGameTurn(), Players[iPlayer]
+    for captor = 0, GameDefines.MAX_MAJOR_CIVS - 1 do
+        local plan = mine[captor]
+        if plan then
+            local pTarget = Players[captor]
+            -- Checked every turn so peace cancels the debt at once
+            if not pAI:IsAlive() or not pTarget:IsAlive()
+               or not Teams[pAI:GetTeam()]:IsAtWar(pTarget:GetTeam()) then
+                mine[captor] = nil
+            elseif turn >= plan.turn
+                   and not ExecutePlan(iPlayer, captor, plan, turn) then
+                mine[captor] = nil
+            end
         end
     end
+    Save()
 end
 
+----------------------------------------------------------
+-- Army / navy strikes (human players only, no LOS needed)
+----------------------------------------------------------
+
+-- Only these can be the centre of a group (unit classes include unique units)
+local KEY_CLASSES = {}
+for _, name in ipairs(KEY_CLASS_NAMES) do
+    local row = GameInfo.UnitClasses[name]
+    if row then KEY_CLASSES[row.ID] = true
+    else print("AI nukes: unknown unit class " .. name) end
+end
+
+-- Blast may spill onto own land. No own or spared cities, no own units, nothing belonging to a team we're at peace with
+local function BlastIsSafe(aiID, x, y)
+    local team = Teams[Players[aiID]:GetTeam()]
+    local myTeam = Players[aiID]:GetTeam()
+    local function Protected(owner)
+        if owner < 0 then return false end
+        local t = Players[owner]:GetTeam()
+        return t == myTeam or not team:IsAtWar(t)
+    end
+    local r = BLAST_RADIUS
+    for dx = -r, r do
+        for dy = -r, r do
+            local plot = Map.PlotXYWithRangeCheck(x, y, dx, dy, r)
+            if plot then
+                local owner = plot:GetOwner()
+                if owner ~= aiID and Protected(owner) then return false end
+                local city = plot:GetPlotCity()
+                if city and (city:GetOwner() == aiID or IsSpared(aiID, city)) then return false end
+                for i = 0, plot:GetNumUnits() - 1 do
+                    if Protected(plot:GetUnit(i):GetOwner()) then return false end
+                end
+            end
+        end
+    end
+    return true
+end
+
+local function OnGroupStrikeTurn(aiID)
+    local pAI = Players[aiID]
+    if not GROUP_STRIKES or not pAI or not pAI:IsAlive() or pAI:IsHuman()
+       or pAI:IsMinorCiv() or pAI:IsBarbarian() then return end
+
+    -- Cheapest exit first: most AIs have no ready nuke
+    local nukes = {}
+    for unit in pAI:Units() do
+        if nukeTypes[unit:GetUnitType()] and unit:MovesLeft() > 0 then
+            nukes[#nukes + 1] = unit
+        end
+    end
+    if #nukes == 0 then return end
+
+    local team = Teams[pAI:GetTeam()]
+    -- Where each ready nuke is and how far it reaches
+    local launches = {}
+    for _, nuke in ipairs(nukes) do
+        launches[#launches + 1] = { x = nuke:GetX(), y = nuke:GetY(), range = nuke:Range() }
+    end
+    local function InReach(x, y, extra)
+        for _, l in ipairs(launches) do
+            if Map.PlotDistance(l.x, l.y, x, y) <= l.range + extra then return true end
+        end
+        return false
+    end
+
+    local enemies = {}
+    for i = 0, GameDefines.MAX_MAJOR_CIVS - 1 do
+        local p = Players[i]
+        if p and p:IsAlive() and p:IsHuman() and team:IsAtWar(p:GetTeam()) then
+            for unit in p:Units() do
+                if unit:IsCombatUnit() and unit:GetDomainType() ~= DomainTypes.DOMAIN_AIR
+                   and unit:GetPlot():GetOwner() ~= aiID
+                   -- extra radius: units just past the range still count in a group
+                   and InReach(unit:GetX(), unit:GetY(), GROUP_RADIUS) then
+                    enemies[#enemies + 1] = { x = unit:GetX(), y = unit:GetY(),
+                                              key = KEY_CLASSES[unit:GetUnitClassType()] }
+                end
+            end
+        end
+    end
+    if #enemies < GROUP_MIN_UNITS then return end
+
+    local bestCount, bestUnit, bestSpot = GROUP_MIN_UNITS - 1, nil, nil
+    for _, centre in ipairs(enemies) do
+        if centre.key and InReach(centre.x, centre.y, 0) then
+            local count = 0
+            for _, e in ipairs(enemies) do
+                if Map.PlotDistance(centre.x, centre.y, e.x, e.y) <= GROUP_RADIUS then
+                    count = count + 1
+                end
+            end
+            if count > bestCount then
+                for _, nuke in ipairs(nukes) do
+                    if nuke:CanNukeAt(centre.x, centre.y) then
+                        if BlastIsSafe(aiID, centre.x, centre.y) then
+                            bestCount, bestUnit, bestSpot = count, nuke, centre
+                        end
+                        break
+                    end
+                end
+            end
+        end
+    end
+
+    -- One group strike per AI per turn
+    if bestUnit then
+        bestUnit:PushMission(MissionTypes.MISSION_NUKE, bestSpot.x, bestSpot.y)
+    end
+end
+
+Load()
 GameEvents.CityCaptureComplete.Add(OnCityCaptured)
 GameEvents.PlayerDoTurn.Add(OnPlayerDoTurn)
-if HAS_DETONATION_EVENT and SHOW_DETONATION_BANNER then
-    GameEvents.NuclearDetonation.Add(OnNuclearDetonation)
-end
-if ANY_BANNERS and Events.GameplaySetActivePlayer then
-    Events.GameplaySetActivePlayer.Add(ClearBanners)
-end
+-- Registered second, so city retaliation gets first pick of the nukes
+GameEvents.PlayerDoTurn.Add(OnGroupStrikeTurn)

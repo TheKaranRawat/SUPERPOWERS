@@ -5,12 +5,12 @@
 	<Language_en_US>
 		<Replace Tag="TXT_KEY_0E3751A1F8404E1B9706519BF484E59D_DESCRIPTION"> 
 			<Text>
-				Gods & Kings Expansion Pack
+				Gods &amp; Kings Expansion Pack
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_0E3751A1F8404E1B9706519BF484E59D_NAME"> 
 			<Text>
-				Expansion: Gods & Kings
+				Expansion: Gods &amp; Kings
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_1066_SCENARIO_ALLY_GAINED"> 
@@ -27397,7 +27397,7 @@ Not only was Askia a patron of Islam, he also was gifted in administration and e
 		</Replace>
 		<Replace Tag="TXT_KEY_CITY_STATE_QUEST_DENOUNCE_MAJOR_FORMAL"> 
 			<Text>
-				They want you to denounce {1_TargetName:textkey}.
+				Impose a trade embargo on {1_CivName}
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_CITY_STATE_QUEST_FIND_NATURAL_WONDER"> 
@@ -36878,7 +36878,7 @@ Nebuchadnezzar II died in Babylon in 562 BC. He is remembered as a successful mi
 		</Replace>
 		<Replace Tag="TXT_KEY_CIV5_PORTUGAL_HEADING_4"> 
 			<Text>
-				Muslim Iberia & Reconquista
+				Muslim Iberia &amp; Reconquista
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_CIV5_PORTUGAL_HEADING_5"> 
@@ -46358,7 +46358,7 @@ The second sack of Ulundi is considered by historians to be the definitive end o
 		</Replace>
 		<Replace Tag="TXT_KEY_CIVREL_KEY_DENOUNCEMENT"> 
 			<Text>
-				Denouncing
+				Embargoing
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_CIVREL_KEY_FRIENDLY"> 
@@ -49882,7 +49882,7 @@ The second sack of Ulundi is considered by historians to be the definitive end o
 		</Replace>
 		<Replace Tag="TXT_KEY_CONFIRM_DENOUNCE"> 
 			<Text>
-				Are you sure you want to publicly denounce {@1_LeaderName}?
+				Are you sure you want to impose a trade embargo on {1_CivName}?
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_CONFIRM_DISABLE_MOD"> 
@@ -52411,6 +52411,11 @@ The second sack of Ulundi is considered by historians to be the definitive end o
 				Just so you're aware, the other leaders have now heard the grim truth about you.[NEWLINE][NEWLINE]([COLOR_WARNING_TEXT]They have publicly denounced us! NOTE: You are not at war.[ENDCOLOR])
 			</Text>
 		</Replace>
+		<Replace Tag="TXT_KEY_DENOUNCE_HUMAN"> 
+			<Text>
+				Trade Embargo
+			</Text>
+		</Replace>
 		<Replace Tag="TXT_KEY_DENOUNCING_FRIEND_1"> 
 			<Text>
 				I've had enough of you. I've told the other leaders of the world that working with you is a mistake.[NEWLINE][NEWLINE]([COLOR_WARNING_TEXT]They have publicly denounced us! NOTE: You are not at war.[ENDCOLOR])
@@ -53136,6 +53141,11 @@ The second sack of Ulundi is considered by historians to be the definitive end o
 				ACCEPT EMBASSY
 			</Text>
 		</Replace>
+		<Replace Tag="TXT_KEY_DIPLO_ALLOW_EMBASSY_DENOUNCEMENT"> 
+			<Text>
+				Embassies cannot be established if either Civilization has imposed a trade embargo on the other.
+			</Text>
+		</Replace>
 		<Replace Tag="TXT_KEY_DIPLO_ALLOW_EMBASSY_HAVE"> 
 			<Text>
 				[NEWLINE][NEWLINE][COLOR_NEGATIVE_TEXT]We already have an Embassy in their Capital![ENDCOLOR]
@@ -53184,6 +53194,11 @@ The second sack of Ulundi is considered by historians to be the definitive end o
 		<Replace Tag="TXT_KEY_DIPLO_BACKSTABBED"> 
 			<Text>
 				[COLOR_NEGATIVE_TEXT]Backstabbed {1_CivName:textkey}[ENDCOLOR]
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_DIPLO_BACKSTAB_WARNING_DENOUNCE_ONLY_TURNS"> 
+			<Text>
+				If you impose a trade embargo on them within the next {1_Num} {1_Num: plural 1?turn; other?turns;}, other civilizations might view you as a backstabber.
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_DIPLO_BORDER_PROMISE"> 
@@ -53388,22 +53403,22 @@ The second sack of Ulundi is considered by historians to be the definitive end o
 		</Replace>
 		<Replace Tag="TXT_KEY_DIPLO_DENOUNCED"> 
 			<Text>
-				[COLOR_NEGATIVE_TEXT]Denounced {1_CivName:textkey}[ENDCOLOR]
+				Trade embargo on {1_CivName}
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_DIPLO_DENOUNCED_BY_PEOPLE_WE_TRUST_MORE"> 
 			<Text>
-				[COLOR_NEGATIVE_TEXT]Other civs that we like more than you have denounced you![ENDCOLOR]
+				Their friends or allies have embargoed you!
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_DIPLO_DENOUNCED_BY_THEM"> 
 			<Text>
-				[COLOR_NEGATIVE_TEXT]They have denounced us![ENDCOLOR]
+				They have embargoed us!
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_DIPLO_DENOUNCED_BY_US"> 
 			<Text>
-				[COLOR_NEGATIVE_TEXT]We have denounced them![ENDCOLOR]
+				We have embargoed them!
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_DIPLO_DIFFERENT_LATE_POLICY_TREES"> 
@@ -53433,7 +53448,7 @@ The second sack of Ulundi is considered by historians to be the definitive end o
 		</Replace>
 		<Replace Tag="TXT_KEY_DIPLO_DISCUSS_CAUGHT_DENOUNCE_FOR_SPYING"> 
 			<Text>
-				Publicly denounce {1_LeaderName}.
+				Impose a trade embargo on {1_CivName} for spying
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_DIPLO_DISCUSS_CAUGHT_FORGIVE_SPYING"> 
@@ -53468,12 +53483,12 @@ The second sack of Ulundi is considered by historians to be the definitive end o
 		</Replace>
 		<Replace Tag="TXT_KEY_DIPLO_DISCUSS_DENOUNCE"> 
 			<Text>
-				Publicly denounce {1_LeaderName}.
+				Trade Embargo on {1_CivName}
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_DIPLO_DISCUSS_DENOUNCE_TT"> 
 			<Text>
-				Announces to the world that this leader is not to be trusted, and a menace to the rest of civilization. Doing so will anger this leader, but may earn you the trust and friendship of his or her enemies.
+				Impose a trade embargo. All trade routes between you end and no new ones can be made for a long time. This also ends any friendship, closes embassies and damages relations.
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_DIPLO_DISCUSS_DONT_CARE"> 
@@ -53863,17 +53878,17 @@ The second sack of Ulundi is considered by historians to be the definitive end o
 		</Replace>
 		<Replace Tag="TXT_KEY_DIPLO_HUMAN_DENOUNCED_BY_FRIENDS"> 
 			<Text>
-				[COLOR_NEGATIVE_TEXT]Your friends found reason to Denounce you![ENDCOLOR]
+				Your friends found reason to embargo you!
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_DIPLO_HUMAN_DENOUNCED_FRIEND"> 
 			<Text>
-				[COLOR_NEGATIVE_TEXT]You have Denounced a leader they made a Declaration of Friendship with![ENDCOLOR]
+				You have embargoed a leader they made a Declaration of Friendship with!
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_DIPLO_HUMAN_DENOUNCED_FRIENDS"> 
 			<Text>
-				[COLOR_NEGATIVE_TEXT]You have Denounced leaders you've made Declarations of Friendship with![ENDCOLOR]
+				You have embargoed leaders you've made Declarations of Friendship with!
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_DIPLO_HUMAN_DOF_WITH_ENEMY"> 
@@ -53888,7 +53903,7 @@ The second sack of Ulundi is considered by historians to be the definitive end o
 		</Replace>
 		<Replace Tag="TXT_KEY_DIPLO_HUMAN_FRIEND_DENOUNCED"> 
 			<Text>
-				[COLOR_NEGATIVE_TEXT]We made a Declarations of Friendship and then denounced them![ENDCOLOR]
+				We made a Declaration of Friendship and then embargoed them!
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_DIPLO_IRON_LABEL_PH"> 
@@ -53983,7 +53998,7 @@ The second sack of Ulundi is considered by historians to be the definitive end o
 		</Replace>
 		<Replace Tag="TXT_KEY_DIPLO_MAJOR_CIV_DIPLO_STATE_DENOUNCING"> 
 			<Text>
-				[COLOR_WARNING_TEXT]DENOUNCING![ENDCOLOR]
+				Trade Embargo
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_DIPLO_MAJOR_CIV_DIPLO_STATE_FRIENDLY"> 
@@ -54091,6 +54106,11 @@ The second sack of Ulundi is considered by historians to be the definitive end o
 				Modify Deal
 			</Text>
 		</Replace>
+		<Replace Tag="TXT_KEY_DIPLO_MUTUAL_DENOUNCEMENT"> 
+			<Text>
+				We have embargoed each other!
+			</Text>
+		</Replace>
 		<Replace Tag="TXT_KEY_DIPLO_MUTUAL_DOF"> 
 			<Text>
 				[COLOR_POSITIVE_TEXT]We have made Declarations of Friendship with the same leaders![ENDCOLOR]
@@ -54098,7 +54118,7 @@ The second sack of Ulundi is considered by historians to be the definitive end o
 		</Replace>
 		<Replace Tag="TXT_KEY_DIPLO_MUTUAL_ENEMY"> 
 			<Text>
-				[COLOR_POSITIVE_TEXT]We have Denounced the same leaders![ENDCOLOR]
+				You have embargoed one of their declared enemies!
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_DIPLO_MY_INFO"> 
@@ -54778,7 +54798,7 @@ The second sack of Ulundi is considered by historians to be the definitive end o
 		</Replace>
 		<Replace Tag="TXT_KEY_DIPLO_YOU_HAVE_DENOUNCED"> 
 			<Text>
-				[COLOR_NEGATIVE_TEXT]DENOUNCED[ENDCOLOR]
+				You have imposed a trade embargo
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_DIPLO_YOU_NEED_EMBASSY_TT"> 
@@ -66619,7 +66639,7 @@ The ship has weather'd every rack; the prize we sought is won."
 		</Replace>
 		<Replace Tag="TXT_KEY_HAPPINESS_AND_RESOURCES"> 
 			<Text>
-				Resources & Happiness
+				Resources &amp; Happiness
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_HAPPINESS_CAUSESUNHAPPINESS_ADV_QUEST"> 
@@ -69532,7 +69552,7 @@ The ship has weather'd every rack; the prize we sought is won."
 		</Replace>
 		<Replace Tag="TXT_KEY_LEADERBOARD_CIV5EXP1_NAME"> 
 			<Text>
-				Gods & Kings
+				Gods &amp; Kings
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_LEADERBOARD_CIV5EXP2_NAME"> 
@@ -92245,6 +92265,11 @@ The ship has weather'd every rack; the prize we sought is won."
 				Military Unit
 			</Text>
 		</Replace>
+		<Replace Tag="TXT_KEY_MINOR_CIV_QUEST_DENOUNCE_MAJOR_NAME"> 
+			<Text>
+				Trade Embargo
+			</Text>
+		</Replace>
 		<Replace Tag="TXT_KEY_MINOR_QUEST_BLOCKING"> 
 			<Text>
 				CITY-STATE MESSAGE
@@ -95648,6 +95673,16 @@ The ship has weather'd every rack; the prize we sought is won."
 		<Replace Tag="TXT_KEY_MP_CHANGE_PASSWORD"> 
 			<Text>
 				Change Password
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_MP_DENOUNCE_HUMAN"> 
+			<Text>
+				Trade Embargo
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_MP_DENOUNCE_HUMAN_TT"> 
+			<Text>
+				Impose a trade embargo on this player. All trade routes between you end and no new ones can be made for a long time.
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_MP_DISABLE_SLOT"> 
@@ -101290,22 +101325,92 @@ The ship has weather'd every rack; the prize we sought is won."
 		</Replace>
 		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCE"> 
 			<Text>
-				{1_CivName:textkey} {@1_CivName: plural 1?has; other?have;} publicly denounced {2_CivName:textkey}, warning the world they are not to be trusted!
+				{1_CivName} has embargoed {2_CivName}. Trade routes between them have ended.
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCED_YOU_S"> 
 			<Text>
-				{1_CivName:textkey} {@1_CivName: plural 1?has; other?have;} Denounced You!
+				{1_CivName} embargoed you.
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCE_DIGGING"> 
+			<Text>
+				{1_CivName:textkey} {@1_CivName: plural 1?has; other?have;} imposed a trade embargo on {2_CivName:textkey} as a result of archaeological theft!
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCE_DOF"> 
+			<Text>
+				{1_CivName:textkey} {@1_CivName: plural 1?has; other?have;} imposed a trade embargo on {2_CivName:textkey} out of respect towards the opinions of friends!
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCE_DOGPILE"> 
+			<Text>
+				{1_CivName:textkey} {@1_CivName: plural 1?has; other?have;} imposed a trade embargo on {2_CivName:textkey} due to their poor global reputation!
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCE_FAITH"> 
+			<Text>
+				{1_CivName:textkey} {@1_CivName: plural 1?has; other?have;} imposed a trade embargo on {2_CivName:textkey} due to religious differences!
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCE_IDEOLOGY"> 
+			<Text>
+				{1_CivName:textkey} {@1_CivName: plural 1?has; other?have;} imposed a trade embargo on {2_CivName:textkey} due to ideological divisions!
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCE_LAND"> 
+			<Text>
+				{1_CivName:textkey} {@1_CivName: plural 1?has; other?have;} imposed a trade embargo on {2_CivName:textkey}, citing border disputes!
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCE_MINORS"> 
+			<Text>
+				{1_CivName:textkey} {@1_CivName: plural 1?has; other?have;} imposed a trade embargo on {2_CivName:textkey} due to competition over City-States!
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCE_NUKED"> 
+			<Text>
+				{1_CivName:textkey} {@1_CivName: plural 1?has; other?have;} imposed a trade embargo on {2_CivName:textkey} due to the use of nuclear weapons!
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCE_S"> 
 			<Text>
-				{1_CivName:textkey} {@1_CivName: plural 1?has; other?have;} denounced {2_CivName:textkey}!
+				{1_CivName} embargoed {2_CivName}
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCE_SPIES"> 
+			<Text>
+				{1_CivName:textkey} {@1_CivName: plural 1?has; other?have;} imposed a trade embargo on {2_CivName:textkey} after catching their spies!
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCE_UNFORGIVEABLE"> 
+			<Text>
+				{1_CivName:textkey} {@1_CivName: plural 1?has; other?have;} imposed a trade embargo on {2_CivName:textkey}, stating that they are unforgiveable!
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCE_UNTRUSTWORTHY"> 
+			<Text>
+				{1_CivName:textkey} {@1_CivName: plural 1?has; other?have;} imposed a trade embargo on {2_CivName:textkey} due to a breakdown in foreign relations!
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCE_VICTORY"> 
+			<Text>
+				{1_CivName:textkey} {@1_CivName: plural 1?has; other?have;} imposed a trade embargo on {2_CivName:textkey}, citing competition over global supremacy!
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCE_WARMONGER"> 
+			<Text>
+				{1_CivName:textkey} {@1_CivName: plural 1?has; other?have;} imposed a trade embargo on {2_CivName:textkey}, citing concerns over warmongering!
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCE_WONDERS"> 
+			<Text>
+				{1_CivName:textkey} {@1_CivName: plural 1?has; other?have;} imposed a trade embargo on {2_CivName:textkey} as a result of World Wonder competition!
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_NOTIFICATION_DENOUNCE_YOU"> 
 			<Text>
-				{1_CivName:textkey} {@1_CivName: plural 1?has; other?have;} publicly denounced YOU, warning the world you are not to be trusted!
+				{1_CivName} has embargoed you! All trade routes between you have ended and no new ones can be made while the embargo lasts.
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_NOTIFICATION_DIPLOMACY_DECLARATION"> 
@@ -102315,7 +102420,7 @@ The ship has weather'd every rack; the prize we sought is won."
 		</Replace>
 		<Replace Tag="TXT_KEY_NOTIFICATION_QUEST_COMPLETE_DENOUNCE_MAJOR"> 
 			<Text>
-				{2_MinorCivName:textkey} is relieved that the injustice they suffered at the hands of {1_TargetName:textkey} is now known by major world powers.  Your [ICON_INFLUENCE] Influence over them has increased by [COLOR_POSITIVE_TEXT]{3_InfluenceReward}[ENDCOLOR]!
+				You imposed a trade embargo on {1_CivName}. We are grateful.
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_NOTIFICATION_QUEST_COMPLETE_FIND_NATURAL_WONDER"> 
@@ -102395,7 +102500,7 @@ The ship has weather'd every rack; the prize we sought is won."
 		</Replace>
 		<Replace Tag="TXT_KEY_NOTIFICATION_QUEST_DENOUNCE_MAJOR"> 
 			<Text>
-				{2_MinorCivName:textkey} was bullied by {1_TargetName:textkey} recently, and they are looking for some way to bring this injustice to the attention of major world powers.  If you denounce {1_TargetName:textkey}, they will be very grateful and reward you.
+				Impose a trade embargo on {1_CivName} to win our favor.
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_NOTIFICATION_QUEST_ENDED_CONSTRUCT_WONDER"> 
@@ -103305,7 +103410,7 @@ The ship has weather'd every rack; the prize we sought is won."
 		</Replace>
 		<Replace Tag="TXT_KEY_NOTIFICATION_SUMMARY_QUEST_COMPLETE_DENOUNCE_MAJOR"> 
 			<Text>
-				{1_TargetName:textkey} denounced for {2_MinorCivName:textkey}!
+				Embargo on {1_CivName} complete
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_NOTIFICATION_SUMMARY_QUEST_COMPLETE_FIND_NATURAL_WONDER"> 
@@ -103385,7 +103490,7 @@ The ship has weather'd every rack; the prize we sought is won."
 		</Replace>
 		<Replace Tag="TXT_KEY_NOTIFICATION_SUMMARY_QUEST_DENOUNCE_MAJOR"> 
 			<Text>
-				{2_MinorCivName:textkey} seeks justice against {1_TargetName:textkey}
+				Embargo {1_CivName}
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_NOTIFICATION_SUMMARY_QUEST_ENDED_CONSTRUCT_WONDER"> 
@@ -103900,12 +104005,12 @@ The ship has weather'd every rack; the prize we sought is won."
 		</Replace>
 		<Replace Tag="TXT_KEY_NOTIFICATION_YOU_DENOUNCE"> 
 			<Text>
-				You have publicly denounced {1_CivName:textkey}, warning the world they are not to be trusted!
+				You have embargoed {1_CivName}! All trade routes between you have ended and no new ones can be made while the embargo lasts.
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_NOTIFICATION_YOU_DENOUNCE_S"> 
 			<Text>
-				You have Denounced {1_CivName:textkey}!
+				You embargoed {1_CivName}
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_NOTIFICATION_YOU_LOST_CAPITAL"> 
@@ -104195,7 +104300,7 @@ The ship has weather'd every rack; the prize we sought is won."
 		</Replace>
 		<Replace Tag="TXT_KEY_NTFN_DENOUNCED_US_S"> 
 			<Text>
-				Denounced by {1_PlayerName}!
+				Trade Embargo
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_NTFN_DOF"> 
@@ -105135,7 +105240,7 @@ The ship has weather'd every rack; the prize we sought is won."
 		</Replace>
 		<Replace Tag="TXT_KEY_OPSCREEN_TUTORIAL_NEW_TO_XP"> 
 			<Text>
-				New to Gods & Kings
+				New to Gods &amp; Kings
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_OPSCREEN_TUTORIAL_NEW_TO_XP2"> 
@@ -130377,7 +130482,7 @@ The ship has weather'd every rack; the prize we sought is won."
 		</Replace>
 		<Replace Tag="TXT_KEY_SP_VERSION"> 
 			<Text>
-				2.3.2
+				2.3.3
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_SS_BOOSTER"> 
@@ -132445,6 +132550,11 @@ The ship has weather'd every rack; the prize we sought is won."
 		<Replace Tag="TXT_KEY_SWAP_YOURS"> 
 			<Text>
 				Yours
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_SWEEP_TIP"> 
+			<Text>
+				[ICON_CITY_STATE] Within City Air Defense Range[NEWLINE]Land units near a city will scramble Air Defenses
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_SWITCH_POLICY_BRANCHES"> 
@@ -146738,6 +146848,11 @@ The ship has weather'd every rack; the prize we sought is won."
 		<Replace Tag="TXT_KEY_VIKING_SCENARIO_CITYSTATE_SCOTLAND_DESC"> 
 			<Text>
 				There have been people living in the north of Britain since the end of the last ice age, about 8,500 years before the Romans recorded works on the island. Neolithic ruins in Scotland predate the famous Skara Brae of the Orkneys, and archeological evidence reveals evidence of warring communities living in fortified villages through the Iron Age.[NEWLINE][NEWLINE]The Caledonians fought hard and often successfully against the Romans in Britain, forcing them to retreat from their tentative forts and outposts behind Hadrian's Wall. The land was occupied by the Picts and Britons thereafter, until the Dark Ages, when the Irish, Anglo-Saxons, and then Vikings invaded and created permanent settlements in Scotland. Saint Ninian's mission brought Christianity to the region around 450 AD, although apparently the Picts then renounced it until Saint Columba arrived in 563.[NEWLINE][NEWLINE]Legend has it that the Picts were betrayed by the Scots king Kenneth Mac Alpin, who invited the Pictish king Drest and his nobles to a feast, plied them with drink, and then pulled the pins from their benches, sending them into spikey pits concealed beneath.  The truth is somewhat less fanciful - Mac Alpin had claim to the crown of both kingdoms, and managed to combine them into what would become the Kingdom of Alba.[NEWLINE][NEWLINE]The Kingdom of Alba became the core of what is recognized as Scotland. Through conquest and expansion, the kingdom of Strathclyde was added, and the southern barrier pushed to the River Tweed - the modern-day Southeastern border of Scotland.[NEWLINE][NEWLINE]King Duncan led an expedition to try to seize the lands of his rival Macbeth around 1039. The expedition was a terminal disaster for Duncan, who was killed in battle, and Macbeth then became the king of the Scots. It should be noted that the conflict between Macbeth and Duncan was the basis for Shakespeare's play, and is historically accurate if you ignore such simple details as the age of both Duncan and Macbeth, the stated relationship between the two men, and the entire chronology given in  the play. Duncan's son Malcolm did follow Macbeth as king of Scotland, so at least he got that part right. And as King James was Shakespeare's patron, a colorful reinterpretation of history that flattered the man paying the bills is perhaps understandable.[NEWLINE][NEWLINE]When William the Conquerer invaded Britain, Edgar the Aethling sought refuge in Scotland with an eye to claiming his kingship to the south, but by 1072 William had successfully invaded Scotland and forced Malcolm (who had become king in 1057) to pay him tribute and hostages.
+			</Text>
+		</Replace>
+		<Replace Tag="TXT_KEY_VO_TREATMENT_DENOUNCING"> 
+			<Text>
+				Embargoing them: {1_Num}
 			</Text>
 		</Replace>
 		<Replace Tag="TXT_KEY_VP_CITIES"> 

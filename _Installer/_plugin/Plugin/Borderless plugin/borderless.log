@@ -1,11 +1,10 @@
-[18:48:28] active in CivilizationV_DX11.exe: topmost=0 dpi_aware=1 fixup_existing=1 offset=(0,0) delay=1500ms poll=250ms
-[18:48:28] SetProcessDPIAware -> 1
-[18:48:28] hook CreateWindowExA: installed
-[18:48:28] hook SetWindowLongA: installed
-[18:48:28] hook AdjustWindowRect: installed
-[18:48:30] hook CreateWindowExA: already installed
-[18:48:30] hook SetWindowLongA: already installed
-[18:48:30] hook AdjustWindowRect: already installed
-[18:48:43] CreateWindowExA class='WinClass_FXS' style 0x12C80000 -> 0x92000000  ex 0x00040000 -> 0x00040000  pos 597,156 size 1366x768
-[18:48:43] AdjustWindowRect style 0x02C80000 -> 0x82000000
-[18:48:44] game window 00120B28 class='WinClass_FXS' title='Sid Meier's Civilization V (DX11)' style 0x96000000 window 1366x768 client 1366x768
+[03:54:42] active in CivilizationV_DX11.exe: topmost=0 dpi_aware=1 fixup_existing=1 offset=(0,0) delay=1500ms poll=250ms
+[03:54:42] SetProcessDPIAware -> 1
+[03:54:42] hook CreateWindowExA: installed
+[03:54:42] hook SetWindowLongA: installed
+[03:54:42] hook AdjustWindowRect: installed
+[03:54:43] hook CreateWindowExA: already installed
+[03:54:43] hook SetWindowLongA: already installed
+[03:54:43] hook AdjustWindowRect: already installed
+[03:54:58] CreateWindowExA class='WinClass_FXS' style 0x12C80000 -> 0x92000000  ex 0x00040000 -> 0x00040000  pos 560,90 size 1440x900
+[03:54:59] game window 003A0B4A class='WinClass_FXS' title='Sid Meier's Civilization V (DX11)' style 0x96000000 window 1440x900 client 1440x900

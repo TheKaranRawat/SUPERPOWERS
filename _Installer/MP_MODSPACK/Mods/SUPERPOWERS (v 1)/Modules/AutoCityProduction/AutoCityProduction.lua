@@ -539,7 +539,7 @@ end
 local SafeRefreshButton = Guard("RefreshButton", RefreshButton)
 
 -- Strips Science processes that have something queued behind them; it never
--- adds anything. Runs every frame while the city screen is open, because the
+-- adds anything. Runs every CHECK_SECONDS while the city screen is open, because the
 -- dirty event can fire before a newly queued item has been applied.
 local function StripBlockingScience()
 	if not cityScreenOpen then return end
@@ -631,8 +631,17 @@ else
 	print("[AutoCity] Controls.AutoCityCheckbox not found - check the XML file")
 end
 
--- Only ticks while this context is visible (i.e. on the city screen)
-ContextPtr:SetUpdate(Guard("StripBlockingScience", StripBlockingScience))
+-- Only ticks while this context is visible (i.e. on the city screen).
+-- The update fires every frame, so add up frame times and check only now and then.
+local CHECK_SECONDS = 0.10   -- 0.25 = 4 checks per second
+local elapsed = 0
+local SafeStrip = Guard("StripBlockingScience", StripBlockingScience)
+ContextPtr:SetUpdate(function(fDTime)
+	elapsed = elapsed + (fDTime or 0)
+	if elapsed < CHECK_SECONDS then return end
+	elapsed = 0
+	SafeStrip()
+end)
 
 SafeAdd("SerialEventEnterCityScreen", OnEnterCityScreen)
 SafeAdd("SerialEventExitCityScreen", OnExitCityScreen)
