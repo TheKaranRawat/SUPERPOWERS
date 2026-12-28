@@ -198,14 +198,8 @@ function OnMouseOverHex( hexX, hexY )
 		Controls.DistBox:SetHide(true);
 	end
 
-	if (TextString ~= "") then
-		Controls.TextBox:SetHide(false);
-		Controls.Text:SetText( TextString );
-		Controls.TextBox:DoAutoSize();
-		Controls.TextBox:ReprocessAnchoring();
-	else
-		Controls.TextBox:SetHide(true);
-	end
+	-- The mouse tooltip replaces this box; only DistBox should show
+	Controls.TextBox:SetHide(true);
 
 end
 Events.SerialEventMouseOverHex.Add( OnMouseOverHex );

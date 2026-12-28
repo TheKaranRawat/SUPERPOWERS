@@ -9,8 +9,6 @@ local m_fTime = 0;
 local m_iTipLevel = 0;
 local m_bFirstUpdate = true;
 
-local m_pPlotHelpText;
-
 local m_strLevel1Text = "";
 
 local tipControls = {};
@@ -52,14 +50,8 @@ end
 -------------------------------------------------
 function OnUpdate( fDTime )
     if( m_bFirstUpdate ) then
-        m_pPlotHelpText = ContextPtr:LookUpControl( "/InGame/WorldView/PlotHelpText" );
         m_bFirstUpdate = false;
         return;
-    end
-
-    -- Keep the PlotHelpText box hidden (separate from the mouse tooltip)
-    if( m_pPlotHelpText ) then
-        m_pPlotHelpText:SetHide( true );
     end
 
     -- Show the mouse plot tooltip after the cursor has rested briefly
