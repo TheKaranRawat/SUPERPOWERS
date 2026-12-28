@@ -27,3 +27,7 @@ WHERE LuxuryHappinessRetention < 50;
 
 -- increase air sweep damage taken
 UPDATE Defines SET Value = 80 WHERE Name = 'AIR_SWEEP_INTERCEPTION_DAMAGE_MOD';
+
+UPDATE UnitPromotions
+SET GoodyHutPick = 0
+WHERE Type = 'PROMOTION_GOODY_HUT_PICKER';

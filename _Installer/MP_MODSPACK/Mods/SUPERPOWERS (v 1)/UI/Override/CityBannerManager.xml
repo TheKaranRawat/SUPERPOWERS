@@ -61,7 +61,7 @@
 					<Label Anchor="L,C" Offset="0,-1" Font="Worldstar20" FontStyle="Shadow" ID="CityName" Hidden="0"/>
 					<Container Size="32,32" Hidden="0" ID="ReligiousIconContainer">
 						<Image Anchor="L,C" ID="ReligiousIconShadow" Offset="1,1" Color="0,0,0,255" Size="32,32" Texture="assets\DLC\Expansion\UI\Art\Icons\ReligiousSymbolsWhite32_Expansion.dds"/>
-						<Image Anchor="L,C" ID="ReligiousIcon" Offset="0,0" Color="255,255,255,255" Size="32,32" Texture="assets\DLC\Expansion\UI\Art\Icons\ReligiousSymbolsWhite32_Expansion.dds"/>
+						<Image Anchor="L,C" ID="ReligiousIcon" ToolTipType="WideReligionTooltip" Offset="0,0" Color="255,255,255,255" Size="32,32" Texture="assets\DLC\Expansion\UI\Art\Icons\ReligiousSymbolsWhite32_Expansion.dds"/>
 					</Container>
 				</Stack>
 			</Box>
@@ -143,15 +143,18 @@
 				<Image Anchor="C,C" Offset="0,0" TextureOffset="0,0" Size="32,32" Texture="Assets/UI/Art/Icons/CityBannerBackground.dds" ID="CityBannerBackground"/>
 				<Image Anchor="C,C" Offset="0,0" TextureOffset="0,0" Size="32,32" Texture="Assets/UI/Art/Icons/CityBannerBackgroundHL.dds" ID="CityBannerBackgroundHL"/>
 				<Image Anchor="C,C" Offset="0,0" TextureOffset="0,0" Size="32,32" Texture="Assets/UI/Art/Icons/CityBannerFrame.dds" ID="CityBannerBaseFrame"/>
+				<Image ID="WarMid" Anchor="C,C" Size="32,32" Texture="WarBorderMid.dds" Hidden="1"/>
 				<Image Anchor="L,C" AnchorSide="O,I" Size="32,32" Color="Black.180" Texture="Assets/UI/Art/Icons/CityBannerLeftBackground.dds" ID="LeftBackground">
 					<Image Anchor="C,C" Size="32,32" Texture="Assets/UI/Art/Icons/CityBannerLeftBackgroundHL.dds"/>
 					<Image Anchor="C,C" Size="32,32" Texture="Assets/UI/Art/Icons/CityBannerFrameLeft.dds"/>
+					<Image ID="WarCapLeft" Anchor="C,C" Size="32,32" Texture="WarBorderLeft.dds" Hidden="1"/>
 					<!-- OtherCityBanner CityPopulation -->
 					<Label Anchor="C,C" Offset="6,1" Font="InstrumentItalic20" Color0="White,235" Color1="Black,185" FontStyle="Stroke" ID="CityPopulation" ForceNonIME="1" Hidden="0"/>
 				</Image>
 				<Image Anchor="R,C" AnchorSide="O,I" Size="32,32" Color="Black.180" Texture="Assets/UI/Art/Icons/CityBannerRightBackground.dds" ID="RightBackground">
 					<Image Anchor="C,C" Size="32,32" Texture="Assets/UI/Art/Icons/CityBannerRightBackgroundHL.dds"/>
 					<Image Anchor="C,C" Size="32,32" Texture="Assets/UI/Art/Icons/CityBannerFrameRight.dds"/>
+					<Image ID="WarCapRight" Anchor="C,C" Size="32,32" Texture="WarBorderRight.dds" Hidden="1"/>
 					<!-- OtherCityBanner CivilizationSymbols -->
 					<!-- City State Meters-->
 					<Image ID="StatusIconBG" Anchor="L,T" Texture="Assets/UI/Art/Notification/CityStateMeterBlack32.dds" Size="32.32" Hidden="1"/>
@@ -177,7 +180,7 @@
           </Container>
           <Container Anchor="L,C" Size="32,32" Hidden="0" ID="ReligiousIconContainer">
             <Image Anchor="L,C" ID="ReligiousIconShadow" Offset="1,1" Color="0,0,0,255" Size="32,32" Texture="assets\DLC\Expansion\UI\Art\Icons\ReligiousSymbolsWhite32_Expansion.dds"/>
-            <Image Anchor="L,C" ID="ReligiousIcon" Offset="0,0" Color="255,255,255,255" Size="32,32" Texture="assets\DLC\Expansion\UI\Art\Icons\ReligiousSymbolsWhite32_Expansion.dds"/>
+            <Image Anchor="L,C" ID="ReligiousIcon" ToolTipType="WideReligionTooltip" Offset="0,0" Color="255,255,255,255" Size="32,32" Texture="assets\DLC\Expansion\UI\Art\Icons\ReligiousSymbolsWhite32_Expansion.dds"/>
           </Container>
 				</Stack>
 				<!-- OtherCityBanner CityBannerHealthBar -->
@@ -249,4 +252,10 @@
 			<AlphaAnim Anchor="C,C" Offset="0,21" Size="48,48" Texture="Assets/UI/Art/Icons/CityBannerStrengthAlpha_Small.dds" Sampler="Linear" Pause="0" Cycle="Bounce" Speed="2" AlphaStart="1" AlphaEnd="0" ID="CityRangeStrikeAnim" Hidden="0"/>
 		</WorldAnchor>
 	</Instance>
+	<!-- Wide tooltip for the religion icon: change WrapWidth to resize -->
+	<ToolTipType Name="WideReligionTooltip">
+		<Grid ID="WideReligionGrid" Anchor="L,T" Offset="30,5" Style="GridBlack8" Padding="20,20">
+			<Label ID="WideReligionLabel" Anchor="C,C" WrapWidth="500" Font="TwCenMT16" FontStyle="Shadow" ColorSet="Beige_Black_Alpha"/>
+		</Grid>
+	</ToolTipType>
 </Context>

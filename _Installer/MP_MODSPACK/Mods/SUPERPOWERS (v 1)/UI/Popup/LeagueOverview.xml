@@ -37,7 +37,8 @@
 					<Image ID="AltSubIconHighlight" Size="32.32" Anchor="C,C" Offset="0,0" TextureOffset="0,0" Texture="CivIconBGSizes_Highlight.dds"/>
 				</Image>
 			</Image>
-			<Label ID="ResolutionName" WrapWidth="320" Anchor="L,C" Offset="70,0" Font="TwCenMT20" ColorSet="Beige_Black_Alpha" FontStyle="Shadow"/>
+			<Image ID="TechIcon" Anchor="L,C" Offset="54,0" Size="80,80" Hidden="1"/>
+			<Label ID="ResolutionName" WrapWidth="266" Anchor="L,C" Offset="128,0" Font="TwCenMT20" ColorSet="Beige_Black_Alpha" FontStyle="Shadow"/>
 			<Image Anchor="L,B" Offset="0,0" Texture="bar500x2.dds" Size="538,1"/>
 		</Button>
 	</Instance>
@@ -67,15 +68,16 @@
 		</Button>
 	</Instance>
 	<Instance Name="ResolutionInstance">
-		<Button Anchor="L,C" Size="342,48" Color="255,255,255,255" Offset="0,0" StateOffsetIncrement="0,0" ID="ResolutionButton">
+		<Button Anchor="L,C" Size="390,56" Color="255,255,255,255" Offset="0,0" StateOffsetIncrement="0,0" ID="ResolutionButton">
 			<ShowOnMouseOver>
-				<AlphaAnim ID="BounceAnim" Anchor="L,T" Size="342,69" Offset="0,-3" Pause="0" Cycle="Bounce" Speed="1" AlphaStart="2" AlphaEnd="1">
-					<Grid ID="BounceGrid" Size="342,53" Offset="0,0" Padding="0,0" Style="Grid9FrameTurnsHL"/>
+				<AlphaAnim ID="BounceAnim" Anchor="L,T" Size="390,77" Offset="0,-3" Pause="0" Cycle="Bounce" Speed="1" AlphaStart="2" AlphaEnd="1">
+					<Grid ID="BounceGrid" Size="390,61" Offset="0,0" Padding="0,0" Style="Grid9FrameTurnsHL"/>
 				</AlphaAnim>
 			</ShowOnMouseOver>
-			<Box Anchor="L,T" Size="342,48" Color="19,32,46,120" ID="Box"/>
-			<Label ID="ResolutionName" Anchor="L,C" Offset="5,0" Font="TwCenMT20" ColorSet="Beige_Black_Alpha" FontStyle="Shadow"/>
-			<Image Anchor="L,B" Offset="0,0" Texture="BlueBar500x3.dds" Size="342,1"/>
+			<Box Anchor="L,T" Size="390,56" Color="19,32,46,120" ID="Box"/>
+			<Image ID="TechIcon" Anchor="L,C" Offset="0,0" Size="64,64"/>
+			<Label ID="ResolutionName" Anchor="L,C" Offset="62,0" Font="TwCenMT22" ColorSet="Beige_Black_Alpha" FontStyle="Shadow"/>
+			<Image Anchor="L,B" Offset="0,0" Texture="BlueBar500x3.dds" Size="390,1"/>
 		</Button>
 	</Instance>
 	<Instance Name="ViewAllResolutionsEntry">
@@ -533,7 +535,7 @@
 	</Box>
 	<!-- Select Proposal Popup-->
 	<Box Color="Black.200" Size="Full.Full" ID="ChooseProposalPopup" Hidden="1" ConsumeMouseOver="1" ConsumeMouseButton="1">
-		<Grid Size="394,650" Anchor="C,C" Offset="0,0" Padding="0,20" Style="Grid9DetailFive140" Hidden="0">
+		<Grid ID="ChooseProposalFrame" Size="442,650" Anchor="C,C" Offset="0,0" Padding="0,20" Style="Grid9DetailFive140" Hidden="0">
 			<Label Style="MenuTitleCaption" String="TXT_KEY_LEAGUE_OVERVIEW_PROPOSE_RESOLUTION"/>
 			<!-- Side treatments -->
 			<Box Style="MenuLeftSideTreatment"/>
@@ -541,27 +543,27 @@
 			<Image Anchor="C,T" AnchorSide="I.O" Size="256,64" Offset="0,-14" Texture="assets\UI\Art\Icons\Top512IconTrim.dds">
 				<Image Anchor="C,C" Offset="-1,-1" Texture="assets/UI/Art/Icons/WorldCongressVote64.dds" Size="64,64"/>
 			</Image>
-			<ScrollPanel Vertical="1" Size="342,510" Offset="17,44" AutoScrollBar="0" ID="ChooseProposalScrollPanel">
+			<ScrollPanel Vertical="1" Size="390,510" Offset="17,44" AutoScrollBar="0" ID="ChooseProposalScrollPanel">
 				<!-- Scroll Controls -->
-				<ScrollBar Style="VertSlider" Length="474" Anchor="R,C" AnchorSide="O,I"/>
+				<ScrollBar ID="ChooseProposalScrollBar" Style="VertSlider" Length="474" Anchor="R,C" AnchorSide="O,I"/>
 				<UpButton Style="ScrollBarUp" Anchor="R,T" AnchorSide="O,I"/>
 				<DownButton Style="ScrollBarDown" Anchor="R,B" AnchorSide="O,I"/>
 				<Stack StackGrowth="Bottom" ID="ChooseProposalStack">
-					<Button Anchor="L,T" Size="342,27" Offset="0,0" Texture="CivilopediaButtons272x27.dds" ToolTip="TXT_KEY_LEAGUE_OVERVIEW_ACTIVE_RESOLUTIONS_TT" ID="ActiveResolutionsHeader">
+					<Button Anchor="L,T" Size="390,27" Offset="0,0" Texture="CivilopediaButtons272x27.dds" ToolTip="TXT_KEY_LEAGUE_OVERVIEW_ACTIVE_RESOLUTIONS_TT" ID="ActiveResolutionsHeader">
 						<Label Anchor="C,C" Offset="0,0" Font="TwCenMT20" FontStyle="Shadow" ColorSet="Beige_Black_Alpha" String="TXT_KEY_LEAGUE_OVERVIEW_ACTIVE_RESOLUTIONS" ID="ActiveResolutionsHeaderLabel"/>
 					</Button>
 					<Stack ID="ActiveResolutionStack" Anchor="L,T" Offset="0,0" StackGrowth="Bottom" Padding="0" Color="0.0.0.0"/>
-					<Button Anchor="L,T" Size="342,27" Offset="0,0" Texture="CivilopediaButtons272x27.dds" ToolTip="TXT_KEY_LEAGUE_OVERVIEW_INACTIVE_RESOLUTIONS_TT" ID="PossibleResolutionsHeader">
+					<Button Anchor="L,T" Size="390,27" Offset="0,0" Texture="CivilopediaButtons272x27.dds" ToolTip="TXT_KEY_LEAGUE_OVERVIEW_INACTIVE_RESOLUTIONS_TT" ID="PossibleResolutionsHeader">
 						<Label Anchor="C,C" Offset="0,0" Font="TwCenMT20" FontStyle="Shadow" ColorSet="Beige_Black_Alpha" String="TXT_KEY_LEAGUE_OVERVIEW_INACTIVE_RESOLUTIONS" ID="PossibleResolutionsHeaderLabel"/>
 					</Button>
 					<Stack ID="InactiveResolutionStack" Anchor="L,T" Offset="0,0" StackGrowth="Bottom" Padding="0" Color="0.0.0.0"/>
-					<Button Anchor="L,T" Size="342,27" Offset="0,0" Texture="CivilopediaButtons272x27.dds" ToolTip="TXT_KEY_LEAGUE_OVERVIEW_OTHER_RESOLUTIONS_TT" ID="DisabledResolutionsHeader">
+					<Button Anchor="L,T" Size="390,27" Offset="0,0" Texture="CivilopediaButtons272x27.dds" ToolTip="TXT_KEY_LEAGUE_OVERVIEW_OTHER_RESOLUTIONS_TT" ID="DisabledResolutionsHeader">
 						<Label Anchor="C,C" Offset="0,0" Font="TwCenMT20" FontStyle="Shadow" ColorSet="Beige_Black_Alpha" String="TXT_KEY_LEAGUE_OVERVIEW_OTHER_RESOLUTIONS" ID="DisabledResolutionsHeaderLabel"/>
 					</Button>
 					<Stack ID="DisabledResolutionStack" Anchor="L,T" Offset="0,0" StackGrowth="Bottom" Padding="0" Color="0.0.0.0"/>
 				</Stack>
 			</ScrollPanel>
-			<Image Anchor="L,B" Offset="17,90" Texture="HorizontalTrim.dds" Size="360,5"/>
+			<Image Anchor="L,B" Offset="17,90" Texture="HorizontalTrim.dds" Size="408,5"/>
 			<!-- Cancel Button  -->
 			<GridButton Anchor="C,B" Style="SmallButton" Size="150,32" Offset="0,50" StateOffsetIncrement="0,0" ID="ChooseProposalCloseButton">
 				<Label Anchor="C,C" Offset="0,0" String="TXT_KEY_CLOSE" Font="TwCenMT18" ColorSet="Beige_Black_Alpha" FontStyle="Shadow"/>

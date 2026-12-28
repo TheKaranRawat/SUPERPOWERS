@@ -378,7 +378,13 @@ local function RefreshNameAndTooltip( cityBanner, controls, player, city, iActiv
 		strToolTip = L( "TXT_KEY_TALK_TO_PLAYER" );
 	end
 
-	if Teams[ iActiveTeam ]:IsAtWar( player:GetTeam() ) then
+	-- Red outline on other players' banners while at war with me
+	local isAtWar = Teams[ iActiveTeam ]:IsAtWar( player:GetTeam() )
+	SetHide( controls.WarMid, not isAtWar )
+	SetHide( controls.WarCapLeft, not isAtWar )
+	SetHide( controls.WarCapRight, not isAtWar )
+
+	if isAtWar then
 		local warTip = cityBanner.WarTipText;
 		local turn = Game.GetGameTurn();
 		if not CACHE_WAR_TOOLTIPS or warTip == nil or cityBanner.WarTipTurn ~= turn then
@@ -420,13 +426,19 @@ local function RefreshNameAndTooltip( cityBanner, controls, player, city, iActiv
 		religionToolTip = GetReligionTooltip( city );
 	end
 	if religionToolTip ~= "" then
-		strToolTip = strToolTip .. "[NEWLINE]----------------[NEWLINE]" .. religionToolTip;
+		-- strToolTip = strToolTip .. "[NEWLINE]----------------[NEWLINE]" .. religionToolTip;
 	end
 
 	controls.BannerButton:SetToolTipString( strToolTip );
 
 	if controls.ReligiousIcon ~= nil then
-		controls.ReligiousIcon:SetToolTipString( religionToolTip );
+		local text = religionToolTip
+		controls.ReligiousIcon:SetToolTipCallback( function()
+			local tip = {}
+			TTManager:GetTypeControlTable( "WideReligionTooltip", tip )
+			tip.WideReligionLabel:SetText( text )
+			tip.WideReligionGrid:DoAutoSize()
+		end )
 		SetHide( controls.ReligiousIconContainer, not bHasReligion );
 	end
 
@@ -1251,6 +1263,7 @@ function DoResizeBanner( BannerInstance )
 	else
 		iWidth = iWidth + 10;	-- Offset for other player's banners
 		BannerInstance.CityBannerBaseFrame:SetSizeX( iWidth );
+		if BannerInstance.WarMid ~= nil then BannerInstance.WarMid:SetSizeX( iWidth ); end
 	end
 
 	if BannerInstance.BannerButton ~= nil then BannerInstance.BannerButton:SetSizeX( iWidth ); end
@@ -1294,6 +1307,10 @@ function OnCityUpdate()
 	end
 end
 Events.SerialEventCityInfoDirty.Add( OnCityUpdate );
+-- War declared or peace made: update the red outlines
+if Events.WarStateChanged ~= nil then
+	Events.WarStateChanged.Add( OnCityUpdate );
+end
 -- A city-state changed ally: banners need to swap their ally icon
 if Events.MinorAlliesChanged ~= nil then
 	Events.MinorAlliesChanged.Add( OnCityUpdate );

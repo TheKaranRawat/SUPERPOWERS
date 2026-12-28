@@ -4,7 +4,7 @@
 <!-- civ icon background -->
   
 
-  <Image Anchor="L,B"  Offset="455,0"  Texture="assets/UI/Art/UnitPanel/BottomLeft128x224.dds" Size="128,224"/>
+  <Image Anchor="L,B"  Offset="485,30"  Texture="assets/UI/Art/UnitPanel/BottomLeft128x224.dds" Size="128,224" Hidden="1"/>
 
   <!-- Unit Actions Secondary 522Back -->
 
@@ -21,7 +21,7 @@
 	
   <!-- Worker Action Panel  -->
 
-  <Grid Anchor="L,B" Offset="106,170" Size="280,180" Padding="0,0" Style="Grid9DetailFive140" Hidden="0" ID="WorkerActionPanel" ConsumeMouse="1">
+  <Grid Anchor="L,B" Offset="136,200" Size="280,180" Padding="0,0" Style="Grid9DetailFive140" Hidden="0" ID="WorkerActionPanel" ConsumeMouse="1">
     <TextButton Offset="30,25" Anchor="R,T" AnchorSide="I.I" Font="TwCenMT14" ColorSet="Beige_Black_Alpha" String="TXT_KEY_EDIT_BUTTON" ToolTip="TXT_KEY_EDIT_BUTTON" FontStyle="Shadow" MouseOverStyle="SoftShadow" ConsumeMouse="1" ID="EditButton" />
 
 	  
@@ -46,14 +46,14 @@
 
 
 
-  <Grid Anchor="L,B" Offset="200,135" Size="280,210" Padding="0,0" Style="Grid9DetailFive140" Hidden="1" ID="" ConsumeMouse="1">
+  <Grid Anchor="L,B" Offset="230,165" Size="280,210" Padding="0,0" Style="Grid9DetailFive140" Hidden="1" ID="" ConsumeMouse="1">
     <Label Anchor="C,T" Offset="0,18" Font="TwCenMT20" String="TXT_KEY_UPANEL_UNIT_PROMOTED"  FontStyle="Shadow"  />
     <FlipAnim Size="64,64" Offset="28,-14" Anchor="L,T" Columns="4" Speed="10" Pause=".5" StepSize="64,64" FrameCount="8" Texture="assets\UI\Art\Notification\PromotionAnimation.dds" />
   </Grid>
 
   <!-- UNIT PROMOTED needs to be DELETED after the top is implemented -->
 
-  <GridButton ID="PromotionButton" Size="266,32" Anchor="L,B" Offset="220,180"  ToolTip="TXT_KEY_UPANEL_UNIT_PROMOTED_TT"  Hidden="1">
+  <GridButton ID="PromotionButton" Size="266,32" Anchor="L,B" Offset="250,210"  ToolTip="TXT_KEY_UPANEL_UNIT_PROMOTED_TT"  Hidden="1">
     <GridData Style="Grid9DarkBlue8Button" />
     <Label Anchor="C,C" Offset="0,0" Font="TwCenMT20" String="TXT_KEY_UPANEL_UNIT_PROMOTED"  FontStyle="Shadow"  />
     <FlipAnim Size="64,64" Offset="6,-4" Anchor="L,C" Columns="4" Speed="10" Pause=".5" StepSize="64,64" FrameCount="8" Texture="assets\UI\Art\Notification\PromotionAnimation.dds" />
@@ -67,19 +67,12 @@
 
   <!-- Background -->
   <!-- Background shadow: largest and faintest first -->
-  <Grid Anchor="L,B" Offset="-37,-39" Size="508,246" Padding="0,0" Style="Grid9DetailFive140" Color="0,0,0,8" />
-<Grid Anchor="L,B" Offset="-37,-39" Size="507,245" Padding="0,0" Style="Grid9DetailFive140" Color="0,0,0,11" />
-<Grid Anchor="L,B" Offset="-37,-39" Size="506,244" Padding="0,0" Style="Grid9DetailFive140" Color="0,0,0,14" />
-<Grid Anchor="L,B" Offset="-37,-39" Size="505,243" Padding="0,0" Style="Grid9DetailFive140" Color="0,0,0,17" />
-<Grid Anchor="L,B" Offset="-37,-39" Size="504,242" Padding="0,0" Style="Grid9DetailFive140" Color="0,0,0,20" />
-<Grid Anchor="L,B" Offset="-37,-39" Size="503,241" Padding="0,0" Style="Grid9DetailFive140" Color="0,0,0,23" />
-<Grid Anchor="L,B" Offset="-37,-39" Size="502,240" Padding="0,0" Style="Grid9DetailFive140" Color="0,0,0,26" />
-<Grid Anchor="L,B" Offset="-37,-39" Size="501,239" Padding="0,0" Style="Grid9DetailFive140" Color="0,0,0,29" />
-
+    <!-- Background shadow: one texture behind the panel and portrait -->
+  <Image Anchor="L,B" Offset="0,7" Size="556,299" Texture="panel_shadow.dds" ID="PanelShadow" />
   <!-- Original background (unchanged, keep its children and </Grid>) -->
-  <Grid Anchor="L,B" Offset="-37,-39" Size="500,238" Padding="0,0" Style="Grid9DetailFive140" Color="255,255,255,220" Hidden="0" ConsumeMouse="1">
+  <Grid Anchor="L,B" Offset="125,30" Size="368,199" Padding="0,0" Style="Grid9DetailFive140" Color="255,255,255,220" Hidden="0" ConsumeMouse="1">
 	<!-- civ icon -->
-	<Image Anchor="L,B" Offset="250,119	" Size="32,32" Color="White.0" Texture="IconFrame64.dds"  Hidden="1" ID="BackgroundCivFrame">
+	<Image Anchor="L,B" Offset="118,80" Size="32,32" Color="White.0" Texture="IconFrame64.dds"  Hidden="1" ID="BackgroundCivFrame">
 		<Image Anchor="C,C" Offset="0,0" Size="128,128" Color="White.128" Texture="CivSymbolsColor.dds"  ID="BackgroundCivSymbol"/>
 	</Image>
 
@@ -87,7 +80,7 @@
 
       <!-- Next/Prev Unit -->
       <Box Anchor="R,T" Size="346,22" Offset="10,-28" Color="White.0" >
-        <Button ID="UnitNameButton" Anchor="R,C" Size="230,22">
+        <Button ID="UnitNameButton" Anchor="R,C" Offset="20,0" Size="230,22">
           <Label ID="UnitName" String="TXT_KEY_UPANEL_UNIT_NAME" Anchor="L,C" Offset="0,-4" Font="TwCenMT24" ColorSet="Beige_Black_Alpha" FontStyle="SoftShadow" ToolTip="TXT_KEY_CURRENTLY_SELECTED_UNIT"/>
         </Button>
 		
@@ -114,30 +107,28 @@
           <TextureBar Anchor="L,T"  Offset="3,2"  Texture="assets/UI/Art/UnitPanel/XPmeter.dds" Size="269,7" ID="XPMeter"/>
         </Grid>
 		
-		<!--MOVEMENT -->
-
-        <Grid Anchor="R,C" Offset="0,0" Size="260,27" Padding="0,0" Style="Grid9FrameTurns" ID="UnitMovementBox">
-          <TextButton Anchor="R,C" String="000" ID="UnitStatMovement"  Offset="10,-2" ToolTip="TXT_KEY_UPANEL_MOVEMENT_TT"/>
-          <TextButton Anchor="R,C" Offset="90,-2"  String="TXT_KEY_UPANEL_MOVEMENT" ID="UnitStatNameMovement" ToolTip="TXT_KEY_UPANEL_MOVEMENT_TT" />
-
-          <!-- UNIT IS OUT OF MOVES -->
-          <Grid Anchor="R,C" Offset="2,0" Size="260,27" Padding="0,0" Style="Grid9Frame27SquareBlack" Hidden="1" ID="UnitStatusInfo">
-            <Label Anchor="C,C" Offset="0,-1"  String="TXT_KEY_UPANEL_UNIT_NO_MOVES" Font="TwCenMT18" ColorSet="Red_Black" FontStyle="Shadow" />
-          </Grid>
-
-        </Grid>
-		
-		<!--STRENGTH-->
-        <Grid Anchor="R,C" Offset="0,0" Size="260,27" Padding="0,0" Style="Grid9FrameTurns" ID="UnitStrengthBox" >
-          <TextButton Anchor="R,C" String="000" ID="UnitStatStrength" Offset="10,-2"  ToolTip="TXT_KEY_UPANEL_STRENGTH_TT" />
-          <TextButton Anchor="R,C" Offset="90,-2" String="TXT_KEY_UPANEL_STRENGTH" ID="UnitStatNameStrength" ToolTip="TXT_KEY_UPANEL_STRENGTH_TT" />
+		<!-- STATS: one row, values and icons only -->
+        <Grid Anchor="R,C" Offset="0,0" Size="260,27" Padding="0,0" Style="Grid9FrameTurns">
+          <Stack Anchor="C,C" Offset="9,0" StackGrowth="Right" Padding="12" ID="UnitStatStack">
+            <Box Anchor="L,C" Size="85,27" Color="255,255,255,0" ID="UnitMovementBox">
+              <TextButton Anchor="C,C" Offset="0,-2" String="000" ID="UnitStatMovement" ToolTip="TXT_KEY_UPANEL_MOVEMENT_TT" />
+            </Box>
+            <Box Anchor="L,C" Size="85,27" Color="255,255,255,0" ID="UnitStrengthBox">
+              <TextButton Anchor="C,C" Offset="0,-2" String="000" ID="UnitStatStrength" ToolTip="TXT_KEY_UPANEL_STRENGTH_TT" />
+            </Box>
+            <Box Anchor="L,C" Size="85,27" Color="255,255,255,0" ID="UnitRangedAttackBox">
+              <TextButton Anchor="C,C" Offset="0,-2" String="000" ID="UnitStatRangedAttack" ToolTip="TXT_KEY_UPANEL_RANGED_ATTACK_TT" />
+            </Box>
+          </Stack>
         </Grid>
 
-		<!--RANGED-->
-        <Grid Anchor="R,C" Offset="0,0" Size="260,27" Padding="0,0" Style="Grid9FrameTurns" ID="UnitRangedAttackBox" >
-          <TextButton Anchor="R,C" String="000" ID="UnitStatRangedAttack"  Offset="10,-2" ToolTip="TXT_KEY_UPANEL_RANGED_ATTACK_TT" />
-          <TextButton Anchor="R,C" Offset="90,-2"  String="TXT_KEY_UPANEL_RANGED_ATTACK" ID="UnitStatNameRangedAttack" ToolTip="TXT_KEY_UPANEL_RANGED_ATTACK_TT" />
-        </Grid>
+        <!-- Not shown; kept because the Lua still refers to these -->
+        <Container Size="0,0" Hidden="1">
+          <TextButton ID="UnitStatNameMovement" String="TXT_KEY_UPANEL_MOVEMENT" />
+          <TextButton ID="UnitStatNameStrength" String="TXT_KEY_UPANEL_STRENGTH" />
+          <TextButton ID="UnitStatNameRangedAttack" String="TXT_KEY_UPANEL_RANGED_ATTACK" />
+          <Box Size="0,0" ID="UnitStatusInfo" />
+        </Container>
 
       </Stack>
 
@@ -169,48 +160,32 @@
   <Instance Name="Upgrade" >
   </Instance>
 
-  <Box Anchor="L,B" Size="166,128" Offset="0,0" Color="PlayerColor2,200" Hidden="1" />
+  <Box Anchor="L,B" Size="166,128" Offset="30,30" Color="PlayerColor2,200" Hidden="1" />
 
 
   <!-- Unit Portrait  -->
 
-  <Image Anchor="L,B" Offset="-6.6" Size="128,128" Texture="CitizenFrame128.dds" />
-  
-  <!-- Frame shadow -->
-  <Image Anchor="L,B" Offset="18,12" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,3" />
-  <Image Anchor="L,B" Offset="17,11" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,3" />
-  <Image Anchor="L,B" Offset="16,11" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,4" />
-  <Image Anchor="L,B" Offset="15,10" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,4" />
-  <Image Anchor="L,B" Offset="14,9" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,5" />
-  <Image Anchor="L,B" Offset="13,9" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,5" />
-  <Image Anchor="L,B" Offset="12,8" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,6" />
-  <Image Anchor="L,B" Offset="11,7" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,6" />
-  <Image Anchor="L,B" Offset="10,7" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,7" />
-  <Image Anchor="L,B" Offset="9,6" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,7" />
-  <Image Anchor="L,B" Offset="8,5" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,8" />
-  <Image Anchor="L,B" Offset="7,5" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,8" />
-  <Image Anchor="L,B" Offset="6,4" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,9" />
-  <Image Anchor="L,B" Offset="5,3" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,9" />
-  <Image Anchor="L,B" Offset="4,3" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,10" />
-  <Image Anchor="L,B" Offset="3,2" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,10" />
-  <Image Anchor="L,B" Offset="2,1" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,11" />
-  <Image Anchor="L,B" Offset="1,1" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" Color="0,0,0,11" />
+    <!-- Portrait drop shadow -->
+    <Image Anchor="L,B" Offset="15,-3" Size="256,256" Texture="256x256Frame.dds" Color="0,0,0,140" />
 
-  <!-- Original frame -->
-  <Image Anchor="L,B" Offset="0,0" Texture="assets\UI\Art\UnitPanel\UnitPanel.dds" Size="550,256" />
-    <Image Anchor="L,B" Offset="-26,-23" Size="256,256" Texture="UnitPortraitsAncientMedieval.dds" ID="UnitPortrait" Hidden="0" Disabled="1" ToolTip="TXT_KEY_CURRENTLY_SELECTED_UNIT" />
-    <Button Anchor="L,B" Offset="-28,-23" Size="256,225" ID="UnitPortraitButton" Hidden="0" Disabled="0"/>
-    <Image Size="54,54" Offset="0,0" Anchor="L,B"  Texture="Assets/UI/Art/UnitPanel/UnitTypeFrame.dds" ID="UnitTypeFrame">
+    <!-- Portrait ring: adjust Offset to line it up -->
+    <Image Anchor="L,B" Offset="4,7" Size="256,256" Texture="256x256Frame.dds" Hidden="0" ID="PortraitRing" />
+    <Image Anchor="L,B" Offset="4,7" Size="256,256" Texture="UnitPortraitsAncientMedieval.dds" ID="UnitPortrait" Hidden="0" Disabled="1" ToolTip="TXT_KEY_CURRENTLY_SELECTED_UNIT" />
+    <Button Anchor="L,B" Offset="2,7" Size="256,225" ID="UnitPortraitButton" Hidden="0" Disabled="0"/>
+    <Image Size="54,54" Offset="30,30" Anchor="L,B"  Texture="Assets/UI/Art/UnitPanel/UnitTypeFrame.dds" ID="UnitTypeFrame" Hidden="1">
         <Image Size="38,38" Offset="0,0" Anchor="C,C" Color="PlayerColor2,255"  Texture="Assets/UI/Art/UnitPanel/unitbackteamcolor.dds" ID="UnitIconBackground" />
         <Image Size="38,38" TextureOffset="0,39" Anchor="C,C"  Texture="Assets/UI/Art/UnitPanel/unitbackteamcolor.dds" />
         <Image Size="32,32" Anchor="C,C"  Texture="Assets/UI/Art/Icons/Units/UnitFlagAtlasWhite.dds" Color="Black,128" ID="UnitIconShadow" />
         <Image Size="32,32" Offset="-1,-1" Anchor="C,C" Color="PlayerColor1"  Texture="Assets/UI/Art/Icons/Units/UnitFlagAtlasWhite.dds"  ID="UnitIcon" ToolTip="TXT_KEY_CURRENTLY_SELECTED_UNIT" />
     </Image>
 
+    <!-- Stop Automation button: Offset is "from left,from bottom" -->
+    <Container Anchor="L,B" Offset="218,77" Size="36,36" ID="AutomationSlot" />
+
     <!-- primary actions -->
     <!-- Action Button Stacks 72 -->
-    <Stack Offset="225,206" Anchor="L,B" StackGrowth="Left" ID="BuildStack" Padding="2"/>
-    <Stack Offset="460,6"  Anchor="L,B" StackGrowth="Bottom" ID="SecondaryStack" Padding="2" Hidden="1" />
+    <Stack Offset="255,236" Anchor="L,B" StackGrowth="Left" ID="BuildStack" Padding="2"/>
+    <Stack Offset="490,36"  Anchor="L,B" StackGrowth="Bottom" ID="SecondaryStack" Padding="2" Hidden="1" />
     <Stack Offset="295,26"   Anchor="R,B" StackGrowth="Left" ID="PrimaryStack" Padding="1">
 
     <!-- Secondary Actions  -->
@@ -262,7 +237,7 @@
   <!-- Health Bar  -->
 
 
-  <Image Anchor="L,B"  Offset="447,1"  Texture="assets/UI/Art/UnitPanel/HealthBarBlack.dds" Size="17,127" ToolTip="TXT_KEY_UPANEL_HEALTH"  Hidden="1" ID="HealthBar">
+  <Image Anchor="L,B"  Offset="477,31"  Texture="assets/UI/Art/UnitPanel/HealthBarBlack.dds" Size="17,127" ToolTip="TXT_KEY_UPANEL_HEALTH"  Hidden="1" ID="HealthBar">
     <Image Anchor="C,B"  Offset="-1,2"  Texture="assets/UI/Art/UnitPanel/HealthBarGreen.dds" Size="9,122" Hidden="1" ID="GreenBar"/>
     <Image Anchor="C,B"  Offset="-1,2"  Texture="assets/UI/Art/UnitPanel/HealthBarYellow.dds" Size="9,122" Hidden="1" ID="YellowBar"/>
     <Image Anchor="C,B"  Offset="-1,2" Color="255.255.255.100" Texture="assets/UI/Art/UnitPanel/HealthBarRed.dds" Size="14,30" Hidden="1" ID="RedBar">

@@ -2,6 +2,22 @@
 chcp 65001 >nul
 setlocal EnableExtensions EnableDelayedExpansion
 title SUPERPOWER INSTALLER
+
+REM ============================================================
+REM  SETTINGS - things removed before installing
+REM  Put each name in "quotes", separated by spaces.
+REM  Do not use wildcards (* or ?).
+REM ============================================================
+
+REM Folders removed from Civ 5\Assets\DLC
+set "REMOVE_DLC_FOLDERS="MP_MODSPACK" "UI_MainMenu""
+
+REM Files removed from the Civ 5 root folder
+set "REMOVE_ROOT_FILES="d3d11.dll" "d3d9.dll" "dxgi.dll" "dxgi_real.dll" "dxvk.conf""
+
+REM Folders removed from the Civ 5 root folder (with everything inside)
+set "REMOVE_ROOT_FOLDERS="Plugin\FXAA""
+
 cd /d "%~dp0"
 set "SCRIPT_DIR=%~dp0"
 if "%SCRIPT_DIR:~-1%"=="\" set "SCRIPT_DIR=%SCRIPT_DIR:~0,-1%"
@@ -17,15 +33,12 @@ if not "%errorlevel%"=="0" (
     echo.
     echo  ==========================================================
     echo    Administrator rights are needed.
-    echo    A Windows prompt will appear - please click YES.
+    echo    Close this window, right-click this file and choose
+    echo    "Run as administrator".
     echo  ==========================================================
     echo.
-    powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -Verb RunAs" >nul 2>&1
-    if not "!errorlevel!"=="0" (
-        call :fail "STEP 0 - Administrator rights" "Could not restart as administrator. Right-click this file and choose Run as administrator."
-        exit /b 1
-    )
-    exit /b 0
+    pause
+    exit /b 1
 )
 
 REM Make the console window bigger (ignored by some terminals)
@@ -225,34 +238,48 @@ echo.
 echo   Target: !DLC!
 echo.
 
-for %%F in (MP_MODSPACK UI_MainMenu) do (
-    if exist "!DLC!\%%F\" (
-        echo   Found old %%F - deleting...
-        rmdir /s /q "!DLC!\%%F" >nul 2>&1
-        if exist "!DLC!\%%F\" (
-            call :fail "STEP 3 - Removing old installation folders" "Could not delete !DLC!\%%F. Close Civ 5 and any open Explorer windows, then try again."
+for %%F in (%REMOVE_DLC_FOLDERS%) do if not "%%~F"=="" if not "%%~F"=="." (
+    if exist "!DLC!\%%~F\" (
+        echo   Found old %%~F - deleting...
+        rmdir /s /q "!DLC!\%%~F" >nul 2>&1
+        if exist "!DLC!\%%~F\" (
+            call :fail "STEP 3 - Removing old installation folders" "Could not delete !DLC!\%%~F. Close Civ 5 and any open Explorer windows, then try again."
             exit /b 1
         )
-        echo   [OK] Deleted old %%F
+        echo   [OK] Deleted old %%~F
     ) else (
-        echo   [OK] No existing %%F - nothing to delete
+        echo   [OK] No existing %%~F - nothing to delete
     )
 )
 echo.
 echo   Target: !CIV5!
 echo.
 
-for %%F in (d3d11.dll d3d9.dll dxgi.dll dxgi_real.dll dxvk.conf) do (
-    if exist "!CIV5!\%%F" (
-        echo   Found %%F - deleting...
-        del /f /q /a "!CIV5!\%%F" >nul 2>&1
-        if exist "!CIV5!\%%F" (
-            call :fail "STEP 3 - Removing old files" "Could not delete !CIV5!\%%F. Close Civ 5 and try again."
+for %%F in (%REMOVE_ROOT_FILES%) do if not "%%~F"=="" (
+    if exist "!CIV5!\%%~F" (
+        echo   Found %%~F - deleting...
+        del /f /q /a "!CIV5!\%%~F" >nul 2>&1
+        if exist "!CIV5!\%%~F" (
+            call :fail "STEP 3 - Removing old files" "Could not delete !CIV5!\%%~F. Close Civ 5 and try again."
             exit /b 1
         )
-        echo   [OK] Deleted %%F
+        echo   [OK] Deleted %%~F
     ) else (
-        echo   [OK] No existing %%F - nothing to delete
+        echo   [OK] No existing %%~F - nothing to delete
+    )
+)
+
+for %%F in (%REMOVE_ROOT_FOLDERS%) do if not "%%~F"=="" if not "%%~F"=="." (
+    if exist "!CIV5!\%%~F\" (
+        echo   Found folder %%~F - deleting...
+        rmdir /s /q "!CIV5!\%%~F" >nul 2>&1
+        if exist "!CIV5!\%%~F\" (
+            call :fail "STEP 3 - Removing old folders" "Could not delete !CIV5!\%%~F. Close Civ 5 and try again."
+            exit /b 1
+        )
+        echo   [OK] Deleted folder %%~F
+    ) else (
+        echo   [OK] No existing folder %%~F - nothing to delete
     )
 )
 echo.
@@ -402,7 +429,9 @@ if defined CIV5 set "DLC=!CIV5!\Assets\DLC"
 
 REM --- Cache location (real My Documents, handles OneDrive redirection) ---
 set "DOCS="
-for /f "usebackq delims=" %%D in (`powershell -NoProfile -Command "[Environment]::GetFolderPath('MyDocuments')"`) do set "DOCS=%%D"
+for /f "tokens=2,*" %%A in ('reg query "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders" /v Personal 2^>nul ^| findstr /i "Personal"') do set "DOCS=%%B"
+REM Expand values such as %%USERPROFILE%%
+if defined DOCS call set "DOCS=!DOCS!"
 if not defined DOCS set "DOCS=%USERPROFILE%\Documents"
 set "CACHE=!DOCS!\My Games\Sid Meier's Civilization 5\cache"
 

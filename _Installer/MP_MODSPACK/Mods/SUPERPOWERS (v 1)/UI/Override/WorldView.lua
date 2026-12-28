@@ -866,13 +866,28 @@ Events.InterfaceModeChanged.Add( function()
 end );
 
 ---------------- ATTACK READY ICON ----------------
--- Shown below the cursor while the selected military unit still has an attack
--- (or, for the fighters in AIR_SWEEP_UNIT_CLASSES, an air sweep) left.
+-- Shown below the cursor while the selected unit still has an attack (or air sweep) left.
+-- Only for aircraft, and land/naval military units with multiple attacks.
 -- Local display only, nothing is sent over the network.
 local ATTACK_ICON_Y_OFFSET = 18;		-- pixels below the cursor
 local ATTACK_ICON_X_OFFSET = 0;			-- positive = right, negative = left
 local ATTACK_ICON_REFRESH = 0.2;		-- seconds between unit state checks
 local eOnlyDefensive = GameInfoTypes.PROMOTION_ONLY_DEFENSIVE;
+
+-- Promotions that grant extra attacks (Blitz, Logistics, etc.), read once at load
+local tExtraAttackPromotions = {};
+for promotion in GameInfo.UnitPromotions() do
+	if promotion.ExtraAttacks > 0 then
+		table.insert( tExtraAttackPromotions, promotion.ID );
+	end
+end
+
+local function HasMultipleAttacks( unit )
+	for _, ePromotion in ipairs( tExtraAttackPromotions ) do
+		if unit:IsHasPromotion( ePromotion ) then return true; end
+	end
+	return false;
+end
 
 local function HasAttackLeft( unit )
 	-- Sweeps and attacks both need moves and an unused attack
@@ -881,10 +896,15 @@ local function HasAttackLeft( unit )
 	-- Fighters: an air sweep is still available
 	if IsSweepUnit( unit ) then return true; end
 
-	-- Air units and nukes may have no melee strength, so check those too
-	local info = GameInfo.Units[unit:GetUnitType()];
-	local bNuke = info ~= nil and info.NukeDamageLevel > -1;
-	if not (bNuke or unit:IsCombatUnit() or unit:GetBaseRangedCombatStrength() > 0) then return false; end
+	if unit:GetDomainType() == DomainTypes.DOMAIN_AIR then
+		-- Nukes have no combat strength; other aircraft need ranged strength
+		local info = GameInfo.Units[unit:GetUnitType()];
+		local bNuke = info ~= nil and info.NukeDamageLevel > -1;
+		if not (bNuke or unit:GetBaseRangedCombatStrength() > 0) then return false; end
+	else
+		-- Land and naval: military units with more than one attack only
+		if not (unit:IsCombatUnit() and HasMultipleAttacks( unit )) then return false; end
+	end
 
 	return not (eOnlyDefensive and unit:IsHasPromotion( eOnlyDefensive ));
 end
@@ -899,7 +919,8 @@ local function UpdateAttackIcon( fDTime )
 	if fAttackIconTimer <= 0 then
 		fAttackIconTimer = ATTACK_ICON_REFRESH;
 		local unit = UI.GetHeadSelectedUnit();
-		icon:SetHide( not (unit and HasAttackLeft( unit )) );
+		local bShow = unit ~= nil and HasAttackLeft( unit );
+		icon:SetHide( not bShow );
 	end
 
 	if not icon:IsHidden() then

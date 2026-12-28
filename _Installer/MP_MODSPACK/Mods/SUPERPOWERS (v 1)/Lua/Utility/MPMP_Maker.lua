@@ -120,6 +120,11 @@ local audioTableDefines = {
 	"Audio_Sounds"
 }
 
+-- files removed from the finished pack, relative to MP_MODSPACK
+local filesToDelete = {
+	"Mods\\SUPERPOWERS (v 1)\\UI\\Override\\InGame.lua",
+}
+
 function CreateMP()
 
 	print2 ("Deleting previous ModPack if exist...")
@@ -530,7 +535,13 @@ local function OnUpdate()
 	if framesLeft > 0 then return end
 	ContextPtr:ClearUpdate()
 
-	local ok, err = pcall(CreateMP)
+	local ok, err = pcall(function()
+		CreateMP()
+		-- final step, after everything has been built
+		for _, file in ipairs(filesToDelete) do
+			if not Game.DeleteFileMPMP(file) then error("could not delete " .. file) end
+		end
+	end)
 	isBusy = false
 	if ok then
 		Notify("Modpack finished. Quit the game completely, then restart it.")

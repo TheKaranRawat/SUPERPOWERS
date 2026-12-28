@@ -768,8 +768,8 @@ Controls.UsPocketLuxury:SetVoid1( 1 );
 if (not Game.IsOption("GAMEOPTION_NO_LEAGUES")) then
 	g_SubStacks[ tostring( Controls.UsPocketVote		) ] = Controls.UsPocketVoteStack;
 	g_SubStacks[ tostring( Controls.ThemPocketVote		) ] = Controls.ThemPocketVoteStack;
-	g_SubLabels[ tostring( Controls.UsPocketVote		) ] = Locale.ConvertTextKey( "TXT_KEY_TRADE_ITEM_VOTES" );
-	g_SubLabels[ tostring( Controls.ThemPocketVote		) ] = Locale.ConvertTextKey( "TXT_KEY_TRADE_ITEM_VOTES" );
+	g_SubLabels[ tostring( Controls.UsPocketVote		) ] = "[ICON_INFLUENCE] " .. Locale.ConvertTextKey( "TXT_KEY_TRADE_ITEM_VOTES" );
+	g_SubLabels[ tostring( Controls.ThemPocketVote		) ] = "[ICON_INFLUENCE] " .. Locale.ConvertTextKey( "TXT_KEY_TRADE_ITEM_VOTES" );
 
 	Controls.UsPocketVote:SetVoid1( 1 );
 end
@@ -1611,6 +1611,11 @@ function ResetDisplay()
 			    strString = pResource.IconString .. " " .. Locale.ConvertTextKey(pResource.Description) .. " (" .. iResourceCount .. ")";
                 instance.Button:SetText( strString );
                 LuxuryBonus_DecorateTradeItem( instance.Button, strString, resType, g_iUs );
+				if instance.OwnedHighlight then
+					local bOwned = g_LuxuryList[ resType ] == true and Players[g_iUs]:GetNumResourceAvailable(resType, true) > 0;
+					instance.OwnedHighlight:SetSizeVal(instance.Button:GetSizeX(), instance.Button:GetSizeY());
+					instance.OwnedHighlight:SetHide(not bOwned);
+				end
             else
                 instance.Button:SetHide( true );
             end
@@ -1647,6 +1652,36 @@ function ResetDisplay()
     end
    
    
+    ----------------------------------------------------------------------------------
+    -- Hide luxury and strategic trading while either side has denounced the other
+    ----------------------------------------------------------------------------------
+    local bWeDenounced   = g_pUs:IsDenouncingPlayer(g_iThem);
+    local bTheyDenounced = g_pThem:IsDenouncingPlayer(g_iUs);
+    local bDenounced     = bWeDenounced or bTheyDenounced;
+    print("Trade denounce check: us=" .. tostring(bWeDenounced) .. " them=" .. tostring(bTheyDenounced));
+
+    -- the luxury button stays, to carry the embargo label
+    Controls.UsPocketLuxury:SetHide( false );
+    Controls.ThemPocketLuxury:SetHide( false );
+    Controls.UsPocketStrategic:SetHide( bDenounced );
+    Controls.ThemPocketStrategic:SetHide( bDenounced );
+
+    if( bDenounced ) then
+        for _, button in ipairs( { Controls.UsPocketLuxury, Controls.ThemPocketLuxury } ) do
+            button:SetDisabled( true );
+            button:GetTextControl():SetColorByName( "Beige_Black" );
+            button:SetText( "[ICON_BLOCKADED] [COLOR_NEGATIVE_TEXT]TRADE EMBARGO[ENDCOLOR]" );
+            button:SetToolTipString( "No luxury or strategic trading while a denouncement is active." );
+        end
+
+        -- collapse the sublists too, in case one was left open
+        Controls.UsPocketLuxuryStack:SetHide( true );
+        Controls.ThemPocketLuxuryStack:SetHide( true );
+        Controls.UsPocketStrategicStack:SetHide( true );
+        Controls.ThemPocketStrategicStack:SetHide( true );
+    end
+
+
     ---------------------------------------------------------------------------------- 
     -- Votes
     ----------------------------------------------------------------------------------
@@ -1662,14 +1697,14 @@ function ResetDisplay()
 			Controls.UsPocketVote:GetTextControl():SetColorByName("Beige_Black");
 			Controls.UsPocketVote:SetToolTipString( Locale.ConvertTextKey( "TXT_KEY_DIPLO_VOTE_TRADE_YES" ) .. sTooltipDetails);
 			if ( Controls.UsPocketVoteStack:IsHidden() ) then
-				Controls.UsPocketVote:SetText( "[ICON_PLUS]" .. Locale.ConvertTextKey( "TXT_KEY_TRADE_ITEM_VOTES" ));
+				Controls.UsPocketVote:SetText( "[ICON_PLUS]" .. "[ICON_INFLUENCE] " .. Locale.ConvertTextKey( "TXT_KEY_TRADE_ITEM_VOTES" ));
 			else
-				Controls.UsPocketVote:SetText( "[ICON_MINUS]" .. Locale.ConvertTextKey( "TXT_KEY_TRADE_ITEM_VOTES" ));
+				Controls.UsPocketVote:SetText( "[ICON_MINUS]" .. "[ICON_INFLUENCE] " .. Locale.ConvertTextKey( "TXT_KEY_TRADE_ITEM_VOTES" ));
 			end
 		else
 			Controls.UsPocketVote:GetTextControl():SetColorByName("Gray_Black");
 			Controls.UsPocketVote:SetToolTipString( Locale.ConvertTextKey( "TXT_KEY_DIPLO_VOTE_TRADE_NO" ) .. sTooltipDetails);
-			Controls.UsPocketVote:SetText( Locale.ConvertTextKey( "TXT_KEY_TRADE_ITEM_VOTES" ));
+			Controls.UsPocketVote:SetText( "[ICON_INFLUENCE] " .. Locale.ConvertTextKey( "TXT_KEY_TRADE_ITEM_VOTES" ));
 		end
 		
 		RefreshPocketVotes(0);
@@ -1680,14 +1715,14 @@ function ResetDisplay()
 			Controls.ThemPocketVote:GetTextControl():SetColorByName("Beige_Black");
 			Controls.ThemPocketVote:SetToolTipString( Locale.ConvertTextKey( "TXT_KEY_DIPLO_VOTE_TRADE_YES_THEM" ) .. sTooltipDetails);
 			if ( Controls.ThemPocketVoteStack:IsHidden() ) then
-				Controls.ThemPocketVote:SetText( "[ICON_PLUS]" .. Locale.ConvertTextKey( "TXT_KEY_TRADE_ITEM_VOTES" ));
+				Controls.ThemPocketVote:SetText( "[ICON_PLUS]" .. "[ICON_INFLUENCE] " .. Locale.ConvertTextKey( "TXT_KEY_TRADE_ITEM_VOTES" ));
 			else
-				Controls.ThemPocketVote:SetText( "[ICON_MINUS]" .. Locale.ConvertTextKey( "TXT_KEY_TRADE_ITEM_VOTES" ));
+				Controls.ThemPocketVote:SetText( "[ICON_MINUS]" .. "[ICON_INFLUENCE] " .. Locale.ConvertTextKey( "TXT_KEY_TRADE_ITEM_VOTES" ));
 			end
 		else
 			Controls.ThemPocketVote:GetTextControl():SetColorByName("Gray_Black");
 			Controls.ThemPocketVote:SetToolTipString( Locale.ConvertTextKey( "TXT_KEY_DIPLO_VOTE_TRADE_NO_THEM" ) .. sTooltipDetails);
-			Controls.ThemPocketVote:SetText( Locale.ConvertTextKey( "TXT_KEY_TRADE_ITEM_VOTES" ));
+			Controls.ThemPocketVote:SetText( "[ICON_INFLUENCE] " .. Locale.ConvertTextKey( "TXT_KEY_TRADE_ITEM_VOTES" ));
 		end
    
     else
@@ -2072,7 +2107,7 @@ function DisplayDeal()
                     local row = GameInfo.Resources[ data1 ];
                     g_UsTableResources[ data1 ].Button:SetText( row.IconString .. " " .. Locale.ConvertTextKey( row.Description ) );
                     g_UsTableResources[ data1 ].AmountEdit:SetText( data2 );
-                    LuxuryBonus_DecorateTableItem( g_UsTableResources[ data1 ], duration, data1, g_iUs, true );
+                    LuxuryBonus_DecorateTableItem( g_UsTableResources[ data1 ], duration, data1, g_iUs );
                 end
             else
 				
@@ -3509,7 +3544,7 @@ else
         controlTable.CivSymbol:SetHide( true );
         controlTable.CivIconBG:SetHide( true );
         controlTable.CivIconShadow:SetHide( true );
-        controlTable.Name:SetText( "TRADE EMBARGO" );
+        controlTable.Name:SetText( "[ICON_LOCKED] TRADE EMBARGO" );
         controlTable.Button:SetVoids( isUs, EMBARGO );
         controlTable.Button:RegisterCallback( Mouse.eLClick, ShowOtherPlayerChooser );
     end
@@ -3521,6 +3556,22 @@ Controls.UsMakePeaceDuration:LocalizeAndSetText( "TXT_KEY_DIPLO_TURNS", 10 );
 Controls.UsDeclareWarDuration:LocalizeAndSetText( "TXT_KEY_DIPLO_TURNS", 10 );
 Controls.ThemMakePeaceDuration:LocalizeAndSetText( "TXT_KEY_DIPLO_TURNS", 10 );
 Controls.ThemDeclareWarDuration:LocalizeAndSetText( "TXT_KEY_DIPLO_TURNS", 10 );
+
+-- Icon prefixes for the pocket labels that are not rewritten on refresh
+Controls.UsPocketAllowEmbassy:SetText( "[ICON_DIPLOMAT] " .. Locale.ConvertTextKey( "TXT_KEY_DIPLO_ALLOW_EMBASSY" ) );
+Controls.ThemPocketAllowEmbassy:SetText( "[ICON_DIPLOMAT] " .. Locale.ConvertTextKey( "TXT_KEY_DIPLO_ALLOW_EMBASSY" ) );
+Controls.UsPocketOpenBorders:SetText( "[ICON_TOURISM] " .. Locale.ConvertTextKey( "TXT_KEY_DIPLO_OPEN_BORDERS" ) );
+Controls.ThemPocketOpenBorders:SetText( "[ICON_TOURISM] " .. Locale.ConvertTextKey( "TXT_KEY_DIPLO_OPEN_BORDERS" ) );
+Controls.UsPocketDefensivePact:SetText( "[ICON_STRENGTH] " .. Locale.ConvertTextKey( "TXT_KEY_DIPLO_DEF_PACT" ) );
+Controls.ThemPocketDefensivePact:SetText( "[ICON_STRENGTH] " .. Locale.ConvertTextKey( "TXT_KEY_DIPLO_DEF_PACT" ) );
+Controls.UsPocketResearchAgreement:SetText( "[ICON_RESEARCH] " .. Locale.ConvertTextKey( "TXT_KEY_DIPLO_RESCH_AGREEMENT" ) );
+Controls.ThemPocketResearchAgreement:SetText( "[ICON_RESEARCH] " .. Locale.ConvertTextKey( "TXT_KEY_DIPLO_RESCH_AGREEMENT" ) );
+Controls.UsPocketCities:SetText( "[ICON_CITY_STATE] " .. Locale.ConvertTextKey( "TXT_KEY_DIPLO_CITIES" ) );
+Controls.ThemPocketCities:SetText( "[ICON_CITY_STATE] " .. Locale.ConvertTextKey( "TXT_KEY_DIPLO_CITIES" ) );
+Controls.UsPocketOtherPlayerPeace:SetText( "[ICON_PEACE] " .. Locale.ConvertTextKey( "TXT_KEY_DIPLO_MAKE_PEACE_WITH" ) );
+Controls.ThemPocketOtherPlayerPeace:SetText( "[ICON_PEACE] " .. Locale.ConvertTextKey( "TXT_KEY_DIPLO_MAKE_PEACE_WITH" ) );
+Controls.UsPocketVote:SetText( "[ICON_INFLUENCE] " .. Locale.ConvertTextKey( "TXT_KEY_TRADE_ITEM_VOTES" ) );
+Controls.ThemPocketVote:SetText( "[ICON_INFLUENCE] " .. Locale.ConvertTextKey( "TXT_KEY_TRADE_ITEM_VOTES" ) );
 
 ResetDisplay();
 DisplayDeal();

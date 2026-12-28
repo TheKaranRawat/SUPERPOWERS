@@ -678,7 +678,7 @@ local function RebuildChips()
 
 		-- dove on the upper-right corner of the last icon (ApplyPeace decides whether it shows)
 		chip.PeaceIcon:SetText("[ICON_PEACE]")
-		chip.PeaceIcon:SetOffsetVal(lastX + 40, 8)
+		chip.PeaceIcon:SetOffsetVal(lastX + 40, 0)
 
 		local more = total > shown
 		chip.MoreLabel:SetText(more and ("+" .. (total - shown)) or "")
@@ -897,7 +897,22 @@ end
 local CIV_ICON, CIV_STEP = 80, 48
 local MAJOR_SLOTS, ALLY_SLOTS = 7, 5
 
-local function PlaceSlot(btn, img, pid, cell, x, y)
+-- Click on an enemy icon: same calls the base game's diplomacy list makes
+local function OpenDiplomacy(pid)
+	if not Ready() then return end
+	local me, p = Players[Game.GetActivePlayer()], Players[pid]
+	if not IsRealPlayer(p) or not me:IsTurnActive() then return end   -- only on our own turn
+	ClosePopup(true)   -- get our popup and backdrop out of the way first
+	if p:IsMinorCiv() then
+		Events.SerialEventGameMessagePopup({ Type = ButtonPopupTypes.BUTTONPOPUP_CITY_STATE_DIPLO, Data1 = pid })
+	elseif p:IsHuman() then
+		Events.OpenPlayerDealScreenEvent(pid)
+	else
+		p:DoBeginDiploWithHuman()
+	end
+end
+
+local function PlaceSlot(btn, img, pid, cell, x, y, clickable)
 	local used = SetCivIcon(img, pid, cell)
 	btn:SetSizeVal(cell, cell)
 	btn:SetOffsetVal(math.floor(x + 0.5), math.floor(y + 0.5))
@@ -905,6 +920,10 @@ local function PlaceSlot(btn, img, pid, cell, x, y)
 	local p = Players[pid]
 	local tip = CivName(p)
 	if p:IsMinorCiv() then tip = tip .. " (City-State)" end
+	if clickable then
+		tip = tip .. "[NEWLINE]Click to open diplomacy"
+		btn:RegisterCallback(Mouse.eLClick, Safe("IconClick", function() OpenDiplomacy(pid) end))
+	end
 	btn:SetToolTipString(tip)
 	btn:SetHide(false)
 end
@@ -926,7 +945,7 @@ local function FillSide(side, pids, moreLabel)
 	for i = 1, MAJOR_SLOTS do
 		local btn, img = Controls[prefix .. i], Controls[prefix .. i .. "I"]
 		if i <= n then
-			PlaceSlot(btn, img, majors[i], size, POP.COL_X[side] - size / 2, top + (i - 1) * step)
+			PlaceSlot(btn, img, majors[i], size, POP.COL_X[side] - size / 2, top + (i - 1) * step, side == 2)
 		else
 			btn:SetHide(true)
 		end
@@ -939,7 +958,7 @@ local function FillSide(side, pids, moreLabel)
 	for i = 1, ALLY_SLOTS do
 		local btn, img = Controls[prefix .. "CS" .. i], Controls[prefix .. "CS" .. i .. "I"]
 		if i <= m then
-			PlaceSlot(btn, img, allies[i], 24, startX + (i - 1) * 28, POP.CS_Y)
+			PlaceSlot(btn, img, allies[i], 24, startX + (i - 1) * 28, POP.CS_Y, side == 2)
 		else
 			btn:SetHide(true)
 		end

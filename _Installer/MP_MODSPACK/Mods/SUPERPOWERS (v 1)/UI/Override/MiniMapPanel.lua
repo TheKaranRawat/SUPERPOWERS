@@ -8,9 +8,13 @@ local g_IconModes = GetStrategicViewIconSettings();
 
 ----------------------------------------------------------------        
 ----------------------------------------------------------------        
+local SCALE = 0.8;   -- minimap size (1 = original)
+
 function OnMinimapInfo( uiHandle, width, height, paddingX )
     Controls.Minimap:SetTextureHandle( uiHandle );
-    Controls.Minimap:SetSizeVal( width, height );
+    local w, h = math.floor( width * SCALE + 0.5 ), math.floor( height * SCALE + 0.5 );
+    Controls.Minimap:SetSizeVal( w, h );
+    Controls.MinimapFrame:SetSizeVal( w + 32, h + 86 );   -- keep the background fitted around the map
 end
 Events.MinimapTextureBroadcastEvent.Add( OnMinimapInfo );
 UI:RequestMinimapBroadcast();

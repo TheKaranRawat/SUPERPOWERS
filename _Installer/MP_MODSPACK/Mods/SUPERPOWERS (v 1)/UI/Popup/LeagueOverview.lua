@@ -62,6 +62,27 @@ end
 
 
 
+-- Stretch the Propose Resolution popup to suit the screen height
+local kProposePopupHeight = 650;   -- height set in the XML (also the minimum)
+local kProposePopupMargin = 100;   -- total space left above and below the popup
+local extraHeight = math.max(0, screenSizeY - kProposePopupMargin - kProposePopupHeight);
+if(extraHeight > 0) then
+	local function Grow(control)
+		local width, height = control:GetSizeVal();
+		control:SetSizeVal(width, height + extraHeight);
+	end
+	Grow(Controls.ChooseProposalFrame);
+	Grow(Controls.ChooseProposalScrollPanel);
+	Controls.ChooseProposalFrame:ReprocessAnchoring();
+	Controls.ChooseProposalScrollPanel:ReprocessAnchoring();
+	Controls.ChooseProposalScrollPanel:CalculateInternalSize();
+	-- Set the scrollbar from the panel height (not "old height + extra",
+	-- which counts the extra twice). 36 leaves room for the arrow buttons.
+	local barWidth = Controls.ChooseProposalScrollBar:GetSizeVal();
+	local _, panelHeight = Controls.ChooseProposalScrollPanel:GetSizeVal();
+	Controls.ChooseProposalScrollBar:SetSizeVal(barWidth, panelHeight - 36);
+end
+
 -----------------------------
 -- General UI Handlers --
 -----------------------------
@@ -635,6 +656,7 @@ function GetProposals(league, activePlayerId)
 		local choice = v.ProposerDecision or kChoiceNone;
 		local proposal = {
 			ID = v.ID,
+			Type = v.Type,
 			MainIcon = mainIcon,
 			ProposalPlayer = v.ProposalPlayer,
 			ProposerChoice = choice,
@@ -654,6 +676,7 @@ function GetProposals(league, activePlayerId)
 		local choice = v.ProposerDecision or kChoiceNone;
 		local proposal = {
 			ID = v.ID,
+			Type = v.Type,
 			MainIcon = mainIcon,
 			ProposalPlayer = v.ProposalPlayer,
 			ProposerChoice = choice,
@@ -673,6 +696,7 @@ function GetProposals(league, activePlayerId)
 		local choice = v.ProposerDecision or kChoiceNone;
 		local proposal = {
 			ID = v.ID,
+			Type = v.Type,
 			MainIcon = mainIcon,
 			ProposalPlayer = v.ProposalPlayer,
 			ProposerChoice = choice,
@@ -692,6 +716,7 @@ function GetProposals(league, activePlayerId)
 		local choice = v.ProposerDecision or kChoiceNone;
 		local proposal = {
 			ID = v.ID,
+			Type = v.Type,
 			MainIcon = mainIcon,
 			ProposalPlayer = v.ProposalPlayer,
 			ProposerChoice = choice,
@@ -742,6 +767,84 @@ function GatherAdditionalChoiceInfoBasedOnDecisionType(decisionType, choice)
 			IconAtlas = religion.IconAtlas
 		};
 	end	
+end
+
+-----------------------------
+-- Resolution proposal icons
+-----------------------------
+-- Keyed by the resolution's English name. The value is a tech ("TECH_...") or a
+-- unit ("UNIT_..."), for example "UNIT_GREAT_SCIENTIST", whose icon is shown.
+local kResolutionIcons = {
+	["Embargo City-States"]                        = "TECH_COMPASS",
+	["Embargo"]                                    = "TECH_ECONOMICS",
+	["Ban Luxury"]                                 = "TECH_CURRENCY",
+	["Standing Army Tax"]                          = "TECH_MILITARY_SCIENCE",
+	["Scholars In Residence"]                      = "TECH_EDUCATION",
+	["World's Fair"]                               = "TECH_INDUSTRIALIZATION",
+	["Cultural Heritage Sites"]                    = "TECH_ARCHITECTURE",
+	["Natural Heritage Sites"]                     = "TECH_ECOLOGY",
+	["World Ideology"]                             = "TECH_RADIO",
+	["Arts Funding"]                               = "TECH_ACOUSTICS",
+	["Sciences Funding"]                           = "TECH_SCIENTIFIC_THEORY",
+	["Historical Landmarks"]                       = "TECH_ARCHAEOLOGY",
+	["World Trade Organization"]                   = "TECH_REFRIGERATION",
+	["Global Wargames"]                            = "TECH_COMBINED_ARMS",
+	["Royal Colleges Project"]                     = "TECH_CHEMISTRY",
+	["Standing Army Subsidies"]                    = "TECH_RIFLING",
+	["World Leader"]                               = "TECH_GLOBALIZATION",
+	["Choose Host"]                                = "TECH_PRINTING_PRESS",
+	["International Games"]                        = "TECH_PLASTIC",
+	["International Space Station"]                = "TECH_SATELLITES",
+	["World Religion"]                             = "TECH_THEOLOGY",
+	["Cure for Cancer"]                            = "TECH_BIOLOGY",
+	["Human Genome Project"]                       = "TECH_NANOTECHNOLOGY",
+	["Space Mining Project"]                       = "TECH_ADVANCED_BALLISTICS",
+	["League Host Change"]                         = "TECH_TELECOM",
+	["Together to the Stars Project"]              = "TECH_NUCLEAR_FUSION",
+	["Jaeger Program"]                             = "TECH_ROBOTICS",
+	["Nuclear Non-Proliferation"]                  = "UNIT_ATOMIC_BOMB",
+	["XCOM Initiative"]                            = "TECH_LASERS",
+	["Asteroid Mining Project"]                    = "TECH_SPACE_COLONIZATION",
+	
+}
+local kDefaultIconTech = "TECH_AGRICULTURE";
+
+-- Puts the icon of a tech or unit on the control; false if that isn't possible
+local function HookupNamedIcon(control, itemType, size)
+	if(itemType == nil) then
+		return false;
+	end
+	local items = GameInfo.Technologies;
+	if(string.sub(itemType, 1, 5) == "UNIT_") then
+		items = GameInfo.Units;
+	end
+	local item = items[itemType];
+	if(item == nil) then
+		return false;
+	end
+	return IconHookup(item.PortraitIndex, size, item.IconAtlas, control) ~= false;
+end
+
+local function SetResolutionIcon(instance, resolution, size)
+	size = size or 64;
+	local name = Locale.Lookup(GameInfo.Resolutions[resolution.Type].Description);
+	if(not HookupNamedIcon(instance.TechIcon, kResolutionIcons[name], size)) then
+		print("No resolution icon for: " .. name);
+		HookupNamedIcon(instance.TechIcon, kDefaultIconTech, size);
+	end
+	-- Dim the icon on greyed-out rows. Rows are reused, so always set it.
+	instance.TechIcon:SetAlpha(resolution.Disabled and 0.4 or 1);
+end
+
+-- Icon for a row under "Current Proposals". Pass nil to hide it.
+local function SetProposalIcon(instance, resolution)
+	local hasResolution = (resolution ~= nil);
+	instance.TechIcon:SetHide(not hasResolution);
+	-- Move the text back beside the portrait when there is no icon
+	instance.ResolutionName:SetOffsetVal(hasResolution and 128 or 70, 0);
+	if(hasResolution) then
+		SetResolutionIcon(instance, resolution, 80);
+	end
 end
 
 -----------------------------
@@ -818,6 +921,7 @@ function ViewCurrentProposals(model)
 		end
 		
 		instance.ResolutionName:SetText(prefix .. v.Text);
+		SetProposalIcon(instance, { Type = v.Type, Disabled = v.OnHold });
 		instance.ResolutionButton:SetToolTipString(v.ToolTip);
 		instance.ResolutionButton:SetDisabled(true);
 		
@@ -987,6 +1091,7 @@ function PopulateProposeResolutionPopup(activeResolutions, inactiveResolutions, 
 		local instance = m_ActiveResolutionManager:GetInstance();
 		v.Direction = "Retract";
 		instance.ResolutionName:SetText(v.ProposeText);
+		SetResolutionIcon(instance, v);
 		instance.ResolutionButton:SetToolTipString(v.ProposeToolTip);
 		instance.ResolutionButton:SetDisabled(v.Disabled);
 		
@@ -1007,6 +1112,7 @@ function PopulateProposeResolutionPopup(activeResolutions, inactiveResolutions, 
 			local instance = m_InactiveResolutionManager:GetInstance();
 			v.Direction = "Enact";
 			instance.ResolutionName:SetText(v.ProposeText);
+			SetResolutionIcon(instance, v);
 			instance.ResolutionButton:SetToolTipString(v.ProposeToolTip);
 			instance.ResolutionButton:SetDisabled(v.Disabled);
 			
@@ -1026,6 +1132,7 @@ function PopulateProposeResolutionPopup(activeResolutions, inactiveResolutions, 
 			local instance = m_DisabledResolutionManager:GetInstance();
 			v.Direction = "Enact";
 			instance.ResolutionName:SetText(v.ProposeText);
+			SetResolutionIcon(instance, v);
 			instance.ResolutionButton:SetToolTipString(v.ProposeToolTip);
 			instance.ResolutionButton:SetDisabled(v.Disabled);
 			
@@ -1723,6 +1830,8 @@ function ProposalController:UpdatePendingProposalInstance(pendingProposal)
 		Controls.BGBlock:SetHide(true);
 	end);	
 			
+	SetProposalIcon(instance, pendingProposal.SelectedProposal);
+	
 	if(pendingProposal.SelectedProposal ~= nil) then
 		instance.ResolutionName:SetText(pendingProposal.SelectedProposal.Text);
 		instance.ResolutionButton:SetToolTipString(pendingProposal.SelectedProposal.ToolTip);	

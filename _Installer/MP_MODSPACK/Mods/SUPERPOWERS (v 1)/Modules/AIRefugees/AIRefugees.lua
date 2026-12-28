@@ -60,7 +60,7 @@ local CFG = {
     MAX_DESTINATION_DISTANCE         = 12,   -- max hex distance to the destination city (nil = no limit)
     TRACKER_PRUNE_INTERVAL           = 25,   -- turns between cleanups of stale attack records
     SEND_EVENT_BANNER           = true,  -- big slide-in banner via EventBanner.lua
-    EVENT_BANNER_CHANCE         = 100,     -- % chance per refugee flight (0-100)
+    EVENT_BANNER_CHANCE         = 40,     -- % chance per refugee flight (0-100)
 }
 
 local function Log(...)
@@ -316,6 +316,26 @@ local function EnsureRegistry()
 end
 
 ----------------------------------------------------------------------------
+-- EVENT BANNER VISIBILITY (local, display only)
+----------------------------------------------------------------------------
+-- True if the local player has met (or is on the team of) the attacker or the owner.
+local function LocalPlayerKnowsEither(attackerID, ownerID)
+    local viewer = Players[Game.GetActivePlayer()]
+    if not viewer then return false end
+    local myTeamID = viewer:GetTeam()
+    local myTeam = Teams[myTeamID]
+
+    local function Knows(id)
+        local p = Players[id]
+        if not p or p:IsBarbarian() then return false end
+        local teamID = p:GetTeam()
+        return teamID == myTeamID or myTeam:IsHasMet(teamID)
+    end
+
+    return Knows(attackerID) or Knows(ownerID)
+end
+
+----------------------------------------------------------------------------
 -- SPAWNING REFUGEES
 ----------------------------------------------------------------------------
 -- attackerID    : player who made the attack that triggered the spawn
@@ -376,10 +396,14 @@ local function SpawnRefugees(city, player, attackerID, firstAttacker)
         AlertAttacker(firstAttacker)
     end
 
-        -- Occasional world banner. Game.Rand is synced, so every machine gets the same roll.
+    -- Occasional world banner. Game.Rand is synced, so every machine gets the same roll.
     if CFG.SEND_EVENT_BANNER
        and Game.Rand(100, "Refugee event banner") < CFG.EVENT_BANNER_CHANCE then
         local ok, err = pcall(function()
+            -- Checked AFTER the roll: this differs per machine, so it must
+            -- never affect Game.Rand calls or game state.
+            if not LocalPlayerKnowsEither(attackerID, ownerID) then return end
+
             LuaEvents.EventBanner_Post({
                 title = "Refugee Crisis",
                 desc  = "Displaced families flee {CITY} as {LEFT_CIV} lays siege to the city. Many outraged citizens are protesting this crime against humanity.",
@@ -390,7 +414,6 @@ local function SpawnRefugees(city, player, attackerID, firstAttacker)
         end)
         if not ok then Log("event banner failed", tostring(err)) end
     end
-
 
     return true
 end

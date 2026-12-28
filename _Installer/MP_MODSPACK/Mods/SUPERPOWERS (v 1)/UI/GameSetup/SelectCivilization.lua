@@ -22,13 +22,18 @@ local function OnBack()
 	UIManager:DequeuePopup( ContextPtr );
 	ContextPtr:SetHide( true );
 end
-Controls.BackButton:RegisterCallback( Mouse.eLClick, OnBack );
+Controls.CloseButton:RegisterCallback( Mouse.eLClick, OnBack );
 
 ContextPtr:SetInputHandler(
 function( uiMsg, wParam, lParam )
-	if uiMsg == KeyEvents.KeyDown and wParam == Keys.VK_ESCAPE then
+	if ( uiMsg == KeyEvents.KeyDown and wParam == Keys.VK_ESCAPE )
+		or uiMsg == MouseEvents.RButtonUp
+		or uiMsg == MouseEvents.XButtonUp
+	then
 		OnBack();
 		return true;
+	elseif uiMsg == MouseEvents.RButtonDown or uiMsg == MouseEvents.XButtonDown then
+		return true;	-- keep the press from reaching the screen underneath
 	end
 end );
 
@@ -46,6 +51,25 @@ local function CivilizationSelected( civID, scenarioPlayerID )
 		end
 	end
 	OnBack();
+end
+
+----------------------------------------------------------------
+-- Stretch the panel to the screen height
+----------------------------------------------------------------
+local g_ScreenMargin = 112;	-- room for the top and bottom ornaments
+local g_PanelInset = 92;	-- grid height minus list height (title bar and bottom border)
+local g_ScrollBarInset = 37;	-- list height minus scroll bar length (612 - 575)
+
+local function ResizePanel()
+	local _, screenY = UIManager:GetScreenSizeVal();
+	local gridY = screenY - g_ScreenMargin;
+	local panelY = gridY - g_PanelInset;
+	Controls.MainGrid:SetSizeY( gridY );
+	Controls.CivPanel:SetSizeY( panelY );
+	Controls.CivScrollBar:SetSizeY( panelY - g_ScrollBarInset );
+	Controls.MainGrid:ReprocessAnchoring();
+	Controls.CivPanel:ReprocessAnchoring();
+	Controls.CivPanel:CalculateInternalSize();
 end
 
 -------------------------------------------------
@@ -138,5 +162,10 @@ function( bIsHide )
 		Controls.CivStack:CalculateSize();
 		Controls.CivStack:ReprocessAnchoring();
 		Controls.CivPanel:CalculateInternalSize();
+	end
+
+	-- after the list is filled, so the scroll bar matches its contents
+	if not bIsHide then
+		ResizePanel();
 	end
 end );

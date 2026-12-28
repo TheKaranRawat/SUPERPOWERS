@@ -964,15 +964,51 @@ Controls.BackButton:RegisterCallback(Mouse.eLClick, OnBack)
 Controls.MapCloseButton:RegisterCallback(Mouse.eLClick, OnBack)
 Controls.PlayPauseButton:RegisterCallback(Mouse.eLClick, OnPausePlay)
 
+-- Dropdown entries to hide: remove the leading "--" from a line to hide it
+local HIDDEN_DATASETS = {
+	 REPLAYDATASET_SCORE = true,
+	-- REPLAYDATASET_PRODUCTIONPERTURN = true,
+	 REPLAYDATASET_TOTALGOLD = true,
+	-- REPLAYDATASET_GOLDPERTURN = true,
+	 REPLAYDATASET_CITYCOUNT = true,
+	-- REPLAYDATASET_TECHSKNOWN = true,
+	-- REPLAYDATASET_SCIENCEPERTURN = true,
+	-- REPLAYDATASET_TOTALCULTURE = true,
+	-- REPLAYDATASET_CULTUREPERTURN = true,
+	 REPLAYDATASET_EXCESSHAPINESS = true,
+	 REPLAYDATASET_HAPPINESS = true,
+	 REPLAYDATASET_UNHAPPINESS = true,
+	 REPLAYDATASET_GOLDENAGETURNS = true,
+	-- REPLAYDATASET_POPULATION = true,
+	-- REPLAYDATASET_FOODPERTURN = true,
+	-- REPLAYDATASET_TOTALLAND = true,
+	 REPLAYDATASET_GPTCITYCONNECTIONS = true,
+	-- REPLAYDATASET_GPTDEALS = true,
+	-- REPLAYDATASET_UNITMAINTENANCE = true,
+	-- REPLAYDATASET_BUILDINGMAINTENANCE = true,
+	 REPLAYDATASET_IMPROVEMENTMAINTENANCE = true,
+	 REPLAYDATASET_NUMBEROFPOLICIES = true,
+	 REPLAYDATASET_NUMBEROFWORKERS = true,
+	 REPLAYDATASET_IMPROVEDTILES = true,
+	 REPLAYDATASET_WORKEDTILES = true,
+	-- REPLAYDATASET_MILITARYMIGHT = true,
+}
+local HIDDEN_PANELS = {
+	-- [L"TXT_KEY_REPLAY_VIEWER_MAP_TITLE"] = true,
+	 [L"TXT_KEY_REPLAY_VIEWER_MESSAGES_TITLE"] = true,
+}
+
 -- Build panel selection pulldown
 g_ReplayInfoPulldown:ClearEntries()
 for i, panel in ipairs(Panels) do
-	local controlTable = {}
-	g_ReplayInfoPulldown:BuildEntry( "InstanceOne", controlTable )
-	controlTable.Button:SetText( panel.Title )
-	controlTable.Button:SetToolTipString( panel.ToolTip )
-	controlTable.Button:RegisterCallback( Mouse.eLClick, SetCurrentPanel )
-	controlTable.Button:SetVoid1( i )
+	if not HIDDEN_PANELS[ panel.Title ] then
+		local controlTable = {}
+		g_ReplayInfoPulldown:BuildEntry( "InstanceOne", controlTable )
+		controlTable.Button:SetText( panel.Title )
+		controlTable.Button:SetToolTipString( panel.ToolTip )
+		controlTable.Button:RegisterCallback( Mouse.eLClick, SetCurrentPanel )
+		controlTable.Button:SetVoid1( i )
+	end
 end
 
 -- Build graph data set pulldown
@@ -982,11 +1018,13 @@ for replayDataSet in GameInfo.ReplayDataSets() do
 --end
 --table.sort( graphEntries, function(a,b) return LocaleCompare(a.Description, b.Description) == -1 end )
 --for _, replayDataSet in ipairs(graphEntries) do
-	local controlTable = {}
-	g_ReplayInfoPulldown:BuildEntry( "InstanceOne", controlTable )
-	controlTable.Button:LocalizeAndSetText( replayDataSet.Description )
-	controlTable.Button:SetVoid1( replayDataSet.ID )
-	controlTable.Button:RegisterCallback( Mouse.eLClick, SetGraphDataSet )
+	if not HIDDEN_DATASETS[ replayDataSet.Type ] then
+		local controlTable = {}
+		g_ReplayInfoPulldown:BuildEntry( "InstanceOne", controlTable )
+		controlTable.Button:LocalizeAndSetText( replayDataSet.Description )
+		controlTable.Button:SetVoid1( replayDataSet.ID )
+		controlTable.Button:RegisterCallback( Mouse.eLClick, SetGraphDataSet )
+	end
 end
 g_ReplayInfoPulldown:CalculateInternals()
 

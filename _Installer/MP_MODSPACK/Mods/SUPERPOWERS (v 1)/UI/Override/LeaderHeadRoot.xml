@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Context ColorSet="Beige_Black" Font="TwCenMT20" FontStyle="Shadow" Name="LeaderHeadRoot" >
 
+  <!-- barb leader image draw -->
+  <Image ID="BarbImage" Anchor="C,C" Hidden="1"/>
+
   <!-- Black layers BEHIND the UI that hide/reveal the 3D leader scene (the scene itself cannot be alpha-faded).
        OverlayIn: black -> clear on open.  OverlayOut: clear -> black on close. -->
   <AlphaAnim ID="OverlayInAnim" Anchor="C,C" Size="Full,Full" Cycle="Once" Speed="3" AlphaStart="1" AlphaEnd="0" Pause="0" Stopped="1">

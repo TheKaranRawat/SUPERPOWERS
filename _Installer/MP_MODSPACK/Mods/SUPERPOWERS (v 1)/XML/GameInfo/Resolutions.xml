@@ -108,7 +108,7 @@
 			<Help>TXT_KEY_LEAGUE_PROJECT_FW_GENOME_PROJECT_SPLASH</Help>
 			<ProjectSplashImage>GenomeProject_Splash.dds</ProjectSplashImage>
 			<Process>PROCESS_FW_GENOME_PROJECT</Process>
-			<CostPerPlayer>5000</CostPerPlayer>
+			<CostPerPlayer>2000</CostPerPlayer>
 			<RewardTier1>LEAGUE_PROJECT_REWARD_FW_GENOME_PROJECT_1</RewardTier1>
 			<RewardTier2>LEAGUE_PROJECT_REWARD_FW_GENOME_PROJECT_2</RewardTier2>
 			<RewardTier3>LEAGUE_PROJECT_REWARD_FW_GENOME_PROJECT_3</RewardTier3>
@@ -121,7 +121,7 @@
 			<Help>TXT_KEY_LEAGUE_PROJECT_FW_ASTEROID_MINING_SPLASH</Help>
 			<ProjectSplashImage>AsteroidMining_Splash.dds</ProjectSplashImage>
 			<Process>PROCESS_FW_ASTEROID_MINING</Process>
-			<CostPerPlayer>4000</CostPerPlayer>
+			<CostPerPlayer>3500</CostPerPlayer>
 			<RewardTier1>LEAGUE_PROJECT_REWARD_FW_ASTEROID_MINING_1</RewardTier1>
 			<RewardTier2>LEAGUE_PROJECT_REWARD_FW_ASTEROID_MINING_2</RewardTier2>
 			<RewardTier3>LEAGUE_PROJECT_REWARD_FW_ASTEROID_MINING_3</RewardTier3>
@@ -148,7 +148,7 @@
 			<Help>TXT_KEY_LEAGUE_PROJECT_CURE_FOR_CANCER_SPLASH</Help>
 			<ProjectSplashImage>CureForCancerProject_939x614.dds</ProjectSplashImage>			
 			<Process>PROCESS_CURE_FOR_CANCER</Process>
-			<CostPerPlayer>4000</CostPerPlayer>
+			<CostPerPlayer>2500</CostPerPlayer>
 			<RewardTier1>LEAGUE_PROJECT_REWARD_CFC_1</RewardTier1>
 			<RewardTier2>LEAGUE_PROJECT_REWARD_CFC_2</RewardTier2>
 			<RewardTier3>LEAGUE_PROJECT_REWARD_CFC_3</RewardTier3>
@@ -560,7 +560,7 @@
 		</Row>
 
 		<Row Tag="TXT_KEY_LEAGUE_PROJECT_FW_ASTEROID_MINING">
-			<Text>International Asteroid Mining Conference</Text>
+			<Text>Space Mining Project</Text>
 		</Row>
 		<Row Tag="TXT_KEY_LEAGUE_PROJECT_FW_ASTEROID_MINING_SPLASH">
 			<Text>The International Asteroid Mining Conference was convened in an effort to establish an international agreement on how the extensive mineral resources of the solar system, particularly within the asteroid belt, would be exploited, distributed, or protected.</Text>

@@ -22,6 +22,7 @@ local kMeterTextureBlue  = "Assets/UI/Art/Notification/CityStateMeterBaseBlue.dd
 -------------------------------------------------
 local kPopupVPad       = 94;   -- popup height = MainStack height + this (top offset + bottom frame)
 local kGiftLockFrames  = 45;   -- UI frames gift buttons stay locked after a click (anti double-click)
+local kSpyLockFrames   = 120;  -- UI frames Assign Spy stays locked while the move order is in flight
 
 local g_iMinorCivID        = -1;
 local g_iMinorCivTeamID    = -1;
@@ -31,13 +32,15 @@ local lastBackgroundImage  = "citystatebackgroundculture.dds";
 local g_bDirty             = false;  -- a refresh is queued for the next UI frame
 local g_bGiftLocked        = false;
 local g_iLockFrames        = 0;
+local g_iSpyLockFrames     = 0;
+local g_tPendingSpy        = nil;    -- spy awaiting confirmation: { player, agent, x, y }
 local g_bPeaceRequested    = false;  -- we sent a peace request, waiting for the game state to catch up
 local g_iPeaceTurn         = -1;
 local g_sLayoutSignature   = "";
 local g_sResourceCacheKey  = nil;    -- "<active>:<minor>:<turn>"
 local g_sResourceCacheText = "";
 local g_tTradeResources    = nil;    -- lazily built list of non-bonus resources
-local g_sConfirmMode      = "war";  -- "war" or "annex": what the confirm popup is for
+local g_sConfirmMode      = "war";  -- "war", "annex" or "spy": what the confirm popup is for
 local g_sMeterTexture      = nil;    -- last texture set on the influence bar (avoids reloading it every refresh)
 
 local g_iAnnexTurnsReq = (type( GameDefines["MINOR_CIV_BUYOUT_TURNS"] ) == "number" and GameDefines["MINOR_CIV_BUYOUT_TURNS"] > 0) and GameDefines["MINOR_CIV_BUYOUT_TURNS"] or nil;  -- cached once; nil if the game has no such define
@@ -209,6 +212,108 @@ local function SendAnnex()
 end
 
 -------------------------------------------------
+-- Espionage
+-- Only UI state is read here. The move itself is a network command, so every
+-- machine applies it identically and the DLL re-validates it on arrival.
+-------------------------------------------------
+local function GetSpies( pActivePlayer )
+	if Game.IsOption( "GAMEOPTION_NO_ESPIONAGE" ) then return {}; end
+	return Call( pActivePlayer, "GetEspionageSpies" ) or {};
+end
+
+-- The city a spy is in (or travelling to), nil if unassigned.
+local function GetSpyCity( spy )
+	if spy.CityX == nil or spy.CityX < 0 or spy.CityY < 0 then return nil; end
+	local pPlot = Map.GetPlot( spy.CityX, spy.CityY );
+	return pPlot and pPlot:GetPlotCity();
+end
+
+local function CanSendSpy( pActivePlayer, iAgent, pCity )
+	local vCan = Call( pActivePlayer, "CanMoveSpyTo", pCity, iAgent );
+	if vCan ~= nil then return vCan == true; end
+	-- DLLs without CanMoveSpyTo
+	for _, v in ipairs( Call( pActivePlayer, "GetAvailableSpyRelocationCities", iAgent ) or {} ) do
+		if v.PlayerID == g_iMinorCivID and v.CityID == pCity:GetID() then return true; end
+	end
+	return false;
+end
+
+local function GetSpyRank( spy )
+	return tonumber( string.match( tostring( spy.Rank ), "%d+$" ) ) or 0;
+end
+
+-- Fixed priority: unassigned spies, then deployed agents, then diplomats;
+-- within a group the highest rank, then the lowest AgentID.
+local function IsBetterSpy( a, b )
+	local function Group( spy )
+		if GetSpyCity( spy ) == nil then return 1; end
+		return spy.IsDiplomat and 3 or 2;
+	end
+	if Group( a ) ~= Group( b ) then return Group( a ) < Group( b ); end
+	if GetSpyRank( a ) ~= GetSpyRank( b ) then return GetSpyRank( a ) > GetSpyRank( b ); end
+	return a.AgentID < b.AgentID;
+end
+
+-- Returns: my spy already in this city-state (or nil), the spy Assign Spy would send (or nil),
+-- whether I have any living spy, and the target city.
+local function GetSpyInfo( pPlayer, pActivePlayer )
+	local pTarget = pPlayer:GetCapitalCity();
+	local spyHere, spyBest, bAny = nil, nil, false;
+
+	for _, spy in ipairs( GetSpies( pActivePlayer ) ) do
+		if spy.State ~= "TXT_KEY_SPY_STATE_DEAD" then
+			bAny = true;
+			local pCity = GetSpyCity( spy );
+			if pCity ~= nil and pCity:GetOwner() == g_iMinorCivID then
+				spyHere = spy;
+			elseif pTarget ~= nil and CanSendSpy( pActivePlayer, spy.AgentID, pTarget )
+				and (spyBest == nil or IsBetterSpy( spy, spyBest )) then
+				spyBest = spy;
+			end
+		end
+	end
+	return spyHere, spyBest, bAny, pTarget;
+end
+
+local function SpyTitle( spy )
+	return Locale.ConvertTextKey( spy.Rank ) .. " " .. Locale.ConvertTextKey( spy.Name );
+end
+
+-- Spy icon next to the title, and the Assign Spy button.
+local function UpdateSpy( pPlayer, pActivePlayer, bCanAct )
+	local spyHere, spyBest, bAny = GetSpyInfo( pPlayer, pActivePlayer );
+
+	Controls.SpyHereIcon:SetHide( spyHere == nil );
+	if spyHere ~= nil then
+		Controls.SpyHereIcon:SetToolTipString( SpyTitle( spyHere ) .. "[NEWLINE]" .. Locale.ConvertTextKey( spyHere.State ) );
+		g_iSpyLockFrames = 0;
+	end
+
+	Controls.SpyStack:SetHide( spyHere ~= nil or not bAny );
+	Controls.AssignSpyLabel:SetText( "[ICON_SPY] " .. T( "TXT_KEY_CSDP_ASSIGN_SPY", "Assign Spy" ) );
+	Controls.AssignSpyButton:SetDisabled( spyBest == nil or not bCanAct or g_iSpyLockFrames > 0 );
+
+	local sTT;
+	if spyBest == nil then
+		sTT = T( "TXT_KEY_CSDP_ASSIGN_SPY_NONE_TT", "None of your spies can move here right now." );
+	else
+		local pFrom = GetSpyCity( spyBest );
+		sTT = T( "TXT_KEY_CSDP_ASSIGN_SPY_SEND_TT", "Send" ) .. " " .. SpyTitle( spyBest );
+		if pFrom ~= nil then
+			sTT = sTT .. " (" .. Locale.ConvertTextKey( pFrom:GetName() ) .. ")";
+		end
+	end
+	SetPlainTooltip( Controls.AssignSpyButton, sTT );
+end
+
+local function SendSpy( spy, pTarget )
+	g_iSpyLockFrames = kSpyLockFrames;
+	Controls.AssignSpyButton:SetDisabled( true );
+	ContextPtr:SetUpdate( OnUpdate );
+	Network.SendMoveSpy( Game.GetActivePlayer(), spy.AgentID, g_iMinorCivID, pTarget:GetID(), false );
+end
+
+-------------------------------------------------
 -- Base tooltip text for the status row.
 -- Returns a single string; Refresh() wraps it in a table and appends the bonus lines.
 -------------------------------------------------
@@ -242,6 +347,8 @@ function OnEventReceived( popupInfo )
 	-- fresh state for every opening
 	g_bGiftLocked = false;
 	g_iLockFrames = 0;
+	g_iSpyLockFrames = 0;
+	g_tPendingSpy = nil;
 	g_bPeaceRequested = false;
 	g_sResourceCacheKey = nil;
 	g_sLayoutSignature = "";
@@ -354,12 +461,19 @@ function OnUpdate( fDTime )
 		end
 	end
 
+	if g_iSpyLockFrames > 0 then
+		g_iSpyLockFrames = g_iSpyLockFrames - 1;
+		if g_iSpyLockFrames == 0 then
+			g_bDirty = true;
+		end
+	end
+
 	if g_bDirty then
 		g_bDirty = false;
 		Refresh( false );
 	end
 
-	if not g_bDirty and g_iLockFrames == 0 and g_sAnim == nil then
+	if not g_bDirty and g_iLockFrames == 0 and g_iSpyLockFrames == 0 and g_sAnim == nil then
 		ContextPtr:ClearUpdate();
 	end
 end
@@ -374,6 +488,7 @@ function OnGameDataDirty()
 	end
 end
 Events.SerialEventGameDataDirty.Add( OnGameDataDirty );
+if Events.SerialEventEspionageScreenDirty ~= nil then Events.SerialEventEspionageScreenDirty.Add( OnGameDataDirty ); end
 if Events.ActivePlayerTurnStart ~= nil then Events.ActivePlayerTurnStart.Add( OnGameDataDirty ); end
 if Events.ActivePlayerTurnEnd   ~= nil then Events.ActivePlayerTurnEnd.Add( OnGameDataDirty ); end
 
@@ -1028,6 +1143,8 @@ function RefreshImpl( bForcePeace )
 		SetPlainTooltip( Controls.AnnexButton, sTT );
 	end
 
+	UpdateSpy( pPlayer, pActivePlayer, bCanAct );
+
 	Controls.DescriptionLabel:SetText( strText );
 
 	---------------------------------------------------------------
@@ -1066,6 +1183,7 @@ function UpdateLayout( strText, strResources )
 		Controls.GiftStack:IsHidden() and 1 or 0,
 		Controls.ActionStack:IsHidden() and 1 or 0,
 		Controls.AnnexStack:IsHidden() and 1 or 0,
+		Controls.SpyStack:IsHidden() and 1 or 0,
 		Controls.PeaceButton:IsHidden() and 1 or 0,
 		Controls.WarButton:IsHidden() and 1 or 0,
 		Controls.PledgeButton:IsHidden() and 1 or 0,
@@ -1081,6 +1199,7 @@ function UpdateLayout( strText, strResources )
 	Controls.GiftStack:CalculateSize();
 	Controls.ActionStack:CalculateSize();
 	Controls.AnnexStack:CalculateSize();
+	Controls.SpyStack:CalculateSize();
 	Controls.MainStack:CalculateSize();
 	Controls.MainStack:ReprocessAnchoring();
 	Controls.Popup:SetSizeY( Controls.MainStack:GetSizeY() + kPopupVPad );
@@ -1249,6 +1368,34 @@ end
 Controls.AnnexButton:RegisterCallback( Mouse.eLClick, OnAnnexButtonClicked );
 
 -------------------------------------------------------------------------------
+-- ASSIGN SPY
+-------------------------------------------------------------------------------
+function OnAssignSpyClicked ()
+	local pPlayer = GetMinor();
+	if pPlayer == nil or not CanActNow() or g_iSpyLockFrames > 0 then return; end
+
+	local iActivePlayer = Game.GetActivePlayer();
+	local spyHere, spy, _, pTarget = GetSpyInfo( pPlayer, Players[iActivePlayer] );
+	if spyHere ~= nil or spy == nil then return; end
+
+	local pFrom = GetSpyCity( spy );
+	if pFrom == nil then
+		SendSpy( spy, pTarget );
+		return;
+	end
+
+	-- Pulling a spy off another posting loses its progress there, so ask first
+	g_sConfirmMode = "spy";
+	g_tPendingSpy = { player = iActivePlayer, agent = spy.AgentID, x = spy.CityX, y = spy.CityY };
+	Controls.WarConfirmLabel:SetText( "Move " .. SpyTitle( spy ) .. " from " .. Locale.ConvertTextKey( pFrom:GetName() )
+		.. " to " .. Locale.ConvertTextKey( pPlayer:GetCivilizationShortDescriptionKey() )
+		.. "? Progress at the current posting will be lost." );
+	Controls.WarConfirm:SetHide( false );
+	Controls.BGBlock:SetHide( true );
+end
+Controls.AssignSpyButton:RegisterCallback( Mouse.eLClick, OnAssignSpyClicked );
+
+-------------------------------------------------------------------------------
 -- CLOSE BUTTON
 -------------------------------------------------------------------------------
 function OnCloseButtonClicked ()
@@ -1294,6 +1441,24 @@ Controls.WarConfirmCatcher:RegisterCallback( Mouse.eRClick, OnRightClickClose );
 function OnYes( )
 	Controls.WarConfirm:SetHide( true );
 	Controls.BGBlock:SetHide( false );
+
+	-- Moving a spy keeps the popup open
+	if g_sConfirmMode == "spy" then
+		g_sConfirmMode = "war";
+		local tPending = g_tPendingSpy;
+		g_tPendingSpy = nil;
+		local pPlayer = GetMinor();
+		if tPending == nil or pPlayer == nil or not CanActNow() or tPending.player ~= Game.GetActivePlayer() then return; end
+		-- only send if it is still the same spy, at the same place, that the player agreed to
+		local spyHere, spy, _, pTarget = GetSpyInfo( pPlayer, Players[tPending.player] );
+		if spyHere == nil and spy ~= nil and spy.AgentID == tPending.agent
+			and spy.CityX == tPending.x and spy.CityY == tPending.y then
+			SendSpy( spy, pTarget );
+		else
+			Refresh( false );
+		end
+		return;
+	end
 
 	UIManager:DequeuePopup( ContextPtr );
 
@@ -1409,6 +1574,8 @@ function ShowHideHandler( bIsHide, bInitState )
 			g_bDirty = false;
 			g_bGiftLocked = false;
 			g_iLockFrames = 0;
+			g_iSpyLockFrames = 0;
+			g_tPendingSpy = nil;
 			g_bPeaceRequested = false;
 			g_sResourceCacheKey = nil;
 

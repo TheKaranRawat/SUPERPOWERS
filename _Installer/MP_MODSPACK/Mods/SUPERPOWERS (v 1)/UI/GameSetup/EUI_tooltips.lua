@@ -2359,24 +2359,9 @@ local function getMoodInfo( playerID )
 		or L"TXT_KEY_DIPLO_MAJOR_CIV_DIPLO_STATE_NEUTRAL" ) .. "[/COLOR]"
 	end
 
-	-- Techs Known
-	local tips = table( team:GetTeamTechs():GetNumTechsKnown() .. " " .. TechColor( Locale.ToLower("TXT_KEY_VP_TECH") ) )
-	-- Policies
-	for policyBranch in GameInfo.PolicyBranchTypes() do
-		local policyBranchID = policyBranch.ID
-		local policyCount = 0
-
-		for policy in GameInfo.Policies() do
-			if policy.PolicyBranchType == policyBranch.Type and player:HasPolicy(policy.ID) then
-				policyCount = policyCount + 1
-			end
-		end
-
-		tips:insertIf( policyCount > 0 and policyCount .. " " .. PolicyColor( Locale.ToLower(policyBranch.Description) ) )
-	end
+	local tips = table( strInfo )
 	-- Religion Founded
 	tips:insertIf( gk_mode and player:HasCreatedReligion() and BeliefColor( L("TXT_KEY_RO_STATUS_FOUNDER", Game.GetReligionName( player:GetReligionCreatedByPlayer() ) ) ) )
-	local tips = table( strInfo, tips:concat(", ") )
 
 	-- Wonders
 	local wonders = table()
@@ -2393,8 +2378,7 @@ local function getMoodInfo( playerID )
 			.. ", "
 			.. player:GetNumCities() .. " " .. Locale.ToLower("TXT_KEY_VP_CITIES")
 			.. ", "
-			.. player:GetNumWorldWonders() .. " " .. Locale.ToLower("TXT_KEY_VP_WONDERS")
-			.. (#wonders>0 and ": " .. wonders:concat( ", " ) or "") )
+			.. player:GetNumWorldWonders() .. " " .. Locale.ToLower("TXT_KEY_VP_WONDERS") )
 --[[ too much info
 	local cities = table()
 	for city in player:Cities() do
@@ -2426,7 +2410,6 @@ local function getMoodInfo( playerID )
 --]]
 
 	-- Gold (can be seen in diplo relation ship)
-	tips:insert( S( "%i%s(%+i)", player:GetGold(), g_currencyIcon, player:CalculateGoldRate() ) )
 
 
 	--------------------------------------------------------------------
@@ -2505,9 +2488,12 @@ local function getMoodInfo( playerID )
 		deals:insertIf( #deal > 0 and deal:concat() .. "("..( finalTurn - currentTurn )..")" )
 	end
 
+	local tradeGold = 0
+	local ourRoutes, ourGold = 0, 0
 	if bnw_mode then
 		for i,route in ipairs( activePlayer:GetTradeRoutes() ) do
 			if isUs or route.ToID == playerID then
+				tradeGold = tradeGold + (route.FromGPT or 0)
 				local tip = "   [ICON_INTERNATIONAL_TRADE]" .. route.FromCityName .. " "
 						.. routeBonus( route, "From" )
 						.. "[ICON_MOVES]" .. route.ToCityName
@@ -2517,8 +2503,11 @@ local function getMoodInfo( playerID )
 				tradeRoutes:insert( tip .. " ("..(route.TurnsLeft-1)..")" )
 			end
 		end
+		ourRoutes, ourGold = #tradeRoutes, tradeGold
+		tradeGold = 0
 		for i,route in ipairs( activePlayer:GetTradeRoutesToYou() ) do
 			if isUs or route.FromID == playerID then
+				tradeGold = tradeGold + (route.FromGPT or 0) -- the sender's gold
 				tradeRoutes:insert( "   [ICON_INTERNATIONAL_TRADE]" .. route.FromCityName .. "[ICON_MOVES]" .. route.ToCityName .. " "
 						.. routeBonus( route, "To" )
 						)
@@ -2553,83 +2542,61 @@ local function getMoodInfo( playerID )
 
 		else	-- Not at war right now
 
-			-- Resources available from them
+			-- Luxuries they can trade that I don't have
 			local luxuries = table()
-			local strategic = table()
 			for resource in GameInfo.Resources() do
-				if g_deal:IsPossibleToTradeItem( playerID, activePlayerID, TradeableItems.TRADE_ITEM_RESOURCES, resource.ID, 1 ) then	-- 1 here is 1 quantity of the Resource, which is the minimum possible
-					local resource = "  " .. player:GetNumResourceAvailable( resource.ID, false ) .. (resource.IconString or "???")
-					if resource.ResourceClassType == "RESOURCECLASS_LUXURY" then
-						luxuries:insert( resource )
-					else
-						strategic:insert( resource )
-					end
+				if resource.ResourceClassType == "RESOURCECLASS_LUXURY"
+					and activePlayer:GetNumResourceAvailable( resource.ID, true ) == 0
+					and g_deal:IsPossibleToTradeItem( playerID, activePlayerID, TradeableItems.TRADE_ITEM_RESOURCES, resource.ID, 1 )
+				then
+					luxuries:insert( "  " .. player:GetNumResourceAvailable( resource.ID, false ) .. (resource.IconString or "???") )
 				end
 			end
-			tips:append( luxuries:concat() .. strategic:concat() )
-
-			-- Resources they would like from us
-			local luxuries = table()
-			local strategic = table()
-			for resource in GameInfo.Resources() do
-				if g_deal:IsPossibleToTradeItem( activePlayerID, playerID, TradeableItems.TRADE_ITEM_RESOURCES, resource.ID, 1 ) then	-- 1 here is 1 quantity of the Resource, which is the minimum possible
-					if resource.ResourceClassType == "RESOURCECLASS_LUXURY" then
-						luxuries:insert( " " .. activePlayer:GetNumResourceAvailable( resource.ID, true ) .. (resource.IconString or "???") )
-					else
-						strategic:insert( " " .. activePlayer:GetNumResourceAvailable( resource.ID, false ) .. (resource.IconString or "???") )
-					end
-				end
-			end
-			if #luxuries > 0 or #strategic > 0 then
-				tips:insert( L"TXT_KEY_DIPLO_YOUR_ITEMS_LABEL" .. ": " .. luxuries:concat() .. strategic:concat() )
-			end
+			tips:insertIf( #luxuries > 0 and "Luxuries available:" .. luxuries:concat() )
 
 			-- Treaties
 			if gk_mode then
 
-				-- Embassy to them
-				isTradeable = g_deal:IsPossibleToTradeItem( activePlayerID, playerID, TradeableItems.TRADE_ITEM_ALLOW_EMBASSY, tt_iDealDuration )
-				isActiveDeal = team:HasEmbassyAtTeam( activeTeamID )
+				-- Embassy (both directions in one entry, an icon marks each active direction)
+				local toThem = g_deal:IsPossibleToTradeItem( activePlayerID, playerID, TradeableItems.TRADE_ITEM_ALLOW_EMBASSY, tt_iDealDuration )
+				local toThemActive = team:HasEmbassyAtTeam( activeTeamID )
+				local fromThem = g_deal:IsPossibleToTradeItem( playerID, activePlayerID, TradeableItems.TRADE_ITEM_ALLOW_EMBASSY, tt_iDealDuration )
+				local fromThemActive = activeTeam:HasEmbassyAtTeam( teamID )
 
-				if isTradeable or isActiveDeal then
-					treaties:insert( negativeOrPositiveTextColor[isActiveDeal] .. "[ICON_CAPITAL]"
-							.. L("TXT_KEY_DIPLO_ALLOW_EMBASSY"):lower()
-							.. "[ENDCOLOR]" .. getDealTurnsRemaining( TradeableItems.TRADE_ITEM_ALLOW_EMBASSY + 65536 ) -- 65536 means from us
-					)
-				end
-
-				-- Embassy from them
-				isTradeable = g_deal:IsPossibleToTradeItem( playerID, activePlayerID, TradeableItems.TRADE_ITEM_ALLOW_EMBASSY, tt_iDealDuration )
-				isActiveDeal = activeTeam:HasEmbassyAtTeam( teamID )
-
-				if isTradeable or isActiveDeal then
-					treaties:insert( negativeOrPositiveTextColor[isActiveDeal]
-							.. L("TXT_KEY_DIPLO_ALLOW_EMBASSY"):lower()
-							.. "[ICON_CAPITAL][ENDCOLOR]" .. getDealTurnsRemaining( TradeableItems.TRADE_ITEM_ALLOW_EMBASSY )
-					)
+				if toThem or toThemActive or fromThem or fromThemActive then
+					treaties:insert( ( toThemActive and "[ICON_CAPITAL]" or "" )
+							.. negativeOrPositiveTextColor[ toThemActive or fromThemActive ] .. "Accept Embassy[ENDCOLOR]"
+							.. ( fromThemActive and "[ICON_CAPITAL]" or "" ) )
 				end
 			end
 
-			-- Open Borders to them
+			-- Open Borders (both directions in one entry)
 			isTradeable = g_deal:IsPossibleToTradeItem( activePlayerID, playerID, TradeableItems.TRADE_ITEM_OPEN_BORDERS, tt_iDealDuration )
 			isActiveDeal = activeTeam:IsAllowsOpenBordersToTeam(teamID)
+			local toThem = isTradeable or isActiveDeal
+			local toThemActive = isActiveDeal
+			local toThemTurns = getDealTurnsRemaining( TradeableItems.TRADE_ITEM_OPEN_BORDERS + 65536 ) -- 65536 means from us
 
-			if isTradeable or isActiveDeal then
-				treaties:insert( negativeOrPositiveTextColor[isActiveDeal] .. "<"
-						.. L"TXT_KEY_DO_OPEN_BORDERS"
-						.. "[ENDCOLOR]" .. getDealTurnsRemaining( TradeableItems.TRADE_ITEM_OPEN_BORDERS + 65536 ) -- 65536 means from us
-				)
-			end
-
-			-- Open Borders from them
 			isTradeable = g_deal:IsPossibleToTradeItem( playerID, activePlayerID, TradeableItems.TRADE_ITEM_OPEN_BORDERS, tt_iDealDuration )
 			isActiveDeal = team:IsAllowsOpenBordersToTeam( activeTeamID )
+			local fromThem = isTradeable or isActiveDeal
+			local fromThemActive = isActiveDeal
+			local fromThemTurns = getDealTurnsRemaining( TradeableItems.TRADE_ITEM_OPEN_BORDERS )
 
-			if isTradeable or isActiveDeal then
-				treaties:insert( negativeOrPositiveTextColor[isActiveDeal]
-						.. L"TXT_KEY_DO_OPEN_BORDERS"
-						.. ">[ENDCOLOR]" .. getDealTurnsRemaining( TradeableItems.TRADE_ITEM_OPEN_BORDERS )
-				)
+			if toThem or fromThem then
+				local text = ""
+				if toThem then
+					text = negativeOrPositiveTextColor[toThemActive] .. "<[ENDCOLOR]"
+				end
+				text = text .. negativeOrPositiveTextColor[toThemActive or fromThemActive] .. L"TXT_KEY_DO_OPEN_BORDERS" .. "[ENDCOLOR]"
+				if fromThem then
+					text = text .. negativeOrPositiveTextColor[fromThemActive] .. ">[ENDCOLOR]"
+				end
+				local turns = toThemTurns
+				if fromThemTurns ~= toThemTurns then
+					turns = toThemTurns .. fromThemTurns
+				end
+				treaties:insert( text .. turns )
 			end
 
 			-- Declaration of Friendship
@@ -2637,7 +2604,7 @@ local function getMoodInfo( playerID )
 			isActiveDeal = activePlayer:IsDoF(playerID)
 			if isTradeable or isActiveDeal then
 				treaties:insert( negativeOrPositiveTextColor[isActiveDeal] .. "[ICON_FLOWER]"
-						.. L"TXT_KEY_DIPLOMACY_FRIENDSHIP_ADV_QUEST"
+						.. "Friendship"
 						.. "[ENDCOLOR]" .. getDealTurnsRemaining( TradeableItems.TRADE_ITEM_DECLARATION_OF_FRIENDSHIP )
 				)
 			end
@@ -2650,7 +2617,7 @@ local function getMoodInfo( playerID )
 			isActiveDeal = activeTeam:IsHasResearchAgreement(teamID)
 			if isTradeable or isActiveDeal then
 				treaties:insert( negativeOrPositiveTextColor[isActiveDeal] .. "[ICON_RESEARCH]"
-						.. L"TXT_KEY_DO_RESEARCH_AGREEMENT"
+						.. "Research Pact"
 						.. "[ENDCOLOR]" .. getDealTurnsRemaining( TradeableItems.TRADE_ITEM_RESEARCH_AGREEMENT )
 				)
 			end
@@ -2781,10 +2748,11 @@ local function getMoodInfo( playerID )
 	end -- playerID vs activePlayerID
 
 --TODO "TXT_KEY_DO_WE_PROVIDE" & "TXT_KEY_DO_THEY_PROVIDE"
-	tips:insertIf( #deals > 0 and L"TXT_KEY_DO_CURRENT_DEALS" .. "[NEWLINE]" .. deals:concat( ", " ) )
-	tips:insertIf( #tradeRoutes > 0 and tradeRoutes:concat( "[NEWLINE]" ) )
+	tips:insertIf( #deals > 0 and L"TXT_KEY_DO_CURRENT_DEALS" .. ": " .. deals:concat( ", " ) )
+	local theirRoutes = #tradeRoutes - ourRoutes
+	tips:insertIf( ourRoutes > 0 and "[ICON_INTERNATIONAL_TRADE]Our Trade with Them: " .. ourRoutes .. " routes, +" .. (ourGold / 100) .. g_currencyIcon )
+	tips:insertIf( theirRoutes > 0 and "[ICON_INTERNATIONAL_TRADE]Their Trade with Us: " .. theirRoutes .. " routes, +" .. (tradeGold / 100) .. g_currencyIcon )
 	tips:insertIf( #treaties > 0 and treaties:concat( ", " ) .. "[ENDCOLOR]" )
-	tips:insertIf( #opinions > 0 and "[ICON_BULLET]" .. table.concat( opinions, "[NEWLINE][ICON_BULLET]" ) .. "[ENDCOLOR]" )
 
 	local allied = table()
 	local friends = table()
@@ -2841,8 +2809,7 @@ local function getMoodInfo( playerID )
 	end
 
 	tips:insertIf( #allied > 0 and "[ICON_CITY_STATE]" .. L( "TXT_KEY_ALLIED_WITH", allied:concat(", ") ) )
-	tips:insertIf( #friends > 0 and "[ICON_FLOWER]" .. L( "TXT_KEY_DIPLO_FRIENDS_WITH", friends:concat(", ") ) )
-	tips:insertIf( #protected > 0 and "[ICON_STRENGTH]" .. L"TXT_KEY_POP_CSTATE_PLEDGE_TO_PROTECT" .. ": " .. protected:concat(", ") )
+	-- tips:insertIf( #friends > 0 and "[ICON_FLOWER]" .. L( "TXT_KEY_DIPLO_FRIENDS_WITH", friends:concat(", ") ) )
 	tips:insertIf( #backstabs > 0 and "[ICON_PIRATE]" .. L( "TXT_KEY_DIPLO_BACKSTABBED", backstabs:concat(", ") ) )
 	tips:insertIf( #denouncements > 0 and "[ICON_DENOUNCE]" .. L( "TXT_KEY_DIPLO_DENOUNCED", denouncements:concat(", ") ) )
 	tips:insertIf( #denouncedBy > 0 and "[ICON_DENOUNCE]" .. TextColor( negativeOrPositiveTextColor[false], L( "TXT_KEY_NTFN_DENOUNCED_US_S", denouncedBy:concat(", ") ) ) )

@@ -497,7 +497,7 @@ for k, v, w in ([[
 	NOTIFICATION_PEACE_ACTIVE_PLAYER		Peace			B
 	NOTIFICATION_PEACE				PeaceOther		B
 	NOTIFICATION_VICTORY				Victory		B
-	NOTIFICATION_UNIT_DIED				UnitDied
+	NOTIFICATION_UNIT_DIED				UnitDied	B
 	NOTIFICATION_CITY_LOST				CapitalLost
 	NOTIFICATION_CAPITAL_LOST_ACTIVE_PLAYER		CapitalLost
 	NOTIFICATION_CAPITAL_LOST			CapitalLost
@@ -664,6 +664,9 @@ local function ProcessStackSizes( resetCivPanelElevator )
 		maxTotalStackHeight = g_maxTotalStackHeight - Controls.BigStack:GetSizeY()
 		smallStackHeight = Controls_SmallStack:GetSizeY()
 	end
+
+	-- hide city states on the leader screens
+	Controls.MinorStack:SetHide( g_leaderMode and true or false )
 
 	if g_isCivilizationRibbon then
 		Controls.MinorStack:CalculateSize()
@@ -867,10 +870,10 @@ local function SetupNotification( instance, sequence, Id, type, toolTip, strSumm
 		or type == NotificationTypes.NOTIFICATION_REBELS
 		then
 			local portraitOffset, portraitAtlas = UI.GetUnitPortraitIcon( iGameValue, playerID )
-			return IconHookup( portraitOffset, 80, portraitAtlas, instance.UnitImage )
+			return IconHookup( portraitOffset, 64, portraitAtlas, instance.UnitImage )
 
 		elseif type == NotificationTypes.NOTIFICATION_WAR_ACTIVE_PLAYER then
-			return CivIconHookup( iGameValue, 80, instance.WarImage, instance.CivIconBG, instance.CivIconShadow, false, true )
+			return CivIconHookup( iGameValue, 64, instance.WarImage, instance.CivIconBG, instance.CivIconShadow, false, true )
 
 		elseif type == NotificationTypes.NOTIFICATION_WAR then
 			CivIconHookup( iGameValue, 45, instance.War1Image, instance.Civ1IconBG, instance.Civ1IconShadow, false, true )
@@ -878,7 +881,7 @@ local function SetupNotification( instance, sequence, Id, type, toolTip, strSumm
 			return CivIconHookup( team and team:GetLeaderID() or -1, 45, instance.War2Image, instance.Civ2IconBG, instance.Civ2IconShadow, false, true )
 
 		elseif type == NotificationTypes.NOTIFICATION_PEACE_ACTIVE_PLAYER then
-			return CivIconHookup( iGameValue, 80, instance.PeaceImage, instance.CivIconBG, instance.CivIconShadow, false, true )
+			return CivIconHookup( iGameValue, 64, instance.PeaceImage, instance.CivIconBG, instance.CivIconShadow, false, true )
 
 		elseif type == NotificationTypes.NOTIFICATION_PEACE then
 			CivIconHookup( iGameValue, 45, instance.Peace1Image, instance.Civ1IconBG, instance.Civ1IconShadow, false, true )
@@ -895,7 +898,7 @@ local function SetupNotification( instance, sequence, Id, type, toolTip, strSumm
 			info = info and GameInfo.Resources[info]	-- or GameInfo.Terrains[info]
 			local offset, texture
 			if info then
-				offset, texture = IconLookup( info.PortraitIndex, 80, info.IconAtlas )
+				offset, texture = IconLookup( info.PortraitIndex, 64, info.IconAtlas )
 				if texture then
 					instance.ResourceImage:SetTextureOffsetVal( offset.x, offset.y +2 )
 					instance.ResourceImage:SetTexture( texture or "NotificationTileGlow.dds" )
@@ -905,7 +908,7 @@ local function SetupNotification( instance, sequence, Id, type, toolTip, strSumm
 		end
 
 		if itemInfo and itemImage then
-			IconHookup( itemInfo.PortraitIndex, 80, itemInfo.IconAtlas, itemImage )
+			IconHookup( itemInfo.PortraitIndex, 64, itemInfo.IconAtlas, itemImage )
 		end
 		if smallCivFrame then
 			if iExtraGameData ~= -1 then
@@ -996,7 +999,22 @@ for _, k in ipairs{
 	"NOTIFICATION_MINOR_QUEST",
 	"NOTIFICATION_MET_MINOR",
 
+	-- "Choose ..." icons: hidden, the End Turn button still opens these screens
+	"NOTIFICATION_TECH",
+	"NOTIFICATION_FREE_TECH",
+	"NOTIFICATION_SPY_STOLE_TECH",
+	"NOTIFICATION_POLICY",
+	"NOTIFICATION_FREE_POLICY",
+	"NOTIFICATION_PRODUCTION",
+	"NOTIFICATION_LEAGUE_VOTING_SOON",
+	"NOTIFICATION_LEAGUE_VOTING_DONE",
+	"NOTIFICATION_LEAGUE_CALL_FOR_VOTES",
+	"NOTIFICATION_GOLDEN_AGE_BEGUN",
+	"NOTIFICATION_GOLDEN_AGE_ENDED",
+	"NOTIFICATION_PANTHEON_FOUNDED",
+
 	-- add more type names here
+
 } do
 	local n = NotificationTypes[k]
 	if n then g_ignoredNotifications[n] = true end
@@ -1837,6 +1855,7 @@ function()
 	if not g_leaderMode or g_leaderMode>1 then
 		g_leaderMode = 1
 		Controls.CivPanel:ChangeParent( g_LeaderPopups[1] )
+		ProcessStackSizes( true )
 	end
 --print("enter leader mode", 1 )
 end)

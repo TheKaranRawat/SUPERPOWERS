@@ -7155,6 +7155,11 @@
 			<LandmarkType>Improvement</LandmarkType> 
 			<FriendlyName>Canal_End_300</FriendlyName> 
 		</Row>
+		<Row> 
+			<Type>ART_DEF_IMPROVEMENT_PEAK_CLOUD</Type> 
+			<LandmarkType>Improvement</LandmarkType> 
+			<FriendlyName>Peak Cloud</FriendlyName> 
+		</Row>
 	</ArtDefine_LandmarkTypes> 
 
 	<ArtDefine_Landmarks>
@@ -13327,6 +13332,16 @@
 			<ResourceType>ART_DEF_RESOURCE_ALL</ResourceType> 
 			<Model>Canal_IND_End_Base_300.fxsxml</Model> 
 			<TerrainContour>0</TerrainContour> 
+		</Row>
+		<Row> 
+			<Era>Any</Era> 
+			<State>Any</State> 
+			<Scale>1</Scale> 
+			<ImprovementType>ART_DEF_IMPROVEMENT_PEAK_CLOUD</ImprovementType> 
+			<LayoutHandler>SNAPSHOT</LayoutHandler> 
+			<ResourceType>ART_DEF_RESOURCE_ALL</ResourceType> 
+			<Model>Feature_Fuji.fxsxml</Model> 
+			<TerrainContour>1</TerrainContour> 
 		</Row>
 	</ArtDefine_Landmarks> 
 
@@ -31347,6 +31362,11 @@
 		<Delete />
 
 		<Row> 
+			<BeliefType>BELIEF_PEACE_GARDENS</BeliefType> 
+			<BuildingClassType>BUILDINGCLASS_GARDEN</BuildingClassType> 
+			<Happiness>2</Happiness> 
+		</Row>
+		<Row> 
 			<BeliefType>BELIEF_RELIGIOUS_CENTER</BeliefType> 
 			<BuildingClassType>BUILDINGCLASS_TEMPLE</BuildingClassType> 
 			<Happiness>2</Happiness> 
@@ -31361,11 +31381,6 @@
 			<BuildingClassType>BUILDINGCLASS_HARBOR</BuildingClassType> 
 			<Happiness>6</Happiness> 
 		</Row>
-		<Row> 
-			<BeliefType>BELIEF_RIVER_CRAFTSMAN</BeliefType> 
-			<BuildingClassType>BUILDINGCLASS_WATERMILL</BuildingClassType> 
-			<Happiness>4</Happiness> 
-		</Row>
 	</Belief_BuildingClassHappiness> 
 
 	<Table name="Belief_BuildingClassTourism">
@@ -31377,19 +31392,9 @@
 		<Delete />
 
 		<Row> 
-			<BeliefType>BELIEF_PEACE_GARDENS</BeliefType> 
-			<BuildingClassType>BUILDINGCLASS_GARDEN</BuildingClassType> 
-			<Tourism>8</Tourism> 
-		</Row>
-		<Row> 
 			<BeliefType>BELIEF_RELIGIOUS_ART</BeliefType> 
-			<BuildingClassType>BUILDINGCLASS_NATIONAL_SHRINE</BuildingClassType> 
-			<Tourism>8</Tourism> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_TOURISM_RELIGION</BeliefType> 
-			<BuildingClassType>BUILDINGCLASS_GRAND_TEMPLE</BuildingClassType> 
-			<Tourism>40</Tourism> 
+			<BuildingClassType>BUILDINGCLASS_HERMITAGE</BuildingClassType> 
+			<Tourism>5</Tourism> 
 		</Row>
 	</Belief_BuildingClassTourism> 
 
@@ -31403,10 +31408,16 @@
 		<Delete />
 
 		<Row> 
-			<BeliefType>BELIEF_CHORAL_MUSIC</BeliefType> 
-			<BuildingClassType>BUILDINGCLASS_TEMPLE</BuildingClassType> 
+			<BeliefType>BELIEF_ANCESTOR_WORSHIP</BeliefType> 
+			<BuildingClassType>BUILDINGCLASS_SHRINE</BuildingClassType> 
 			<YieldType>YIELD_CULTURE</YieldType> 
-			<YieldChange>2</YieldChange> 
+			<YieldChange>1</YieldChange> 
+		</Row>
+		<Row> 
+			<BeliefType>BELIEF_RELIGIOUS_ART</BeliefType> 
+			<BuildingClassType>BUILDINGCLASS_HERMITAGE</BuildingClassType> 
+			<YieldType>YIELD_CULTURE</YieldType> 
+			<YieldChange>5</YieldChange> 
 		</Row>
 		<Row> 
 			<BeliefType>BELIEF_LITURGICAL_DRAMA</BeliefType> 
@@ -31448,43 +31459,13 @@
 			<BeliefType>BELIEF_FEED_WORLD</BeliefType> 
 			<BuildingClassType>BUILDINGCLASS_SHRINE</BuildingClassType> 
 			<YieldType>YIELD_FOOD</YieldType> 
-			<YieldChange>4</YieldChange> 
+			<YieldChange>20</YieldChange> 
 		</Row>
 		<Row> 
 			<BeliefType>BELIEF_FEED_WORLD</BeliefType> 
 			<BuildingClassType>BUILDINGCLASS_TEMPLE</BuildingClassType> 
 			<YieldType>YIELD_FOOD</YieldType> 
-			<YieldChange>4</YieldChange> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_ANCESTOR_WORSHIP</BeliefType> 
-			<BuildingClassType>BUILDINGCLASS_SHRINE</BuildingClassType> 
-			<YieldType>YIELD_CULTURE</YieldType> 
-			<YieldChange>5</YieldChange> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_ANCESTOR_WORSHIP</BeliefType> 
-			<BuildingClassType>BUILDINGCLASS_SHRINE</BuildingClassType> 
-			<YieldType>YIELD_FAITH</YieldType> 
-			<YieldChange>4</YieldChange> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_STONE_CIRCLES</BeliefType> 
-			<BuildingClassType>BUILDINGCLASS_STONE_WORKS</BuildingClassType> 
-			<YieldType>YIELD_FAITH</YieldType> 
-			<YieldChange>4</YieldChange> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_FERTILITY_RITES</BeliefType> 
-			<BuildingClassType>BUILDINGCLASS_GRANARY</BuildingClassType> 
-			<YieldType>YIELD_FAITH</YieldType> 
-			<YieldChange>4</YieldChange> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_MONUMENT_GODS</BeliefType> 
-			<BuildingClassType>BUILDINGCLASS_MONUMENT</BuildingClassType> 
-			<YieldType>YIELD_FAITH</YieldType> 
-			<YieldChange>4</YieldChange> 
+			<YieldChange>20</YieldChange> 
 		</Row>
 		<Row> 
 			<BeliefType>BELIEF_CHARITES</BeliefType> 
@@ -31493,16 +31474,10 @@
 			<YieldChange>6</YieldChange> 
 		</Row>
 		<Row> 
-			<BeliefType>BELIEF_CHARITES</BeliefType> 
-			<BuildingClassType>BUILDINGCLASS_CATHEDRAL</BuildingClassType> 
+			<BeliefType>BELIEF_CHORAL_MUSIC</BeliefType> 
+			<BuildingClassType>BUILDINGCLASS_TEMPLE</BuildingClassType> 
 			<YieldType>YIELD_CULTURE</YieldType> 
-			<YieldChange>6</YieldChange> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_CHARITES</BeliefType> 
-			<BuildingClassType>BUILDINGCLASS_OPERA_HOUSE</BuildingClassType> 
-			<YieldType>YIELD_CULTURE</YieldType> 
-			<YieldChange>6</YieldChange> 
+			<YieldChange>10</YieldChange> 
 		</Row>
 	</Belief_BuildingClassYieldChanges> 
 
@@ -31583,10 +31558,6 @@
 			<BeliefType>BELIEF_HOLY_WARRIORS</BeliefType> 
 			<EraType>ERA_MEDIEVAL</EraType> 
 		</Row>
-		<Row> 
-			<BeliefType>BELIEF_RELIGIOUS_FERVOR</BeliefType> 
-			<EraType>ERA_RENAISSANCE</EraType> 
-		</Row>
 	</Belief_EraFaithUnitPurchase> 
 
 	<Table name="Belief_FeatureYieldChanges">
@@ -31602,24 +31573,6 @@
 			<BeliefType>BELIEF_SACRED_PATH</BeliefType> 
 			<FeatureType>FEATURE_JUNGLE</FeatureType> 
 			<YieldType>YIELD_CULTURE</YieldType> 
-			<Yield>1</Yield> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_MARSH_BELIEF</BeliefType> 
-			<FeatureType>FEATURE_MARSH</FeatureType> 
-			<YieldType>YIELD_FAITH</YieldType> 
-			<Yield>6</Yield> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_MARSH_BELIEF</BeliefType> 
-			<FeatureType>FEATURE_MARSH</FeatureType> 
-			<YieldType>YIELD_FOOD</YieldType> 
-			<Yield>2</Yield> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_SACRED_PATH</BeliefType> 
-			<FeatureType>FEATURE_JUNGLE</FeatureType> 
-			<YieldType>YIELD_FAITH</YieldType> 
 			<Yield>1</Yield> 
 		</Row>
 	</Belief_FeatureYieldChanges> 
@@ -31681,6 +31634,12 @@
 			<Yield>1</Yield> 
 		</Row>
 		<Row> 
+			<BeliefType>BELIEF_GOD_SEA</BeliefType> 
+			<ImprovementType>IMPROVEMENT_FISHING_BOATS</ImprovementType> 
+			<YieldType>YIELD_PRODUCTION</YieldType> 
+			<Yield>1</Yield> 
+		</Row>
+		<Row> 
 			<BeliefType>BELIEF_STONE_CIRCLES</BeliefType> 
 			<ImprovementType>IMPROVEMENT_QUARRY</ImprovementType> 
 			<YieldType>YIELD_FAITH</YieldType> 
@@ -31698,24 +31657,6 @@
 			<YieldType>YIELD_CULTURE</YieldType> 
 			<Yield>1</Yield> 
 		</Row>
-		<Row> 
-			<BeliefType>BELIEF_GOD_SEA</BeliefType> 
-			<ImprovementType>IMPROVEMENT_FISHING_BOATS</ImprovementType> 
-			<YieldType>YIELD_CULTURE</YieldType> 
-			<Yield>1</Yield> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_GOD_SEA</BeliefType> 
-			<ImprovementType>IMPROVEMENT_FISHING_BOATS</ImprovementType> 
-			<YieldType>YIELD_CULTURE</YieldType> 
-			<Yield>1</Yield> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_GODDESS_HUNT</BeliefType> 
-			<ImprovementType>IMPROVEMENT_CAMP</ImprovementType> 
-			<YieldType>YIELD_FAITH</YieldType> 
-			<Yield>6</Yield> 
-		</Row>
 	</Belief_ImprovementYieldChanges> 
 
 	<Table name="Belief_MaxYieldModifierPerFollower">
@@ -31727,14 +31668,14 @@
 		<Delete />
 
 		<Row> 
-			<BeliefType>BELIEF_RELIGIOUS_COMMUNITY</BeliefType> 
-			<YieldType>YIELD_PRODUCTION</YieldType> 
-			<Max>15</Max> 
-		</Row>
-		<Row> 
 			<BeliefType>BELIEF_SCIENCE_RELIGION</BeliefType> 
 			<YieldType>YIELD_SCIENCE</YieldType> 
-			<Max>15</Max> 
+			<Max>10</Max> 
+		</Row>
+		<Row> 
+			<BeliefType>BELIEF_RELIGIOUS_COMMUNITY</BeliefType> 
+			<YieldType>YIELD_PRODUCTION</YieldType> 
+			<Max>10</Max> 
 		</Row>
 	</Belief_MaxYieldModifierPerFollower> 
 
@@ -31757,26 +31698,6 @@
 	<Belief_ResourceHappiness>
 		<Delete />
 
-		<Row> 
-			<BeliefType>BELIEF_TEARS_OF_GODS</BeliefType> 
-			<ResourceType>RESOURCE_PEARLS</ResourceType> 
-			<HappinessChange>2</HappinessChange> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_TEARS_OF_GODS</BeliefType> 
-			<ResourceType>RESOURCE_GEMS</ResourceType> 
-			<HappinessChange>4</HappinessChange> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_GOD_FESTIVALS</BeliefType> 
-			<ResourceType>RESOURCE_WINE</ResourceType> 
-			<HappinessChange>3</HappinessChange> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_GOD_FESTIVALS</BeliefType> 
-			<ResourceType>RESOURCE_INCENSE</ResourceType> 
-			<HappinessChange>3</HappinessChange> 
-		</Row>
 	</Belief_ResourceHappiness> 
 
 	<Table name="Belief_ResourceQuantityModifiers">
@@ -31799,6 +31720,54 @@
 		<Delete />
 
 		<Row> 
+			<BeliefType>BELIEF_FORMAL_LITURGY</BeliefType> 
+			<ResourceType>RESOURCE_GOLD</ResourceType> 
+			<YieldType>YIELD_FAITH</YieldType> 
+			<Yield>1</Yield> 
+		</Row>
+		<Row> 
+			<BeliefType>BELIEF_FORMAL_LITURGY</BeliefType> 
+			<ResourceType>RESOURCE_GOLD</ResourceType> 
+			<YieldType>YIELD_CULTURE</YieldType> 
+			<Yield>1</Yield> 
+		</Row>
+		<Row> 
+			<BeliefType>BELIEF_FORMAL_LITURGY</BeliefType> 
+			<ResourceType>RESOURCE_SILVER</ResourceType> 
+			<YieldType>YIELD_FAITH</YieldType> 
+			<Yield>1</Yield> 
+		</Row>
+		<Row> 
+			<BeliefType>BELIEF_FORMAL_LITURGY</BeliefType> 
+			<ResourceType>RESOURCE_SILVER</ResourceType> 
+			<YieldType>YIELD_CULTURE</YieldType> 
+			<Yield>1</Yield> 
+		</Row>
+		<Row> 
+			<BeliefType>BELIEF_GOD_FESTIVALS</BeliefType> 
+			<ResourceType>RESOURCE_WINE</ResourceType> 
+			<YieldType>YIELD_FAITH</YieldType> 
+			<Yield>1</Yield> 
+		</Row>
+		<Row> 
+			<BeliefType>BELIEF_GOD_FESTIVALS</BeliefType> 
+			<ResourceType>RESOURCE_WINE</ResourceType> 
+			<YieldType>YIELD_CULTURE</YieldType> 
+			<Yield>1</Yield> 
+		</Row>
+		<Row> 
+			<BeliefType>BELIEF_GOD_FESTIVALS</BeliefType> 
+			<ResourceType>RESOURCE_INCENSE</ResourceType> 
+			<YieldType>YIELD_FAITH</YieldType> 
+			<Yield>1</Yield> 
+		</Row>
+		<Row> 
+			<BeliefType>BELIEF_GOD_FESTIVALS</BeliefType> 
+			<ResourceType>RESOURCE_INCENSE</ResourceType> 
+			<YieldType>YIELD_CULTURE</YieldType> 
+			<Yield>1</Yield> 
+		</Row>
+		<Row> 
 			<BeliefType>BELIEF_TEARS_OF_GODS</BeliefType> 
 			<ResourceType>RESOURCE_PEARLS</ResourceType> 
 			<YieldType>YIELD_FAITH</YieldType> 
@@ -31811,154 +31780,40 @@
 			<Yield>2</Yield> 
 		</Row>
 		<Row> 
-			<BeliefType>BELIEF_FORMAL_LITURGY</BeliefType> 
-			<ResourceType>RESOURCE_IRON</ResourceType> 
-			<YieldType>YIELD_FAITH</YieldType> 
-			<Yield>4</Yield> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_FORMAL_LITURGY</BeliefType> 
+			<BeliefType>BELIEF_EARTH_MOTHER</BeliefType> 
 			<ResourceType>RESOURCE_COPPER</ResourceType> 
 			<YieldType>YIELD_FAITH</YieldType> 
-			<Yield>4</Yield> 
+			<Yield>1</Yield> 
 		</Row>
 		<Row> 
-			<BeliefType>BELIEF_FORMAL_LITURGY</BeliefType> 
+			<BeliefType>BELIEF_EARTH_MOTHER</BeliefType> 
+			<ResourceType>RESOURCE_IRON</ResourceType> 
+			<YieldType>YIELD_FAITH</YieldType> 
+			<Yield>1</Yield> 
+		</Row>
+		<Row> 
+			<BeliefType>BELIEF_EARTH_MOTHER</BeliefType> 
 			<ResourceType>RESOURCE_SALT</ResourceType> 
 			<YieldType>YIELD_FAITH</YieldType> 
-			<Yield>4</Yield> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_FORMAL_LITURGY</BeliefType> 
-			<ResourceType>RESOURCE_GOLD</ResourceType> 
-			<YieldType>YIELD_FAITH</YieldType> 
-			<Yield>4</Yield> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_FORMAL_LITURGY</BeliefType> 
-			<ResourceType>RESOURCE_SILVER</ResourceType> 
-			<YieldType>YIELD_FAITH</YieldType> 
-			<Yield>4</Yield> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_GOD_FESTIVALS</BeliefType> 
-			<ResourceType>RESOURCE_WINE</ResourceType> 
-			<YieldType>YIELD_FAITH</YieldType> 
-			<Yield>4</Yield> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_GOD_FESTIVALS</BeliefType> 
-			<ResourceType>RESOURCE_INCENSE</ResourceType> 
-			<YieldType>YIELD_FAITH</YieldType> 
-			<Yield>4</Yield> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_GOD_CRAFTSMEN</BeliefType> 
-			<ResourceType>RESOURCE_JADE</ResourceType> 
-			<YieldType>YIELD_FAITH</YieldType> 
-			<Yield>6</Yield> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_GOD_CRAFTSMEN</BeliefType> 
-			<ResourceType>RESOURCE_AMBER</ResourceType> 
-			<YieldType>YIELD_FAITH</YieldType> 
-			<Yield>6</Yield> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_GOD_CRAFTSMEN</BeliefType> 
-			<ResourceType>RESOURCE_CORAL</ResourceType> 
-			<YieldType>YIELD_FAITH</YieldType> 
-			<Yield>6</Yield> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_GOD_CRAFTSMEN</BeliefType> 
-			<ResourceType>RESOURCE_LAPIS</ResourceType> 
-			<YieldType>YIELD_FAITH</YieldType> 
-			<Yield>6</Yield> 
+			<Yield>1</Yield> 
 		</Row>
 		<Row> 
 			<BeliefType>BELIEF_SUN_GOD</BeliefType> 
-			<ResourceType>RESOURCE_OLIVE</ResourceType> 
-			<YieldType>YIELD_FAITH</YieldType> 
-			<Yield>6</Yield> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_SUN_GOD</BeliefType> 
-			<ResourceType>RESOURCE_TOBACCO</ResourceType> 
-			<YieldType>YIELD_FAITH</YieldType> 
-			<Yield>6</Yield> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_SUN_GOD</BeliefType> 
-			<ResourceType>RESOURCE_PERFUME</ResourceType> 
-			<YieldType>YIELD_FAITH</YieldType> 
-			<Yield>6</Yield> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_SUN_GOD</BeliefType> 
-			<ResourceType>RESOURCE_SUGAR</ResourceType> 
-			<YieldType>YIELD_FAITH</YieldType> 
-			<Yield>6</Yield> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_EARTH_MOTHER</BeliefType> 
-			<ResourceType>RESOURCE_SPICES</ResourceType> 
-			<YieldType>YIELD_FAITH</YieldType> 
-			<Yield>6</Yield> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_EARTH_MOTHER</BeliefType> 
 			<ResourceType>RESOURCE_BANANA</ResourceType> 
-			<YieldType>YIELD_FAITH</YieldType> 
-			<Yield>6</Yield> 
+			<YieldType>YIELD_FOOD</YieldType> 
+			<Yield>1</Yield> 
 		</Row>
 		<Row> 
-			<BeliefType>BELIEF_EARTH_MOTHER</BeliefType> 
+			<BeliefType>BELIEF_SUN_GOD</BeliefType> 
 			<ResourceType>RESOURCE_CITRUS</ResourceType> 
-			<YieldType>YIELD_FAITH</YieldType> 
-			<Yield>6</Yield> 
+			<YieldType>YIELD_FOOD</YieldType> 
+			<Yield>1</Yield> 
 		</Row>
 		<Row> 
-			<BeliefType>BELIEF_EARTH_MOTHER</BeliefType> 
-			<ResourceType>RESOURCE_COTTON</ResourceType> 
-			<YieldType>YIELD_FAITH</YieldType> 
-			<Yield>6</Yield> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_HOLY_BEVERAGE</BeliefType> 
-			<ResourceType>RESOURCE_COCOA</ResourceType> 
-			<YieldType>YIELD_FAITH</YieldType> 
-			<Yield>6</Yield> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_HOLY_BEVERAGE</BeliefType> 
-			<ResourceType>RESOURCE_TEA</ResourceType> 
-			<YieldType>YIELD_FAITH</YieldType> 
-			<Yield>6</Yield> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_HOLY_BEVERAGE</BeliefType> 
-			<ResourceType>RESOURCE_COFFEE</ResourceType> 
-			<YieldType>YIELD_FAITH</YieldType> 
-			<Yield>6</Yield> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_GODDESS_OF_BEAUTY</BeliefType> 
-			<ResourceType>RESOURCE_DYE</ResourceType> 
-			<YieldType>YIELD_FAITH</YieldType> 
-			<Yield>6</Yield> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_GODDESS_OF_BEAUTY</BeliefType> 
-			<ResourceType>RESOURCE_SILK</ResourceType> 
-			<YieldType>YIELD_FAITH</YieldType> 
-			<Yield>6</Yield> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_GODDESS_OF_BEAUTY</BeliefType> 
-			<ResourceType>RESOURCE_PERFUME</ResourceType> 
-			<YieldType>YIELD_FAITH</YieldType> 
-			<Yield>6</Yield> 
+			<BeliefType>BELIEF_SUN_GOD</BeliefType> 
+			<ResourceType>RESOURCE_WHEAT</ResourceType> 
+			<YieldType>YIELD_FOOD</YieldType> 
+			<Yield>1</Yield> 
 		</Row>
 	</Belief_ResourceYieldChanges> 
 
@@ -31989,40 +31844,82 @@
 			<Yield>1</Yield> 
 		</Row>
 		<Row> 
-			<BeliefType>BELIEF_GOD_SEA</BeliefType> 
+			<BeliefType>BELIEF_DANCE_AURORA</BeliefType> 
+			<TerrainType>TERRAIN_TUNDRA</TerrainType> 
+			<YieldType>YIELD_FAITH</YieldType> 
+			<Yield>1</Yield> 
+		</Row>
+		<Row> 
+			<BeliefType>BELIEF_PANTHEON_GRASS</BeliefType> 
+			<TerrainType>TERRAIN_GRASS</TerrainType> 
+			<YieldType>YIELD_FOOD</YieldType> 
+			<Yield>1</Yield> 
+		</Row>
+		<Row> 
+			<BeliefType>BELIEF_PANTHEON_PLAINS</BeliefType> 
+			<TerrainType>TERRAIN_PLAINS</TerrainType> 
+			<YieldType>YIELD_FOOD</YieldType> 
+			<Yield>1</Yield> 
+		</Row>
+		<Row> 
+			<BeliefType>BELIEF_PANTHEON_COAST</BeliefType> 
 			<TerrainType>TERRAIN_COAST</TerrainType> 
-			<YieldType>YIELD_FAITH</YieldType> 
+			<YieldType>YIELD_FOOD</YieldType> 
 			<Yield>1</Yield> 
 		</Row>
 		<Row> 
-			<BeliefType>BELIEF_DESERT_FOLKLORE</BeliefType> 
+			<BeliefType>BELIEF_PANTHEON_DESERT</BeliefType> 
 			<TerrainType>TERRAIN_DESERT</TerrainType> 
-			<YieldType>YIELD_FAITH</YieldType> 
+			<YieldType>YIELD_FOOD</YieldType> 
 			<Yield>2</Yield> 
 		</Row>
 		<Row> 
-			<BeliefType>BELIEF_SNOW_BELIEF</BeliefType> 
-			<TerrainType>TERRAIN_SNOW</TerrainType> 
-			<YieldType>YIELD_FOOD</YieldType> 
-			<Yield>3</Yield> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_SNOW_BELIEF</BeliefType> 
-			<TerrainType>TERRAIN_SNOW</TerrainType> 
-			<YieldType>YIELD_FAITH</YieldType> 
-			<Yield>6</Yield> 
-		</Row>
-		<Row> 
-			<BeliefType>BELIEF_DANCE_AURORA</BeliefType> 
+			<BeliefType>BELIEF_PANTHEON_TUNDRA</BeliefType> 
 			<TerrainType>TERRAIN_TUNDRA</TerrainType> 
-			<YieldType>YIELD_FAITH</YieldType> 
+			<YieldType>YIELD_FOOD</YieldType> 
 			<Yield>2</Yield> 
 		</Row>
 		<Row> 
-			<BeliefType>BELIEF_DANCE_AURORA</BeliefType> 
-			<TerrainType>TERRAIN_TUNDRA</TerrainType> 
+			<BeliefType>BELIEF_PANTHEON_TUNDRA</BeliefType> 
+			<TerrainType>TERRAIN_SNOW</TerrainType> 
 			<YieldType>YIELD_FOOD</YieldType> 
+			<Yield>2</Yield> 
+		</Row>
+		<Row> 
+			<BeliefType>BELIEF_PANTHEON_GRASS_PRODUCTION</BeliefType> 
+			<TerrainType>TERRAIN_GRASS</TerrainType> 
+			<YieldType>YIELD_PRODUCTION</YieldType> 
 			<Yield>1</Yield> 
+		</Row>
+		<Row> 
+			<BeliefType>BELIEF_PANTHEON_PLAINS_PRODUCTION</BeliefType> 
+			<TerrainType>TERRAIN_PLAINS</TerrainType> 
+			<YieldType>YIELD_PRODUCTION</YieldType> 
+			<Yield>1</Yield> 
+		</Row>
+		<Row> 
+			<BeliefType>BELIEF_PANTHEON_COAST_PRODUCTION</BeliefType> 
+			<TerrainType>TERRAIN_COAST</TerrainType> 
+			<YieldType>YIELD_PRODUCTION</YieldType> 
+			<Yield>1</Yield> 
+		</Row>
+		<Row> 
+			<BeliefType>BELIEF_PANTHEON_DESERT_PRODUCTION</BeliefType> 
+			<TerrainType>TERRAIN_DESERT</TerrainType> 
+			<YieldType>YIELD_PRODUCTION</YieldType> 
+			<Yield>2</Yield> 
+		</Row>
+		<Row> 
+			<BeliefType>BELIEF_PANTHEON_TUNDRA_PRODUCTION</BeliefType> 
+			<TerrainType>TERRAIN_TUNDRA</TerrainType> 
+			<YieldType>YIELD_PRODUCTION</YieldType> 
+			<Yield>2</Yield> 
+		</Row>
+		<Row> 
+			<BeliefType>BELIEF_PANTHEON_TUNDRA_PRODUCTION</BeliefType> 
+			<TerrainType>TERRAIN_SNOW</TerrainType> 
+			<YieldType>YIELD_PRODUCTION</YieldType> 
+			<Yield>2</Yield> 
 		</Row>
 	</Belief_TerrainYieldChanges> 
 
@@ -32058,8 +31955,8 @@
 
 		<Row> 
 			<BeliefType>BELIEF_GURUSHIP</BeliefType> 
-			<YieldType>YIELD_FAITH</YieldType> 
-			<Yield>10</Yield> 
+			<YieldType>YIELD_PRODUCTION</YieldType> 
+			<Yield>2</Yield> 
 		</Row>
 	</Belief_YieldChangeAnySpecialist> 
 
@@ -32088,7 +31985,7 @@
 
 		<Row> 
 			<BeliefType>BELIEF_PILGRIMAGE</BeliefType> 
-			<YieldType>YIELD_FAITH</YieldType> 
+			<YieldType>YIELD_CULTURE</YieldType> 
 			<Yield>10</Yield> 
 		</Row>
 	</Belief_YieldChangePerForeignCity> 
@@ -32104,7 +32001,7 @@
 		<Row> 
 			<BeliefType>BELIEF_WORLD_CHURCH</BeliefType> 
 			<YieldType>YIELD_CULTURE</YieldType> 
-			<ForeignFollowers>5</ForeignFollowers> 
+			<ForeignFollowers>4</ForeignFollowers> 
 		</Row>
 	</Belief_YieldChangePerXForeignFollowers> 
 
@@ -32119,7 +32016,7 @@
 		<Row> 
 			<BeliefType>BELIEF_MESSENGER_GODS</BeliefType> 
 			<YieldType>YIELD_SCIENCE</YieldType> 
-			<Yield>10</Yield> 
+			<Yield>2</Yield> 
 		</Row>
 	</Belief_YieldChangeTradeRoute> 
 
@@ -32133,8 +32030,8 @@
 
 		<Row> 
 			<BeliefType>BELIEF_DIVINE_INSPIRATION</BeliefType> 
-			<YieldType>YIELD_FAITH</YieldType> 
-			<Yield>2</Yield> 
+			<YieldType>YIELD_CULTURE</YieldType> 
+			<Yield>4</Yield> 
 		</Row>
 	</Belief_YieldChangeWorldWonder> 
 
@@ -32261,7 +32158,7 @@
 			<Type>BELIEF_GODDESS_HUNT</Type> 
 			<Description>TXT_KEY_BELIEF_GODDESS_HUNT</Description> 
 			<ShortDescription>TXT_KEY_BELIEF_GODDESS_HUNT_SHORT</ShortDescription> 
-			<Pantheon>true</Pantheon> 
+			<Pantheon>false</Pantheon> 
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
@@ -32313,7 +32210,7 @@
 			<Type>BELIEF_FERTILITY_RITES</Type> 
 			<Description>TXT_KEY_BELIEF_FERTILITY_RITES</Description> 
 			<ShortDescription>TXT_KEY_BELIEF_FERTILITY_RITES_SHORT</ShortDescription> 
-			<Pantheon>true</Pantheon> 
+			<Pantheon>false</Pantheon> 
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
@@ -32324,7 +32221,7 @@
 			<MinPopulation>0</MinPopulation> 
 			<MinFollowers>0</MinFollowers> 
 			<MaxDistance>0</MaxDistance> 
-			<CityGrowthModifier>0</CityGrowthModifier> 
+			<CityGrowthModifier>10</CityGrowthModifier> 
 			<FaithFromKills>0</FaithFromKills> 
 			<FaithFromDyingUnits>0</FaithFromDyingUnits> 
 			<RiverHappiness>0</RiverHappiness> 
@@ -32365,7 +32262,7 @@
 			<Type>BELIEF_GOD_CRAFTSMEN</Type> 
 			<Description>TXT_KEY_BELIEF_GOD_CRAFTSMEN</Description> 
 			<ShortDescription>TXT_KEY_BELIEF_GOD_CRAFTSMEN_SHORT</ShortDescription> 
-			<Pantheon>true</Pantheon> 
+			<Pantheon>false</Pantheon> 
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
@@ -32373,7 +32270,7 @@
 			<RequiresPeace>false</RequiresPeace> 
 			<ConvertsBarbarians>false</ConvertsBarbarians> 
 			<FaithPurchaseAllGreatPeople>false</FaithPurchaseAllGreatPeople> 
-			<MinPopulation>0</MinPopulation> 
+			<MinPopulation>3</MinPopulation> 
 			<MinFollowers>0</MinFollowers> 
 			<MaxDistance>0</MaxDistance> 
 			<CityGrowthModifier>0</CityGrowthModifier> 
@@ -32417,7 +32314,7 @@
 			<Type>BELIEF_GOD_SEA</Type> 
 			<Description>TXT_KEY_BELIEF_GOD_SEA</Description> 
 			<ShortDescription>TXT_KEY_BELIEF_GOD_SEA_SHORT</ShortDescription> 
-			<Pantheon>true</Pantheon> 
+			<Pantheon>false</Pantheon> 
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
@@ -32469,7 +32366,7 @@
 			<Type>BELIEF_OPEN_SKY</Type> 
 			<Description>TXT_KEY_BELIEF_OPEN_SKY</Description> 
 			<ShortDescription>TXT_KEY_BELIEF_OPEN_SKY_SHORT</ShortDescription> 
-			<Pantheon>true</Pantheon> 
+			<Pantheon>false</Pantheon> 
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
@@ -32521,7 +32418,7 @@
 			<Type>BELIEF_MESSENGER_GODS</Type> 
 			<Description>TXT_KEY_BELIEF_MESSENGER_GODS</Description> 
 			<ShortDescription>TXT_KEY_BELIEF_MESSENGER_GODS_SHORT</ShortDescription> 
-			<Pantheon>true</Pantheon> 
+			<Pantheon>false</Pantheon> 
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
@@ -32573,7 +32470,7 @@
 			<Type>BELIEF_ONE_WITH_NATURE</Type> 
 			<Description>TXT_KEY_BELIEF_ONE_WITH_NATURE</Description> 
 			<ShortDescription>TXT_KEY_BELIEF_ONE_WITH_NATURE_SHORT</ShortDescription> 
-			<Pantheon>true</Pantheon> 
+			<Pantheon>false</Pantheon> 
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
@@ -32677,7 +32574,7 @@
 			<Type>BELIEF_FORMAL_LITURGY</Type> 
 			<Description>TXT_KEY_BELIEF_FORMAL_LITURGY</Description> 
 			<ShortDescription>TXT_KEY_BELIEF_FORMAL_LITURGY_SHORT</ShortDescription> 
-			<Pantheon>true</Pantheon> 
+			<Pantheon>false</Pantheon> 
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
@@ -32729,7 +32626,7 @@
 			<Type>BELIEF_STONE_CIRCLES</Type> 
 			<Description>TXT_KEY_BELIEF_STONE_CIRCLES</Description> 
 			<ShortDescription>TXT_KEY_BELIEF_STONE_CIRCLES_SHORT</ShortDescription> 
-			<Pantheon>true</Pantheon> 
+			<Pantheon>false</Pantheon> 
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
@@ -32781,7 +32678,7 @@
 			<Type>BELIEF_GOD_WAR</Type> 
 			<Description>TXT_KEY_BELIEF_GOD_WAR</Description> 
 			<ShortDescription>TXT_KEY_BELIEF_GOD_WAR_SHORT</ShortDescription> 
-			<Pantheon>true</Pantheon> 
+			<Pantheon>false</Pantheon> 
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
@@ -32791,7 +32688,7 @@
 			<FaithPurchaseAllGreatPeople>false</FaithPurchaseAllGreatPeople> 
 			<MinPopulation>0</MinPopulation> 
 			<MinFollowers>0</MinFollowers> 
-			<MaxDistance>16</MaxDistance> 
+			<MaxDistance>4</MaxDistance> 
 			<CityGrowthModifier>0</CityGrowthModifier> 
 			<FaithFromKills>50</FaithFromKills> 
 			<FaithFromDyingUnits>0</FaithFromDyingUnits> 
@@ -32844,7 +32741,7 @@
 			<MinPopulation>0</MinPopulation> 
 			<MinFollowers>0</MinFollowers> 
 			<MaxDistance>0</MaxDistance> 
-			<CityGrowthModifier>25</CityGrowthModifier> 
+			<CityGrowthModifier>10</CityGrowthModifier> 
 			<FaithFromKills>0</FaithFromKills> 
 			<FaithFromDyingUnits>0</FaithFromDyingUnits> 
 			<RiverHappiness>0</RiverHappiness> 
@@ -32887,7 +32784,7 @@
 			<ShortDescription>TXT_KEY_BELIEF_GURUSHIP_SHORT</ShortDescription> 
 			<Pantheon>false</Pantheon> 
 			<Founder>false</Founder> 
-			<Follower>true</Follower> 
+			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
 			<Reformation>false</Reformation> 
 			<RequiresPeace>false</RequiresPeace> 
@@ -32989,7 +32886,7 @@
 			<Type>BELIEF_SACRED_WATERS</Type> 
 			<Description>TXT_KEY_BELIEF_SACRED_WATERS</Description> 
 			<ShortDescription>TXT_KEY_BELIEF_SACRED_WATERS_SHORT</ShortDescription> 
-			<Pantheon>true</Pantheon> 
+			<Pantheon>false</Pantheon> 
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
@@ -33041,7 +32938,7 @@
 			<Type>BELIEF_GODDESS_LOVE</Type> 
 			<Description>TXT_KEY_BELIEF_GODDESS_LOVE</Description> 
 			<ShortDescription>TXT_KEY_BELIEF_GODDESS_LOVE_SHORT</ShortDescription> 
-			<Pantheon>true</Pantheon> 
+			<Pantheon>false</Pantheon> 
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
@@ -33093,7 +32990,7 @@
 			<Type>BELIEF_RELIGIOUS_SETTLEMENTS</Type> 
 			<Description>TXT_KEY_BELIEF_RELIGIOUS_SETTLEMENTS</Description> 
 			<ShortDescription>TXT_KEY_BELIEF_RELIGIOUS_SETTLEMENTS_SHORT</ShortDescription> 
-			<Pantheon>true</Pantheon> 
+			<Pantheon>false</Pantheon> 
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
@@ -33111,7 +33008,7 @@
 			<HappinessPerCity>0</HappinessPerCity> 
 			<HappinessPerFollowingCity>0</HappinessPerFollowingCity> 
 			<HappinessPerXPeacefulForeignFollowers>0</HappinessPerXPeacefulForeignFollowers> 
-			<PlotCultureCostModifier>-50</PlotCultureCostModifier> 
+			<PlotCultureCostModifier>-15</PlotCultureCostModifier> 
 			<CityRangeStrikeModifier>0</CityRangeStrikeModifier> 
 			<CombatModifierEnemyCities>0</CombatModifierEnemyCities> 
 			<CombatModifierFriendlyCities>0</CombatModifierFriendlyCities> 
@@ -33145,7 +33042,7 @@
 			<Type>BELIEF_GOD_FESTIVALS</Type> 
 			<Description>TXT_KEY_BELIEF_GOD_FESTIVALS</Description> 
 			<ShortDescription>TXT_KEY_BELIEF_GOD_FESTIVALS_SHORT</ShortDescription> 
-			<Pantheon>true</Pantheon> 
+			<Pantheon>false</Pantheon> 
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
@@ -33197,7 +33094,7 @@
 			<Type>BELIEF_ORAL_TRADITION</Type> 
 			<Description>TXT_KEY_BELIEF_ORAL_TRADITION</Description> 
 			<ShortDescription>TXT_KEY_BELIEF_ORAL_TRADITION_SHORT</ShortDescription> 
-			<Pantheon>true</Pantheon> 
+			<Pantheon>false</Pantheon> 
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
@@ -33249,7 +33146,7 @@
 			<Type>BELIEF_ANCESTOR_WORSHIP</Type> 
 			<Description>TXT_KEY_BELIEF_ANCESTOR_WORSHIP</Description> 
 			<ShortDescription>TXT_KEY_BELIEF_ANCESTOR_WORSHIP_SHORT</ShortDescription> 
-			<Pantheon>true</Pantheon> 
+			<Pantheon>false</Pantheon> 
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
@@ -33301,7 +33198,7 @@
 			<Type>BELIEF_DESERT_FOLKLORE</Type> 
 			<Description>TXT_KEY_BELIEF_DESERT_FOLKLORE</Description> 
 			<ShortDescription>TXT_KEY_BELIEF_DESERT_FOLKLORE_SHORT</ShortDescription> 
-			<Pantheon>true</Pantheon> 
+			<Pantheon>false</Pantheon> 
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
@@ -33353,7 +33250,7 @@
 			<Type>BELIEF_SACRED_PATH</Type> 
 			<Description>TXT_KEY_BELIEF_SACRED_PATH</Description> 
 			<ShortDescription>TXT_KEY_BELIEF_SACRED_PATH_SHORT</ShortDescription> 
-			<Pantheon>true</Pantheon> 
+			<Pantheon>false</Pantheon> 
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
@@ -33405,7 +33302,7 @@
 			<Type>BELIEF_GODDESS_STRATEGY</Type> 
 			<Description>TXT_KEY_BELIEF_GODDESS_STRATEGY</Description> 
 			<ShortDescription>TXT_KEY_BELIEF_GODDESS_STRATEGY_SHORT</ShortDescription> 
-			<Pantheon>true</Pantheon> 
+			<Pantheon>false</Pantheon> 
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
@@ -33424,7 +33321,7 @@
 			<HappinessPerFollowingCity>0</HappinessPerFollowingCity> 
 			<HappinessPerXPeacefulForeignFollowers>0</HappinessPerXPeacefulForeignFollowers> 
 			<PlotCultureCostModifier>0</PlotCultureCostModifier> 
-			<CityRangeStrikeModifier>100</CityRangeStrikeModifier> 
+			<CityRangeStrikeModifier>30</CityRangeStrikeModifier> 
 			<CombatModifierEnemyCities>0</CombatModifierEnemyCities> 
 			<CombatModifierFriendlyCities>0</CombatModifierFriendlyCities> 
 			<FriendlyHealChange>0</FriendlyHealChange> 
@@ -33457,7 +33354,7 @@
 			<Type>BELIEF_FAITH_HEALERS</Type> 
 			<Description>TXT_KEY_BELIEF_FAITH_HEALERS</Description> 
 			<ShortDescription>TXT_KEY_BELIEF_FAITH_HEALERS_SHORT</ShortDescription> 
-			<Pantheon>true</Pantheon> 
+			<Pantheon>false</Pantheon> 
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
@@ -33509,7 +33406,7 @@
 			<Type>BELIEF_MONUMENT_GODS</Type> 
 			<Description>TXT_KEY_BELIEF_MONUMENT_GODS</Description> 
 			<ShortDescription>TXT_KEY_BELIEF_MONUMENT_GODS_SHORT</ShortDescription> 
-			<Pantheon>true</Pantheon> 
+			<Pantheon>false</Pantheon> 
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
@@ -33555,6 +33452,7 @@
 			<SpyPressure>0</SpyPressure> 
 			<InquisitorPressureRetention>0</InquisitorPressureRetention> 
 			<FaithBuildingTourism>0</FaithBuildingTourism> 
+			<ObsoleteEra>ERA_MEDIEVAL</ObsoleteEra> 
 		</Row>
 		<Row> 
 			<ID>25</ID> 
@@ -33617,7 +33515,7 @@
 			<Pantheon>false</Pantheon> 
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
-			<Enhancer>true</Enhancer> 
+			<Enhancer>false</Enhancer> 
 			<Reformation>false</Reformation> 
 			<RequiresPeace>false</RequiresPeace> 
 			<ConvertsBarbarians>false</ConvertsBarbarians> 
@@ -33719,7 +33617,7 @@
 			<Description>TXT_KEY_BELIEF_INTERFAITH_DIALOGUE</Description> 
 			<ShortDescription>TXT_KEY_BELIEF_INTERFAITH_DIALOGUE_SHORT</ShortDescription> 
 			<Pantheon>false</Pantheon> 
-			<Founder>true</Founder> 
+			<Founder>false</Founder> 
 			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
 			<Reformation>false</Reformation> 
@@ -33786,7 +33684,7 @@
 			<FaithFromDyingUnits>0</FaithFromDyingUnits> 
 			<RiverHappiness>0</RiverHappiness> 
 			<HappinessPerCity>0</HappinessPerCity> 
-			<HappinessPerFollowingCity>3</HappinessPerFollowingCity> 
+			<HappinessPerFollowingCity>5</HappinessPerFollowingCity> 
 			<HappinessPerXPeacefulForeignFollowers>0</HappinessPerXPeacefulForeignFollowers> 
 			<PlotCultureCostModifier>0</PlotCultureCostModifier> 
 			<CityRangeStrikeModifier>0</CityRangeStrikeModifier> 
@@ -33850,7 +33748,7 @@
 			<WonderProductionModifier>0</WonderProductionModifier> 
 			<PlayerHappiness>0</PlayerHappiness> 
 			<PlayerCultureModifier>0</PlayerCultureModifier> 
-			<GoldPerFollowingCity>10</GoldPerFollowingCity> 
+			<GoldPerFollowingCity>30</GoldPerFollowingCity> 
 			<GoldPerXFollowers>0</GoldPerXFollowers> 
 			<GoldPerFirstCityConversion>0</GoldPerFirstCityConversion> 
 			<SciencePerOtherReligionFollower>0</SciencePerOtherReligionFollower> 
@@ -33903,7 +33801,7 @@
 			<PlayerHappiness>0</PlayerHappiness> 
 			<PlayerCultureModifier>0</PlayerCultureModifier> 
 			<GoldPerFollowingCity>0</GoldPerFollowingCity> 
-			<GoldPerXFollowers>4</GoldPerXFollowers> 
+			<GoldPerXFollowers>2</GoldPerXFollowers> 
 			<GoldPerFirstCityConversion>0</GoldPerFirstCityConversion> 
 			<SciencePerOtherReligionFollower>0</SciencePerOtherReligionFollower> 
 			<SpreadDistanceModifier>0</SpreadDistanceModifier> 
@@ -33927,7 +33825,7 @@
 			<Description>TXT_KEY_BELIEF_INITIATION_RITES</Description> 
 			<ShortDescription>TXT_KEY_BELIEF_INITIATION_RITES_SHORT</ShortDescription> 
 			<Pantheon>false</Pantheon> 
-			<Founder>true</Founder> 
+			<Founder>false</Founder> 
 			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
 			<Reformation>false</Reformation> 
@@ -33956,7 +33854,7 @@
 			<PlayerCultureModifier>0</PlayerCultureModifier> 
 			<GoldPerFollowingCity>0</GoldPerFollowingCity> 
 			<GoldPerXFollowers>0</GoldPerXFollowers> 
-			<GoldPerFirstCityConversion>900</GoldPerFirstCityConversion> 
+			<GoldPerFirstCityConversion>100</GoldPerFirstCityConversion> 
 			<SciencePerOtherReligionFollower>0</SciencePerOtherReligionFollower> 
 			<SpreadDistanceModifier>0</SpreadDistanceModifier> 
 			<SpreadStrengthModifier>0</SpreadStrengthModifier> 
@@ -34137,7 +34035,7 @@
 			<Pantheon>false</Pantheon> 
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
-			<Enhancer>true</Enhancer> 
+			<Enhancer>false</Enhancer> 
 			<Reformation>false</Reformation> 
 			<RequiresPeace>false</RequiresPeace> 
 			<ConvertsBarbarians>false</ConvertsBarbarians> 
@@ -34241,7 +34139,7 @@
 			<Pantheon>false</Pantheon> 
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
-			<Enhancer>true</Enhancer> 
+			<Enhancer>false</Enhancer> 
 			<Reformation>false</Reformation> 
 			<RequiresPeace>false</RequiresPeace> 
 			<ConvertsBarbarians>false</ConvertsBarbarians> 
@@ -34552,7 +34450,7 @@
 			<ShortDescription>TXT_KEY_BELIEF_PEACE_GARDENS_SHORT</ShortDescription> 
 			<Pantheon>false</Pantheon> 
 			<Founder>false</Founder> 
-			<Follower>true</Follower> 
+			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
 			<Reformation>false</Reformation> 
 			<RequiresPeace>false</RequiresPeace> 
@@ -34656,7 +34554,7 @@
 			<ShortDescription>TXT_KEY_BELIEF_RELIGIOUS_ART_SHORT</ShortDescription> 
 			<Pantheon>false</Pantheon> 
 			<Founder>false</Founder> 
-			<Follower>true</Follower> 
+			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
 			<Reformation>false</Reformation> 
 			<RequiresPeace>false</RequiresPeace> 
@@ -34708,7 +34606,7 @@
 			<ShortDescription>TXT_KEY_BELIEF_LITURGICAL_DRAMA_SHORT</ShortDescription> 
 			<Pantheon>false</Pantheon> 
 			<Founder>false</Founder> 
-			<Follower>true</Follower> 
+			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
 			<Reformation>false</Reformation> 
 			<RequiresPeace>false</RequiresPeace> 
@@ -34760,7 +34658,7 @@
 			<ShortDescription>TXT_KEY_BELIEF_ASCETISM_SHORT</ShortDescription> 
 			<Pantheon>false</Pantheon> 
 			<Founder>false</Founder> 
-			<Follower>true</Follower> 
+			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
 			<Reformation>false</Reformation> 
 			<RequiresPeace>false</RequiresPeace> 
@@ -34812,7 +34710,7 @@
 			<ShortDescription>TXT_KEY_BELIEF_RELIGIOUS_CENTER_SHORT</ShortDescription> 
 			<Pantheon>false</Pantheon> 
 			<Founder>false</Founder> 
-			<Follower>true</Follower> 
+			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
 			<Reformation>false</Reformation> 
 			<RequiresPeace>false</RequiresPeace> 
@@ -34863,7 +34761,7 @@
 			<Description>TXT_KEY_BELIEF_PAPAL_PRIMACY</Description> 
 			<ShortDescription>TXT_KEY_BELIEF_PAPAL_PRIMACY_SHORT</ShortDescription> 
 			<Pantheon>false</Pantheon> 
-			<Founder>true</Founder> 
+			<Founder>false</Founder> 
 			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
 			<Reformation>false</Reformation> 
@@ -34914,7 +34812,7 @@
 			<Type>BELIEF_DANCE_AURORA</Type> 
 			<Description>TXT_KEY_BELIEF_DANCE_AURORA</Description> 
 			<ShortDescription>TXT_KEY_BELIEF_DANCE_AURORA_SHORT</ShortDescription> 
-			<Pantheon>true</Pantheon> 
+			<Pantheon>false</Pantheon> 
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
@@ -35230,7 +35128,7 @@
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
-			<Reformation>true</Reformation> 
+			<Reformation>false</Reformation> 
 			<RequiresPeace>false</RequiresPeace> 
 			<ConvertsBarbarians>false</ConvertsBarbarians> 
 			<FaithPurchaseAllGreatPeople>false</FaithPurchaseAllGreatPeople> 
@@ -35334,7 +35232,7 @@
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
-			<Reformation>true</Reformation> 
+			<Reformation>false</Reformation> 
 			<RequiresPeace>false</RequiresPeace> 
 			<ConvertsBarbarians>false</ConvertsBarbarians> 
 			<FaithPurchaseAllGreatPeople>false</FaithPurchaseAllGreatPeople> 
@@ -35386,7 +35284,7 @@
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
-			<Reformation>true</Reformation> 
+			<Reformation>false</Reformation> 
 			<RequiresPeace>false</RequiresPeace> 
 			<ConvertsBarbarians>false</ConvertsBarbarians> 
 			<FaithPurchaseAllGreatPeople>false</FaithPurchaseAllGreatPeople> 
@@ -35438,7 +35336,7 @@
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
-			<Reformation>true</Reformation> 
+			<Reformation>false</Reformation> 
 			<RequiresPeace>false</RequiresPeace> 
 			<ConvertsBarbarians>false</ConvertsBarbarians> 
 			<FaithPurchaseAllGreatPeople>false</FaithPurchaseAllGreatPeople> 
@@ -35634,7 +35532,7 @@
 			<CityStateInfluenceModifier>0</CityStateInfluenceModifier> 
 			<OtherReligionPressureErosion>0</OtherReligionPressureErosion> 
 			<SpyPressure>0</SpyPressure> 
-			<InquisitorPressureRetention>50</InquisitorPressureRetention> 
+			<InquisitorPressureRetention>60</InquisitorPressureRetention> 
 			<FaithBuildingTourism>0</FaithBuildingTourism> 
 		</Row>
 		<Row> 
@@ -35642,7 +35540,7 @@
 			<Type>BELIEF_TEARS_OF_GODS</Type> 
 			<Description>TXT_KEY_BELIEF_TEARS_OF_GODS</Description> 
 			<ShortDescription>TXT_KEY_BELIEF_TEARS_OF_GODS_SHORT</ShortDescription> 
-			<Pantheon>true</Pantheon> 
+			<Pantheon>false</Pantheon> 
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
@@ -35694,7 +35592,7 @@
 			<Type>BELIEF_EARTH_MOTHER</Type> 
 			<Description>TXT_KEY_BELIEF_EARTH_MOTHER</Description> 
 			<ShortDescription>TXT_KEY_BELIEF_EARTH_MOTHER_SHORT</ShortDescription> 
-			<Pantheon>true</Pantheon> 
+			<Pantheon>false</Pantheon> 
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
@@ -35746,7 +35644,7 @@
 			<Type>BELIEF_GOD_KING</Type> 
 			<Description>TXT_KEY_BELIEF_GOD_KING</Description> 
 			<ShortDescription>TXT_KEY_BELIEF_GOD_KING_SHORT</ShortDescription> 
-			<Pantheon>true</Pantheon> 
+			<Pantheon>false</Pantheon> 
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
@@ -35798,7 +35696,7 @@
 			<Type>BELIEF_SUN_GOD</Type> 
 			<Description>TXT_KEY_BELIEF_SUN_GOD</Description> 
 			<ShortDescription>TXT_KEY_BELIEF_SUN_GOD_SHORT</ShortDescription> 
-			<Pantheon>true</Pantheon> 
+			<Pantheon>false</Pantheon> 
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
@@ -35847,9 +35745,9 @@
 		</Row>
 		<Row> 
 			<ID>69</ID> 
-			<Type>BELIEF_GODDESS_OF_BEAUTY</Type> 
-			<Description>TXT_KEY_BELIEF_GODDESS_OF_BEAUTY</Description> 
-			<ShortDescription>TXT_KEY_BELIEF_GODDESS_OF_BEAUTY_SHORT</ShortDescription> 
+			<Type>BELIEF_PANTHEON_GRASS</Type> 
+			<Description>TXT_KEY_BELIEF_PANTHEON_GRASS</Description> 
+			<ShortDescription>TXT_KEY_BELIEF_PANTHEON_GRASS_SHORT</ShortDescription> 
 			<Pantheon>true</Pantheon> 
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
@@ -35899,9 +35797,9 @@
 		</Row>
 		<Row> 
 			<ID>70</ID> 
-			<Type>BELIEF_HOLY_BEVERAGE</Type> 
-			<Description>TXT_KEY_BELIEF_HOLY_BEVERAGE</Description> 
-			<ShortDescription>TXT_KEY_BELIEF_HOLY_BEVERAGE_SHORT</ShortDescription> 
+			<Type>BELIEF_PANTHEON_PLAINS</Type> 
+			<Description>TXT_KEY_BELIEF_PANTHEON_PLAINS</Description> 
+			<ShortDescription>TXT_KEY_BELIEF_PANTHEON_PLAINS_SHORT</ShortDescription> 
 			<Pantheon>true</Pantheon> 
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
@@ -35951,9 +35849,9 @@
 		</Row>
 		<Row> 
 			<ID>71</ID> 
-			<Type>BELIEF_MARSH_BELIEF</Type> 
-			<Description>TXT_KEY_BELIEF_MARSH_BELIEF</Description> 
-			<ShortDescription>TXT_KEY_BELIEF_MARSH_BELIEF_SHORT</ShortDescription> 
+			<Type>BELIEF_PANTHEON_COAST</Type> 
+			<Description>TXT_KEY_BELIEF_PANTHEON_COAST</Description> 
+			<ShortDescription>TXT_KEY_BELIEF_PANTHEON_COAST_SHORT</ShortDescription> 
 			<Pantheon>true</Pantheon> 
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
@@ -36003,9 +35901,9 @@
 		</Row>
 		<Row> 
 			<ID>72</ID> 
-			<Type>BELIEF_SNOW_BELIEF</Type> 
-			<Description>TXT_KEY_BELIEF_SNOW_BELIEF</Description> 
-			<ShortDescription>TXT_KEY_BELIEF_SNOW_BELIEF_SHORT</ShortDescription> 
+			<Type>BELIEF_PANTHEON_DESERT</Type> 
+			<Description>TXT_KEY_BELIEF_PANTHEON_DESERT</Description> 
+			<ShortDescription>TXT_KEY_BELIEF_PANTHEON_DESERT_SHORT</ShortDescription> 
 			<Pantheon>true</Pantheon> 
 			<Founder>false</Founder> 
 			<Follower>false</Follower> 
@@ -36055,12 +35953,12 @@
 		</Row>
 		<Row> 
 			<ID>73</ID> 
-			<Type>BELIEF_RIVER_CRAFTSMAN</Type> 
-			<Description>TXT_KEY_BELIEF_RIVER_CRAFTSMAN</Description> 
-			<ShortDescription>TXT_KEY_BELIEF_RIVER_CRAFTSMAN_SHORT</ShortDescription> 
-			<Pantheon>false</Pantheon> 
+			<Type>BELIEF_PANTHEON_TUNDRA</Type> 
+			<Description>TXT_KEY_BELIEF_PANTHEON_TUNDRA</Description> 
+			<ShortDescription>TXT_KEY_BELIEF_PANTHEON_TUNDRA_SHORT</ShortDescription> 
+			<Pantheon>true</Pantheon> 
 			<Founder>false</Founder> 
-			<Follower>true</Follower> 
+			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
 			<Reformation>false</Reformation> 
 			<RequiresPeace>false</RequiresPeace> 
@@ -36107,6 +36005,266 @@
 		</Row>
 		<Row> 
 			<ID>74</ID> 
+			<Type>BELIEF_PANTHEON_GRASS_PRODUCTION</Type> 
+			<Description>TXT_KEY_BELIEF_PANTHEON_GRASS_PRODUCTION</Description> 
+			<ShortDescription>TXT_KEY_BELIEF_PANTHEON_GRASS_PRODUCTION_SHORT</ShortDescription> 
+			<Pantheon>true</Pantheon> 
+			<Founder>false</Founder> 
+			<Follower>false</Follower> 
+			<Enhancer>false</Enhancer> 
+			<Reformation>false</Reformation> 
+			<RequiresPeace>false</RequiresPeace> 
+			<ConvertsBarbarians>false</ConvertsBarbarians> 
+			<FaithPurchaseAllGreatPeople>false</FaithPurchaseAllGreatPeople> 
+			<MinPopulation>0</MinPopulation> 
+			<MinFollowers>0</MinFollowers> 
+			<MaxDistance>0</MaxDistance> 
+			<CityGrowthModifier>0</CityGrowthModifier> 
+			<FaithFromKills>0</FaithFromKills> 
+			<FaithFromDyingUnits>0</FaithFromDyingUnits> 
+			<RiverHappiness>0</RiverHappiness> 
+			<HappinessPerCity>0</HappinessPerCity> 
+			<HappinessPerFollowingCity>0</HappinessPerFollowingCity> 
+			<HappinessPerXPeacefulForeignFollowers>0</HappinessPerXPeacefulForeignFollowers> 
+			<PlotCultureCostModifier>0</PlotCultureCostModifier> 
+			<CityRangeStrikeModifier>0</CityRangeStrikeModifier> 
+			<CombatModifierEnemyCities>0</CombatModifierEnemyCities> 
+			<CombatModifierFriendlyCities>0</CombatModifierFriendlyCities> 
+			<FriendlyHealChange>0</FriendlyHealChange> 
+			<CityStateFriendshipModifier>0</CityStateFriendshipModifier> 
+			<LandBarbarianConversionPercent>0</LandBarbarianConversionPercent> 
+			<WonderProductionModifier>0</WonderProductionModifier> 
+			<PlayerHappiness>0</PlayerHappiness> 
+			<PlayerCultureModifier>0</PlayerCultureModifier> 
+			<GoldPerFollowingCity>0</GoldPerFollowingCity> 
+			<GoldPerXFollowers>0</GoldPerXFollowers> 
+			<GoldPerFirstCityConversion>0</GoldPerFirstCityConversion> 
+			<SciencePerOtherReligionFollower>0</SciencePerOtherReligionFollower> 
+			<SpreadDistanceModifier>0</SpreadDistanceModifier> 
+			<SpreadStrengthModifier>0</SpreadStrengthModifier> 
+			<ProphetStrengthModifier>0</ProphetStrengthModifier> 
+			<ProphetCostModifier>0</ProphetCostModifier> 
+			<MissionaryStrengthModifier>0</MissionaryStrengthModifier> 
+			<MissionaryCostModifier>0</MissionaryCostModifier> 
+			<FriendlyCityStateSpreadModifier>0</FriendlyCityStateSpreadModifier> 
+			<GreatPersonExpendedFaith>0</GreatPersonExpendedFaith> 
+			<CityStateMinimumInfluence>0</CityStateMinimumInfluence> 
+			<CityStateInfluenceModifier>0</CityStateInfluenceModifier> 
+			<OtherReligionPressureErosion>0</OtherReligionPressureErosion> 
+			<SpyPressure>0</SpyPressure> 
+			<InquisitorPressureRetention>0</InquisitorPressureRetention> 
+			<FaithBuildingTourism>0</FaithBuildingTourism> 
+		</Row>
+		<Row> 
+			<ID>75</ID> 
+			<Type>BELIEF_PANTHEON_PLAINS_PRODUCTION</Type> 
+			<Description>TXT_KEY_BELIEF_PANTHEON_PLAINS_PRODUCTION</Description> 
+			<ShortDescription>TXT_KEY_BELIEF_PANTHEON_PLAINS_PRODUCTION_SHORT</ShortDescription> 
+			<Pantheon>true</Pantheon> 
+			<Founder>false</Founder> 
+			<Follower>false</Follower> 
+			<Enhancer>false</Enhancer> 
+			<Reformation>false</Reformation> 
+			<RequiresPeace>false</RequiresPeace> 
+			<ConvertsBarbarians>false</ConvertsBarbarians> 
+			<FaithPurchaseAllGreatPeople>false</FaithPurchaseAllGreatPeople> 
+			<MinPopulation>0</MinPopulation> 
+			<MinFollowers>0</MinFollowers> 
+			<MaxDistance>0</MaxDistance> 
+			<CityGrowthModifier>0</CityGrowthModifier> 
+			<FaithFromKills>0</FaithFromKills> 
+			<FaithFromDyingUnits>0</FaithFromDyingUnits> 
+			<RiverHappiness>0</RiverHappiness> 
+			<HappinessPerCity>0</HappinessPerCity> 
+			<HappinessPerFollowingCity>0</HappinessPerFollowingCity> 
+			<HappinessPerXPeacefulForeignFollowers>0</HappinessPerXPeacefulForeignFollowers> 
+			<PlotCultureCostModifier>0</PlotCultureCostModifier> 
+			<CityRangeStrikeModifier>0</CityRangeStrikeModifier> 
+			<CombatModifierEnemyCities>0</CombatModifierEnemyCities> 
+			<CombatModifierFriendlyCities>0</CombatModifierFriendlyCities> 
+			<FriendlyHealChange>0</FriendlyHealChange> 
+			<CityStateFriendshipModifier>0</CityStateFriendshipModifier> 
+			<LandBarbarianConversionPercent>0</LandBarbarianConversionPercent> 
+			<WonderProductionModifier>0</WonderProductionModifier> 
+			<PlayerHappiness>0</PlayerHappiness> 
+			<PlayerCultureModifier>0</PlayerCultureModifier> 
+			<GoldPerFollowingCity>0</GoldPerFollowingCity> 
+			<GoldPerXFollowers>0</GoldPerXFollowers> 
+			<GoldPerFirstCityConversion>0</GoldPerFirstCityConversion> 
+			<SciencePerOtherReligionFollower>0</SciencePerOtherReligionFollower> 
+			<SpreadDistanceModifier>0</SpreadDistanceModifier> 
+			<SpreadStrengthModifier>0</SpreadStrengthModifier> 
+			<ProphetStrengthModifier>0</ProphetStrengthModifier> 
+			<ProphetCostModifier>0</ProphetCostModifier> 
+			<MissionaryStrengthModifier>0</MissionaryStrengthModifier> 
+			<MissionaryCostModifier>0</MissionaryCostModifier> 
+			<FriendlyCityStateSpreadModifier>0</FriendlyCityStateSpreadModifier> 
+			<GreatPersonExpendedFaith>0</GreatPersonExpendedFaith> 
+			<CityStateMinimumInfluence>0</CityStateMinimumInfluence> 
+			<CityStateInfluenceModifier>0</CityStateInfluenceModifier> 
+			<OtherReligionPressureErosion>0</OtherReligionPressureErosion> 
+			<SpyPressure>0</SpyPressure> 
+			<InquisitorPressureRetention>0</InquisitorPressureRetention> 
+			<FaithBuildingTourism>0</FaithBuildingTourism> 
+		</Row>
+		<Row> 
+			<ID>76</ID> 
+			<Type>BELIEF_PANTHEON_COAST_PRODUCTION</Type> 
+			<Description>TXT_KEY_BELIEF_PANTHEON_COAST_PRODUCTION</Description> 
+			<ShortDescription>TXT_KEY_BELIEF_PANTHEON_COAST_PRODUCTION_SHORT</ShortDescription> 
+			<Pantheon>true</Pantheon> 
+			<Founder>false</Founder> 
+			<Follower>false</Follower> 
+			<Enhancer>false</Enhancer> 
+			<Reformation>false</Reformation> 
+			<RequiresPeace>false</RequiresPeace> 
+			<ConvertsBarbarians>false</ConvertsBarbarians> 
+			<FaithPurchaseAllGreatPeople>false</FaithPurchaseAllGreatPeople> 
+			<MinPopulation>0</MinPopulation> 
+			<MinFollowers>0</MinFollowers> 
+			<MaxDistance>0</MaxDistance> 
+			<CityGrowthModifier>0</CityGrowthModifier> 
+			<FaithFromKills>0</FaithFromKills> 
+			<FaithFromDyingUnits>0</FaithFromDyingUnits> 
+			<RiverHappiness>0</RiverHappiness> 
+			<HappinessPerCity>0</HappinessPerCity> 
+			<HappinessPerFollowingCity>0</HappinessPerFollowingCity> 
+			<HappinessPerXPeacefulForeignFollowers>0</HappinessPerXPeacefulForeignFollowers> 
+			<PlotCultureCostModifier>0</PlotCultureCostModifier> 
+			<CityRangeStrikeModifier>0</CityRangeStrikeModifier> 
+			<CombatModifierEnemyCities>0</CombatModifierEnemyCities> 
+			<CombatModifierFriendlyCities>0</CombatModifierFriendlyCities> 
+			<FriendlyHealChange>0</FriendlyHealChange> 
+			<CityStateFriendshipModifier>0</CityStateFriendshipModifier> 
+			<LandBarbarianConversionPercent>0</LandBarbarianConversionPercent> 
+			<WonderProductionModifier>0</WonderProductionModifier> 
+			<PlayerHappiness>0</PlayerHappiness> 
+			<PlayerCultureModifier>0</PlayerCultureModifier> 
+			<GoldPerFollowingCity>0</GoldPerFollowingCity> 
+			<GoldPerXFollowers>0</GoldPerXFollowers> 
+			<GoldPerFirstCityConversion>0</GoldPerFirstCityConversion> 
+			<SciencePerOtherReligionFollower>0</SciencePerOtherReligionFollower> 
+			<SpreadDistanceModifier>0</SpreadDistanceModifier> 
+			<SpreadStrengthModifier>0</SpreadStrengthModifier> 
+			<ProphetStrengthModifier>0</ProphetStrengthModifier> 
+			<ProphetCostModifier>0</ProphetCostModifier> 
+			<MissionaryStrengthModifier>0</MissionaryStrengthModifier> 
+			<MissionaryCostModifier>0</MissionaryCostModifier> 
+			<FriendlyCityStateSpreadModifier>0</FriendlyCityStateSpreadModifier> 
+			<GreatPersonExpendedFaith>0</GreatPersonExpendedFaith> 
+			<CityStateMinimumInfluence>0</CityStateMinimumInfluence> 
+			<CityStateInfluenceModifier>0</CityStateInfluenceModifier> 
+			<OtherReligionPressureErosion>0</OtherReligionPressureErosion> 
+			<SpyPressure>0</SpyPressure> 
+			<InquisitorPressureRetention>0</InquisitorPressureRetention> 
+			<FaithBuildingTourism>0</FaithBuildingTourism> 
+		</Row>
+		<Row> 
+			<ID>77</ID> 
+			<Type>BELIEF_PANTHEON_DESERT_PRODUCTION</Type> 
+			<Description>TXT_KEY_BELIEF_PANTHEON_DESERT_PRODUCTION</Description> 
+			<ShortDescription>TXT_KEY_BELIEF_PANTHEON_DESERT_PRODUCTION_SHORT</ShortDescription> 
+			<Pantheon>true</Pantheon> 
+			<Founder>false</Founder> 
+			<Follower>false</Follower> 
+			<Enhancer>false</Enhancer> 
+			<Reformation>false</Reformation> 
+			<RequiresPeace>false</RequiresPeace> 
+			<ConvertsBarbarians>false</ConvertsBarbarians> 
+			<FaithPurchaseAllGreatPeople>false</FaithPurchaseAllGreatPeople> 
+			<MinPopulation>0</MinPopulation> 
+			<MinFollowers>0</MinFollowers> 
+			<MaxDistance>0</MaxDistance> 
+			<CityGrowthModifier>0</CityGrowthModifier> 
+			<FaithFromKills>0</FaithFromKills> 
+			<FaithFromDyingUnits>0</FaithFromDyingUnits> 
+			<RiverHappiness>0</RiverHappiness> 
+			<HappinessPerCity>0</HappinessPerCity> 
+			<HappinessPerFollowingCity>0</HappinessPerFollowingCity> 
+			<HappinessPerXPeacefulForeignFollowers>0</HappinessPerXPeacefulForeignFollowers> 
+			<PlotCultureCostModifier>0</PlotCultureCostModifier> 
+			<CityRangeStrikeModifier>0</CityRangeStrikeModifier> 
+			<CombatModifierEnemyCities>0</CombatModifierEnemyCities> 
+			<CombatModifierFriendlyCities>0</CombatModifierFriendlyCities> 
+			<FriendlyHealChange>0</FriendlyHealChange> 
+			<CityStateFriendshipModifier>0</CityStateFriendshipModifier> 
+			<LandBarbarianConversionPercent>0</LandBarbarianConversionPercent> 
+			<WonderProductionModifier>0</WonderProductionModifier> 
+			<PlayerHappiness>0</PlayerHappiness> 
+			<PlayerCultureModifier>0</PlayerCultureModifier> 
+			<GoldPerFollowingCity>0</GoldPerFollowingCity> 
+			<GoldPerXFollowers>0</GoldPerXFollowers> 
+			<GoldPerFirstCityConversion>0</GoldPerFirstCityConversion> 
+			<SciencePerOtherReligionFollower>0</SciencePerOtherReligionFollower> 
+			<SpreadDistanceModifier>0</SpreadDistanceModifier> 
+			<SpreadStrengthModifier>0</SpreadStrengthModifier> 
+			<ProphetStrengthModifier>0</ProphetStrengthModifier> 
+			<ProphetCostModifier>0</ProphetCostModifier> 
+			<MissionaryStrengthModifier>0</MissionaryStrengthModifier> 
+			<MissionaryCostModifier>0</MissionaryCostModifier> 
+			<FriendlyCityStateSpreadModifier>0</FriendlyCityStateSpreadModifier> 
+			<GreatPersonExpendedFaith>0</GreatPersonExpendedFaith> 
+			<CityStateMinimumInfluence>0</CityStateMinimumInfluence> 
+			<CityStateInfluenceModifier>0</CityStateInfluenceModifier> 
+			<OtherReligionPressureErosion>0</OtherReligionPressureErosion> 
+			<SpyPressure>0</SpyPressure> 
+			<InquisitorPressureRetention>0</InquisitorPressureRetention> 
+			<FaithBuildingTourism>0</FaithBuildingTourism> 
+		</Row>
+		<Row> 
+			<ID>78</ID> 
+			<Type>BELIEF_PANTHEON_TUNDRA_PRODUCTION</Type> 
+			<Description>TXT_KEY_BELIEF_PANTHEON_TUNDRA_PRODUCTION</Description> 
+			<ShortDescription>TXT_KEY_BELIEF_PANTHEON_TUNDRA_PRODUCTION_SHORT</ShortDescription> 
+			<Pantheon>true</Pantheon> 
+			<Founder>false</Founder> 
+			<Follower>false</Follower> 
+			<Enhancer>false</Enhancer> 
+			<Reformation>false</Reformation> 
+			<RequiresPeace>false</RequiresPeace> 
+			<ConvertsBarbarians>false</ConvertsBarbarians> 
+			<FaithPurchaseAllGreatPeople>false</FaithPurchaseAllGreatPeople> 
+			<MinPopulation>0</MinPopulation> 
+			<MinFollowers>0</MinFollowers> 
+			<MaxDistance>0</MaxDistance> 
+			<CityGrowthModifier>0</CityGrowthModifier> 
+			<FaithFromKills>0</FaithFromKills> 
+			<FaithFromDyingUnits>0</FaithFromDyingUnits> 
+			<RiverHappiness>0</RiverHappiness> 
+			<HappinessPerCity>0</HappinessPerCity> 
+			<HappinessPerFollowingCity>0</HappinessPerFollowingCity> 
+			<HappinessPerXPeacefulForeignFollowers>0</HappinessPerXPeacefulForeignFollowers> 
+			<PlotCultureCostModifier>0</PlotCultureCostModifier> 
+			<CityRangeStrikeModifier>0</CityRangeStrikeModifier> 
+			<CombatModifierEnemyCities>0</CombatModifierEnemyCities> 
+			<CombatModifierFriendlyCities>0</CombatModifierFriendlyCities> 
+			<FriendlyHealChange>0</FriendlyHealChange> 
+			<CityStateFriendshipModifier>0</CityStateFriendshipModifier> 
+			<LandBarbarianConversionPercent>0</LandBarbarianConversionPercent> 
+			<WonderProductionModifier>0</WonderProductionModifier> 
+			<PlayerHappiness>0</PlayerHappiness> 
+			<PlayerCultureModifier>0</PlayerCultureModifier> 
+			<GoldPerFollowingCity>0</GoldPerFollowingCity> 
+			<GoldPerXFollowers>0</GoldPerXFollowers> 
+			<GoldPerFirstCityConversion>0</GoldPerFirstCityConversion> 
+			<SciencePerOtherReligionFollower>0</SciencePerOtherReligionFollower> 
+			<SpreadDistanceModifier>0</SpreadDistanceModifier> 
+			<SpreadStrengthModifier>0</SpreadStrengthModifier> 
+			<ProphetStrengthModifier>0</ProphetStrengthModifier> 
+			<ProphetCostModifier>0</ProphetCostModifier> 
+			<MissionaryStrengthModifier>0</MissionaryStrengthModifier> 
+			<MissionaryCostModifier>0</MissionaryCostModifier> 
+			<FriendlyCityStateSpreadModifier>0</FriendlyCityStateSpreadModifier> 
+			<GreatPersonExpendedFaith>0</GreatPersonExpendedFaith> 
+			<CityStateMinimumInfluence>0</CityStateMinimumInfluence> 
+			<CityStateInfluenceModifier>0</CityStateInfluenceModifier> 
+			<OtherReligionPressureErosion>0</OtherReligionPressureErosion> 
+			<SpyPressure>0</SpyPressure> 
+			<InquisitorPressureRetention>0</InquisitorPressureRetention> 
+			<FaithBuildingTourism>0</FaithBuildingTourism> 
+		</Row>
+		<Row> 
+			<ID>79</ID> 
 			<Type>BELIEF_MAZU</Type> 
 			<Description>TXT_KEY_BELIEF_MAZU</Description> 
 			<ShortDescription>TXT_KEY_BELIEF_MAZU_SHORT</ShortDescription> 
@@ -36158,7 +36316,7 @@
 			<FaithBuildingTourism>0</FaithBuildingTourism> 
 		</Row>
 		<Row> 
-			<ID>75</ID> 
+			<ID>80</ID> 
 			<Type>BELIEF_CHARITES</Type> 
 			<Description>TXT_KEY_BELIEF_CHARITES</Description> 
 			<ShortDescription>TXT_KEY_BELIEF_CHARITES_SHORT</ShortDescription> 
@@ -36210,7 +36368,7 @@
 			<FaithBuildingTourism>0</FaithBuildingTourism> 
 		</Row>
 		<Row> 
-			<ID>76</ID> 
+			<ID>81</ID> 
 			<Type>BELIEF_EIRENE</Type> 
 			<Description>TXT_KEY_BELIEF_EIRENE</Description> 
 			<ShortDescription>TXT_KEY_BELIEF_EIRENE_SHORT</ShortDescription> 
@@ -36241,7 +36399,7 @@
 			<LandBarbarianConversionPercent>0</LandBarbarianConversionPercent> 
 			<WonderProductionModifier>0</WonderProductionModifier> 
 			<PlayerHappiness>0</PlayerHappiness> 
-			<PlayerCultureModifier>15</PlayerCultureModifier> 
+			<PlayerCultureModifier>10</PlayerCultureModifier> 
 			<GoldPerFollowingCity>0</GoldPerFollowingCity> 
 			<GoldPerXFollowers>0</GoldPerXFollowers> 
 			<GoldPerFirstCityConversion>0</GoldPerFirstCityConversion> 
@@ -36262,7 +36420,7 @@
 			<FaithBuildingTourism>0</FaithBuildingTourism> 
 		</Row>
 		<Row> 
-			<ID>77</ID> 
+			<ID>82</ID> 
 			<Type>BELIEF_SCIENCE_RELIGION</Type> 
 			<Description>TXT_KEY_BELIEF_SCIENCE_RELIGION</Description> 
 			<ShortDescription>TXT_KEY_BELIEF_SCIENCE_RELIGION_SHORT</ShortDescription> 
@@ -36271,58 +36429,6 @@
 			<Follower>false</Follower> 
 			<Enhancer>false</Enhancer> 
 			<Reformation>true</Reformation> 
-			<RequiresPeace>false</RequiresPeace> 
-			<ConvertsBarbarians>false</ConvertsBarbarians> 
-			<FaithPurchaseAllGreatPeople>false</FaithPurchaseAllGreatPeople> 
-			<MinPopulation>0</MinPopulation> 
-			<MinFollowers>0</MinFollowers> 
-			<MaxDistance>0</MaxDistance> 
-			<CityGrowthModifier>0</CityGrowthModifier> 
-			<FaithFromKills>0</FaithFromKills> 
-			<FaithFromDyingUnits>0</FaithFromDyingUnits> 
-			<RiverHappiness>0</RiverHappiness> 
-			<HappinessPerCity>0</HappinessPerCity> 
-			<HappinessPerFollowingCity>0</HappinessPerFollowingCity> 
-			<HappinessPerXPeacefulForeignFollowers>0</HappinessPerXPeacefulForeignFollowers> 
-			<PlotCultureCostModifier>0</PlotCultureCostModifier> 
-			<CityRangeStrikeModifier>0</CityRangeStrikeModifier> 
-			<CombatModifierEnemyCities>0</CombatModifierEnemyCities> 
-			<CombatModifierFriendlyCities>0</CombatModifierFriendlyCities> 
-			<FriendlyHealChange>0</FriendlyHealChange> 
-			<CityStateFriendshipModifier>0</CityStateFriendshipModifier> 
-			<LandBarbarianConversionPercent>0</LandBarbarianConversionPercent> 
-			<WonderProductionModifier>0</WonderProductionModifier> 
-			<PlayerHappiness>0</PlayerHappiness> 
-			<PlayerCultureModifier>0</PlayerCultureModifier> 
-			<GoldPerFollowingCity>0</GoldPerFollowingCity> 
-			<GoldPerXFollowers>0</GoldPerXFollowers> 
-			<GoldPerFirstCityConversion>0</GoldPerFirstCityConversion> 
-			<SciencePerOtherReligionFollower>0</SciencePerOtherReligionFollower> 
-			<SpreadDistanceModifier>0</SpreadDistanceModifier> 
-			<SpreadStrengthModifier>0</SpreadStrengthModifier> 
-			<ProphetStrengthModifier>0</ProphetStrengthModifier> 
-			<ProphetCostModifier>0</ProphetCostModifier> 
-			<MissionaryStrengthModifier>0</MissionaryStrengthModifier> 
-			<MissionaryCostModifier>0</MissionaryCostModifier> 
-			<FriendlyCityStateSpreadModifier>0</FriendlyCityStateSpreadModifier> 
-			<GreatPersonExpendedFaith>0</GreatPersonExpendedFaith> 
-			<CityStateMinimumInfluence>0</CityStateMinimumInfluence> 
-			<CityStateInfluenceModifier>0</CityStateInfluenceModifier> 
-			<OtherReligionPressureErosion>0</OtherReligionPressureErosion> 
-			<SpyPressure>0</SpyPressure> 
-			<InquisitorPressureRetention>0</InquisitorPressureRetention> 
-			<FaithBuildingTourism>0</FaithBuildingTourism> 
-		</Row>
-		<Row> 
-			<ID>78</ID> 
-			<Type>BELIEF_TOURISM_RELIGION</Type> 
-			<Description>TXT_KEY_BELIEF_TOURISM_RELIGION</Description> 
-			<ShortDescription>TXT_KEY_BELIEF_TOURISM_RELIGION_SHORT</ShortDescription> 
-			<Pantheon>false</Pantheon> 
-			<Founder>false</Founder> 
-			<Follower>false</Follower> 
-			<Enhancer>true</Enhancer> 
-			<Reformation>false</Reformation> 
 			<RequiresPeace>false</RequiresPeace> 
 			<ConvertsBarbarians>false</ConvertsBarbarians> 
 			<FaithPurchaseAllGreatPeople>false</FaithPurchaseAllGreatPeople> 
@@ -195543,7 +195649,7 @@
 			<NoReligion>false</NoReligion> 
 			<FirstSoundtrackFirst>false</FirstSoundtrackFirst> 
 			<ResearchAgreementCost>100</ResearchAgreementCost> 
-			<EmbarkedUnitDefense>50</EmbarkedUnitDefense> 
+			<EmbarkedUnitDefense>25</EmbarkedUnitDefense> 
 			<StartingUnitMultiplier>1</StartingUnitMultiplier> 
 			<StartingDefenseUnits>2</StartingDefenseUnits> 
 			<StartingWorkerUnits>2</StartingWorkerUnits> 
@@ -195591,7 +195697,7 @@
 			<NoReligion>false</NoReligion> 
 			<FirstSoundtrackFirst>false</FirstSoundtrackFirst> 
 			<ResearchAgreementCost>150</ResearchAgreementCost> 
-			<EmbarkedUnitDefense>50</EmbarkedUnitDefense> 
+			<EmbarkedUnitDefense>25</EmbarkedUnitDefense> 
 			<StartingUnitMultiplier>1</StartingUnitMultiplier> 
 			<StartingDefenseUnits>1</StartingDefenseUnits> 
 			<StartingWorkerUnits>1</StartingWorkerUnits> 
@@ -195639,7 +195745,7 @@
 			<NoReligion>false</NoReligion> 
 			<FirstSoundtrackFirst>false</FirstSoundtrackFirst> 
 			<ResearchAgreementCost>200</ResearchAgreementCost> 
-			<EmbarkedUnitDefense>50</EmbarkedUnitDefense> 
+			<EmbarkedUnitDefense>25</EmbarkedUnitDefense> 
 			<StartingUnitMultiplier>2</StartingUnitMultiplier> 
 			<StartingDefenseUnits>2</StartingDefenseUnits> 
 			<StartingWorkerUnits>1</StartingWorkerUnits> 
@@ -195687,7 +195793,7 @@
 			<NoReligion>true</NoReligion> 
 			<FirstSoundtrackFirst>false</FirstSoundtrackFirst> 
 			<ResearchAgreementCost>250</ResearchAgreementCost> 
-			<EmbarkedUnitDefense>50</EmbarkedUnitDefense> 
+			<EmbarkedUnitDefense>25</EmbarkedUnitDefense> 
 			<StartingUnitMultiplier>2</StartingUnitMultiplier> 
 			<StartingDefenseUnits>2</StartingDefenseUnits> 
 			<StartingWorkerUnits>1</StartingWorkerUnits> 
@@ -195735,7 +195841,7 @@
 			<NoReligion>true</NoReligion> 
 			<FirstSoundtrackFirst>false</FirstSoundtrackFirst> 
 			<ResearchAgreementCost>300</ResearchAgreementCost> 
-			<EmbarkedUnitDefense>50</EmbarkedUnitDefense> 
+			<EmbarkedUnitDefense>25</EmbarkedUnitDefense> 
 			<StartingUnitMultiplier>3</StartingUnitMultiplier> 
 			<StartingDefenseUnits>3</StartingDefenseUnits> 
 			<StartingWorkerUnits>2</StartingWorkerUnits> 
@@ -195783,7 +195889,7 @@
 			<NoReligion>true</NoReligion> 
 			<FirstSoundtrackFirst>false</FirstSoundtrackFirst> 
 			<ResearchAgreementCost>350</ResearchAgreementCost> 
-			<EmbarkedUnitDefense>50</EmbarkedUnitDefense> 
+			<EmbarkedUnitDefense>25</EmbarkedUnitDefense> 
 			<StartingUnitMultiplier>3</StartingUnitMultiplier> 
 			<StartingDefenseUnits>3</StartingDefenseUnits> 
 			<StartingWorkerUnits>2</StartingWorkerUnits> 
@@ -195831,7 +195937,7 @@
 			<NoReligion>true</NoReligion> 
 			<FirstSoundtrackFirst>false</FirstSoundtrackFirst> 
 			<ResearchAgreementCost>350</ResearchAgreementCost> 
-			<EmbarkedUnitDefense>50</EmbarkedUnitDefense> 
+			<EmbarkedUnitDefense>25</EmbarkedUnitDefense> 
 			<StartingUnitMultiplier>3</StartingUnitMultiplier> 
 			<StartingDefenseUnits>3</StartingDefenseUnits> 
 			<StartingWorkerUnits>2</StartingWorkerUnits> 
@@ -195879,7 +195985,7 @@
 			<NoReligion>true</NoReligion> 
 			<FirstSoundtrackFirst>false</FirstSoundtrackFirst> 
 			<ResearchAgreementCost>400</ResearchAgreementCost> 
-			<EmbarkedUnitDefense>50</EmbarkedUnitDefense> 
+			<EmbarkedUnitDefense>25</EmbarkedUnitDefense> 
 			<StartingUnitMultiplier>3</StartingUnitMultiplier> 
 			<StartingDefenseUnits>3</StartingDefenseUnits> 
 			<StartingWorkerUnits>2</StartingWorkerUnits> 
@@ -195927,7 +196033,7 @@
 			<NoReligion>true</NoReligion> 
 			<FirstSoundtrackFirst>false</FirstSoundtrackFirst> 
 			<ResearchAgreementCost>450</ResearchAgreementCost> 
-			<EmbarkedUnitDefense>50</EmbarkedUnitDefense> 
+			<EmbarkedUnitDefense>25</EmbarkedUnitDefense> 
 			<StartingUnitMultiplier>3</StartingUnitMultiplier> 
 			<StartingDefenseUnits>3</StartingDefenseUnits> 
 			<StartingWorkerUnits>2</StartingWorkerUnits> 
@@ -195975,7 +196081,7 @@
 			<NoReligion>true</NoReligion> 
 			<FirstSoundtrackFirst>false</FirstSoundtrackFirst> 
 			<ResearchAgreementCost>500</ResearchAgreementCost> 
-			<EmbarkedUnitDefense>50</EmbarkedUnitDefense> 
+			<EmbarkedUnitDefense>25</EmbarkedUnitDefense> 
 			<StartingUnitMultiplier>3</StartingUnitMultiplier> 
 			<StartingDefenseUnits>3</StartingDefenseUnits> 
 			<StartingWorkerUnits>3</StartingWorkerUnits> 
@@ -198179,7 +198285,7 @@
 			<Type>GAMESPEED_MARATHON</Type> 
 			<Description>TXT_KEY_GAMESPEED_MARATHON</Description> 
 			<Help>TXT_KEY_GAMESPEED_MARATHON_HELP</Help> 
-			<DealDuration>50</DealDuration> 
+			<DealDuration>80</DealDuration> 
 			<GrowthPercent>150</GrowthPercent> 
 			<TrainPercent>350</TrainPercent> 
 			<ConstructPercent>300</ConstructPercent> 
@@ -198218,7 +198324,7 @@
 			<Type>GAMESPEED_EPIC</Type> 
 			<Description>TXT_KEY_GAMESPEED_EPIC</Description> 
 			<Help>TXT_KEY_GAMESPEED_EPIC_HELP</Help> 
-			<DealDuration>50</DealDuration> 
+			<DealDuration>80</DealDuration> 
 			<GrowthPercent>120</GrowthPercent> 
 			<TrainPercent>350</TrainPercent> 
 			<ConstructPercent>300</ConstructPercent> 
@@ -198257,12 +198363,12 @@
 			<Type>GAMESPEED_STANDARD</Type> 
 			<Description>TXT_KEY_GAMESPEED_STANDARD</Description> 
 			<Help>TXT_KEY_GAMESPEED_STANDARD_HELP</Help> 
-			<DealDuration>50</DealDuration> 
+			<DealDuration>80</DealDuration> 
 			<GrowthPercent>100</GrowthPercent> 
-			<TrainPercent>300</TrainPercent> 
-			<ConstructPercent>300</ConstructPercent> 
+			<TrainPercent>270</TrainPercent> 
+			<ConstructPercent>270</ConstructPercent> 
 			<CreatePercent>100</CreatePercent> 
-			<ResearchPercent>180</ResearchPercent> 
+			<ResearchPercent>140</ResearchPercent> 
 			<GoldPercent>100</GoldPercent> 
 			<GoldGiftMod>25</GoldGiftMod> 
 			<BuildPercent>100</BuildPercent> 
@@ -198296,12 +198402,12 @@
 			<Type>GAMESPEED_QUICK</Type> 
 			<Description>TXT_KEY_GAMESPEED_QUICK</Description> 
 			<Help>TXT_KEY_GAMESPEED_QUICK_HELP</Help> 
-			<DealDuration>80</DealDuration> 
+			<DealDuration>50</DealDuration> 
 			<GrowthPercent>80</GrowthPercent> 
-			<TrainPercent>200</TrainPercent> 
-			<ConstructPercent>200</ConstructPercent> 
+			<TrainPercent>120</TrainPercent> 
+			<ConstructPercent>120</ConstructPercent> 
 			<CreatePercent>100</CreatePercent> 
-			<ResearchPercent>100</ResearchPercent> 
+			<ResearchPercent>70</ResearchPercent> 
 			<GoldPercent>80</GoldPercent> 
 			<GoldGiftMod>10</GoldGiftMod> 
 			<BuildPercent>67</BuildPercent> 
@@ -202256,14 +202362,14 @@
 			<AIDeclareWarProb>100</AIDeclareWarProb> 
 			<AIWorkRateModifier>200</AIWorkRateModifier> 
 			<AIUnhappinessPercent>90</AIUnhappinessPercent> 
-			<AIGrowthPercent>80</AIGrowthPercent> 
-			<AITrainPercent>60</AITrainPercent> 
+			<AIGrowthPercent>85</AIGrowthPercent> 
+			<AITrainPercent>80</AITrainPercent> 
 			<AIWorldTrainPercent>90</AIWorldTrainPercent> 
-			<AIConstructPercent>45</AIConstructPercent> 
-			<AIWorldConstructPercent>65</AIWorldConstructPercent> 
+			<AIConstructPercent>70</AIConstructPercent> 
+			<AIWorldConstructPercent>70</AIWorldConstructPercent> 
 			<AICreatePercent>90</AICreatePercent> 
 			<AIWorldCreatePercent>90</AIWorldCreatePercent> 
-			<AIBuildingCostPercent>50</AIBuildingCostPercent> 
+			<AIBuildingCostPercent>70</AIBuildingCostPercent> 
 			<AIUnitCostPercent>30</AIUnitCostPercent> 
 			<AIUnitSupplyPercent>0</AIUnitSupplyPercent> 
 			<AIUnitUpgradePercent>5</AIUnitUpgradePercent> 
@@ -202323,7 +202429,7 @@
 			<AIDeclareWarProb>100</AIDeclareWarProb> 
 			<AIWorkRateModifier>250</AIWorkRateModifier> 
 			<AIUnhappinessPercent>80</AIUnhappinessPercent> 
-			<AIGrowthPercent>75</AIGrowthPercent> 
+			<AIGrowthPercent>80</AIGrowthPercent> 
 			<AITrainPercent>55</AITrainPercent> 
 			<AIWorldTrainPercent>100</AIWorldTrainPercent> 
 			<AIConstructPercent>40</AIConstructPercent> 
@@ -202390,7 +202496,7 @@
 			<AIDeclareWarProb>120</AIDeclareWarProb> 
 			<AIWorkRateModifier>250</AIWorkRateModifier> 
 			<AIUnhappinessPercent>80</AIUnhappinessPercent> 
-			<AIGrowthPercent>70</AIGrowthPercent> 
+			<AIGrowthPercent>75</AIGrowthPercent> 
 			<AITrainPercent>50</AITrainPercent> 
 			<AIWorldTrainPercent>100</AIWorldTrainPercent> 
 			<AIConstructPercent>30</AIConstructPercent> 
@@ -218688,6 +218794,66 @@
 			<AllowsAirliftTo>0</AllowsAirliftTo> 
 			<AdditionalUnits>0</AdditionalUnits> 
 		</Row>
+		<Row> 
+			<ID>69</ID> 
+			<Type>IMPROVEMENT_PEAK_CLOUD</Type> 
+			<Description>Cloudy Peak</Description> 
+			<ArtDefineTag>ART_DEF_IMPROVEMENT_PEAK_CLOUD</ArtDefineTag> 
+			<SpecificCivRequired>false</SpecificCivRequired> 
+			<HillsMakesValid>false</HillsMakesValid> 
+			<FreshWaterMakesValid>false</FreshWaterMakesValid> 
+			<RiverSideMakesValid>false</RiverSideMakesValid> 
+			<NoFreshWater>false</NoFreshWater> 
+			<RequiresFlatlands>false</RequiresFlatlands> 
+			<RequiresFlatlandsOrFreshWater>false</RequiresFlatlandsOrFreshWater> 
+			<RequiresFeature>false</RequiresFeature> 
+			<RequiresImprovement>false</RequiresImprovement> 
+			<RemovesResource>false</RemovesResource> 
+			<PromptWhenComplete>false</PromptWhenComplete> 
+			<Coastal>false</Coastal> 
+			<Water>false</Water> 
+			<DestroyedWhenPillaged>false</DestroyedWhenPillaged> 
+			<DisplacePillager>false</DisplacePillager> 
+			<BuildableOnResources>false</BuildableOnResources> 
+			<BarbarianCamp>false</BarbarianCamp> 
+			<Goody>false</Goody> 
+			<Permanent>false</Permanent> 
+			<OutsideBorders>false</OutsideBorders> 
+			<InAdjacentFriendly>false</InAdjacentFriendly> 
+			<IgnoreOwnership>false</IgnoreOwnership> 
+			<OnlyCityStateTerritory>false</OnlyCityStateTerritory> 
+			<GraphicalOnly>false</GraphicalOnly> 
+			<CreatedByGreatPerson>false</CreatedByGreatPerson> 
+			<NoTwoAdjacent>false</NoTwoAdjacent> 
+			<AdjacentLuxury>false</AdjacentLuxury> 
+			<AllowsWalkWater>false</AllowsWalkWater> 
+			<CultureAdjacentSameType>0</CultureAdjacentSameType> 
+			<TilesPerGoody>0</TilesPerGoody> 
+			<GoodyRange>0</GoodyRange> 
+			<FeatureGrowth>0</FeatureGrowth> 
+			<UpgradeTime>0</UpgradeTime> 
+			<RiverSideUpgradeMod>0</RiverSideUpgradeMod> 
+			<CoastalLandUpgradeMod>0</CoastalLandUpgradeMod> 
+			<HillsUpgradeMod>0</HillsUpgradeMod> 
+			<FreshWaterUpgradeMod>0</FreshWaterUpgradeMod> 
+			<DefenseModifier>0</DefenseModifier> 
+			<NearbyEnemyDamage>0</NearbyEnemyDamage> 
+			<PillageGold>0</PillageGold> 
+			<ResourceExtractionMod>0</ResourceExtractionMod> 
+			<LuxuryCopiesSiphonedFromMinor>0</LuxuryCopiesSiphonedFromMinor> 
+			<GoldMaintenance>0</GoldMaintenance> 
+			<CultureBombRadius>0</CultureBombRadius> 
+			<RequiresXAdjacentLand>-1</RequiresXAdjacentLand> 
+			<PortraitIndex>-1</PortraitIndex> 
+			<AddsFreshWater>0</AddsFreshWater> 
+			<MountainsMakesValid>0</MountainsMakesValid> 
+			<NoFollowup>0</NoFollowup> 
+			<MakesPassable>0</MakesPassable> 
+			<AllowsRebaseTo>0</AllowsRebaseTo> 
+			<AllowsAirliftFrom>0</AllowsAirliftFrom> 
+			<AllowsAirliftTo>0</AllowsAirliftTo> 
+			<AdditionalUnits>0</AdditionalUnits> 
+		</Row>
 	</Improvements> 
 
 	<Table name="InterfaceModes">
@@ -232327,7 +232493,7 @@
 			<Help>TXT_KEY_LEAGUE_PROJECT_FW_GENOME_PROJECT_SPLASH</Help> 
 			<ProjectSplashImage>GenomeProject_Splash.dds</ProjectSplashImage> 
 			<Process>PROCESS_FW_GENOME_PROJECT</Process> 
-			<CostPerPlayer>5000</CostPerPlayer> 
+			<CostPerPlayer>2000</CostPerPlayer> 
 			<RewardTier1>LEAGUE_PROJECT_REWARD_FW_GENOME_PROJECT_1</RewardTier1> 
 			<RewardTier2>LEAGUE_PROJECT_REWARD_FW_GENOME_PROJECT_2</RewardTier2> 
 			<RewardTier3>LEAGUE_PROJECT_REWARD_FW_GENOME_PROJECT_3</RewardTier3> 
@@ -232341,7 +232507,7 @@
 			<Help>TXT_KEY_LEAGUE_PROJECT_FW_ASTEROID_MINING_SPLASH</Help> 
 			<ProjectSplashImage>AsteroidMining_Splash.dds</ProjectSplashImage> 
 			<Process>PROCESS_FW_ASTEROID_MINING</Process> 
-			<CostPerPlayer>4000</CostPerPlayer> 
+			<CostPerPlayer>3500</CostPerPlayer> 
 			<RewardTier1>LEAGUE_PROJECT_REWARD_FW_ASTEROID_MINING_1</RewardTier1> 
 			<RewardTier2>LEAGUE_PROJECT_REWARD_FW_ASTEROID_MINING_2</RewardTier2> 
 			<RewardTier3>LEAGUE_PROJECT_REWARD_FW_ASTEROID_MINING_3</RewardTier3> 
@@ -232355,7 +232521,7 @@
 			<Help>TXT_KEY_LEAGUE_PROJECT_CURE_FOR_CANCER_SPLASH</Help> 
 			<ProjectSplashImage>CureForCancerProject_939x614.dds</ProjectSplashImage> 
 			<Process>PROCESS_CURE_FOR_CANCER</Process> 
-			<CostPerPlayer>4000</CostPerPlayer> 
+			<CostPerPlayer>2500</CostPerPlayer> 
 			<RewardTier1>LEAGUE_PROJECT_REWARD_CFC_1</RewardTier1> 
 			<RewardTier2>LEAGUE_PROJECT_REWARD_CFC_2</RewardTier2> 
 			<RewardTier3>LEAGUE_PROJECT_REWARD_CFC_3</RewardTier3> 
@@ -232383,7 +232549,7 @@
 			<Help>TXT_KEY_LEAGUE_PROJECT_GLOBAL_WARGAMES_SPLASH</Help> 
 			<ProjectSplashImage>GLOBAL_WARGAMES_939x614.dds</ProjectSplashImage> 
 			<Process>PROCESS_GLOBAL_WARGAMES</Process> 
-			<CostPerPlayer>7000</CostPerPlayer> 
+			<CostPerPlayer>3000</CostPerPlayer> 
 			<RewardTier1>LEAGUE_PROJECT_REWARD_GLOBAL_WARGAMES_1</RewardTier1> 
 			<RewardTier2>LEAGUE_PROJECT_REWARD_GLOBAL_WARGAMES_2</RewardTier2> 
 			<RewardTier3>LEAGUE_PROJECT_REWARD_GLOBAL_WARGAMES_3</RewardTier3> 
@@ -232397,7 +232563,7 @@
 			<Help>TXT_KEY_LEAGUE_PROJECT_TOGETHER_TT_STARS_PROJECT_SPLASH</Help> 
 			<ProjectSplashImage>TogetherTTS_939x614.dds</ProjectSplashImage> 
 			<Process>PROCESS_TOGETHER_TT_STARS_PROJECT</Process> 
-			<CostPerPlayer>5000</CostPerPlayer> 
+			<CostPerPlayer>3000</CostPerPlayer> 
 			<RewardTier1>LEAGUE_PROJECT_REWARD_TOGETHER_TT_STARS_PROJECT_1</RewardTier1> 
 			<RewardTier2>LEAGUE_PROJECT_REWARD_TOGETHER_TT_STARS_PROJECT_2</RewardTier2> 
 			<RewardTier3>LEAGUE_PROJECT_REWARD_TOGETHER_TT_STARS_PROJECT_3</RewardTier3> 
@@ -232411,7 +232577,7 @@
 			<Help>TXT_KEY_LEAGUE_PROJECT_GDR_INITIATIVE_SPLASH</Help> 
 			<ProjectSplashImage>GDRSplashy.dds</ProjectSplashImage> 
 			<Process>PROCESS_GDR_INITIATIVE</Process> 
-			<CostPerPlayer>8000</CostPerPlayer> 
+			<CostPerPlayer>3500</CostPerPlayer> 
 			<RewardTier1>LEAGUE_PROJECT_REWARD_GDR_1</RewardTier1> 
 			<RewardTier2>LEAGUE_PROJECT_REWARD_GDR_2</RewardTier2> 
 			<RewardTier3>LEAGUE_PROJECT_REWARD_GDR_3</RewardTier3> 
@@ -232425,7 +232591,7 @@
 			<Help>TXT_KEY_LEAGUE_PROJECT_XCOM_INITIATIVE_SPLASH</Help> 
 			<ProjectSplashImage>XcomHeadquartersSplash.dds</ProjectSplashImage> 
 			<Process>PROCESS_XCOM_INITIATIVE</Process> 
-			<CostPerPlayer>8000</CostPerPlayer> 
+			<CostPerPlayer>2000</CostPerPlayer> 
 			<RewardTier1>LEAGUE_PROJECT_REWARD_XCOM_1</RewardTier1> 
 			<RewardTier2>LEAGUE_PROJECT_REWARD_XCOM_2</RewardTier2> 
 			<RewardTier3>LEAGUE_PROJECT_REWARD_XCOM_3</RewardTier3> 
@@ -232439,7 +232605,7 @@
 			<Help>TXT_KEY_LEAGUE_PROJECT_ARDL_ENLIGHTENMENT_TH_PROJECT_SPLASH</Help> 
 			<ProjectSplashImage>Enlightenment_ARDL.dds</ProjectSplashImage> 
 			<Process>PROCESS_ARDL_ENLIGHTENMENT_TH_PROJECT</Process> 
-			<CostPerPlayer>3000</CostPerPlayer> 
+			<CostPerPlayer>2000</CostPerPlayer> 
 			<RewardTier1>LEAGUE_PROJECT_REWARD_ARDL_ENLIGHTENMENT_TH_PROJECT_1</RewardTier1> 
 			<RewardTier2>LEAGUE_PROJECT_REWARD_ARDL_ENLIGHTENMENT_TH_PROJECT_2</RewardTier2> 
 			<RewardTier3>LEAGUE_PROJECT_REWARD_ARDL_ENLIGHTENMENT_TH_PROJECT_3</RewardTier3> 
@@ -285328,32 +285494,32 @@
 		<Row> 
 			<SpecialistType>SPECIALIST_ARTIST</SpecialistType> 
 			<YieldType>YIELD_FOOD</YieldType> 
-			<Yield>-2</Yield> 
+			<Yield>-4</Yield> 
 		</Row>
 		<Row> 
 			<SpecialistType>SPECIALIST_ENGINEER</SpecialistType> 
 			<YieldType>YIELD_FOOD</YieldType> 
-			<Yield>-2</Yield> 
+			<Yield>-4</Yield> 
 		</Row>
 		<Row> 
 			<SpecialistType>SPECIALIST_MERCHANT</SpecialistType> 
 			<YieldType>YIELD_FOOD</YieldType> 
-			<Yield>-2</Yield> 
+			<Yield>-4</Yield> 
 		</Row>
 		<Row> 
 			<SpecialistType>SPECIALIST_MUSICIAN</SpecialistType> 
 			<YieldType>YIELD_FOOD</YieldType> 
-			<Yield>-2</Yield> 
+			<Yield>-4</Yield> 
 		</Row>
 		<Row> 
 			<SpecialistType>SPECIALIST_SCIENTIST</SpecialistType> 
 			<YieldType>YIELD_FOOD</YieldType> 
-			<Yield>-2</Yield> 
+			<Yield>-4</Yield> 
 		</Row>
 		<Row> 
 			<SpecialistType>SPECIALIST_WRITER</SpecialistType> 
 			<YieldType>YIELD_FOOD</YieldType> 
-			<Yield>-2</Yield> 
+			<Yield>-4</Yield> 
 		</Row>
 	</SpecialistYields> 
 
@@ -287025,7 +287191,7 @@
 			<WorkerSpeedModifier>0</WorkerSpeedModifier> 
 			<FirstFreeTechs>0</FirstFreeTechs> 
 			<EmbarkedMoveChange>0</EmbarkedMoveChange> 
-			<InternationalTradeRoutesChange>0</InternationalTradeRoutesChange> 
+			<InternationalTradeRoutesChange>1</InternationalTradeRoutesChange> 
 			<InfluenceSpreadModifier>0</InfluenceSpreadModifier> 
 			<ExtraVotesPerDiplomat>0</ExtraVotesPerDiplomat> 
 			<EndsGame>false</EndsGame> 
@@ -361650,22 +361816,22 @@
 		<Row> 
 			<PromotionType>PROMOTION_NAVAL_HIT_AND_RUN</PromotionType> 
 			<DomainType>DOMAIN_LAND</DomainType> 
-			<Modifier>60</Modifier> 
+			<Modifier>-60</Modifier> 
 		</Row>
 		<Row> 
 			<PromotionType>PROMOTION_NAVAL_RANGED_SHIP</PromotionType> 
 			<DomainType>DOMAIN_LAND</DomainType> 
-			<Modifier>60</Modifier> 
+			<Modifier>-60</Modifier> 
 		</Row>
 		<Row> 
 			<PromotionType>PROMOTION_NAVAL_RANGED_CRUISER</PromotionType> 
 			<DomainType>DOMAIN_LAND</DomainType> 
-			<Modifier>60</Modifier> 
+			<Modifier>-60</Modifier> 
 		</Row>
 		<Row> 
 			<PromotionType>PROMOTION_NAVAL_CAPITAL_SHIP</PromotionType> 
 			<DomainType>DOMAIN_LAND</DomainType> 
-			<Modifier>60</Modifier> 
+			<Modifier>-60</Modifier> 
 		</Row>
 		<Row> 
 			<PromotionType>PROMOTION_AIR_ATTACK</PromotionType> 
@@ -372381,10 +372547,6 @@
 		<Row> 
 			<UnitType>UNIT_SHOSHONE_PATHFINDER</UnitType> 
 			<PromotionType>PROMOTION_RECON_UNIT</PromotionType> 
-		</Row>
-		<Row> 
-			<UnitType>UNIT_SHOSHONE_PATHFINDER</UnitType> 
-			<PromotionType>PROMOTION_GOODY_HUT_PICKER</PromotionType> 
 		</Row>
 		<Row> 
 			<UnitType>UNIT_SHOSHONE_PATHFINDER</UnitType> 

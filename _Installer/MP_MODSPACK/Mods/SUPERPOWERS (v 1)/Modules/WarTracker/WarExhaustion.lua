@@ -29,13 +29,13 @@
 local CFG = {
 	START_VALUE            = 100,  -- exhaustion (in points) when an offensive war is declared
 	                               --   (stored internally in tenths: 100 points = 1000)
-	BASE_DECAY             = 2.5,  -- points lost per attacker turn (before MODIFIERS)
+	BASE_DECAY             = 3,  -- points lost per attacker turn (before MODIFIERS)
 	MIN_DECAY              = 0.5,  -- decay never drops below this, however many slow-down bonuses stack
 	-- Extra reductions, in points (one decimal place at most: 0.5, 1.5, ...). 0 = off.
 	-- "Attacker" = the civ that declared the war, "defender" = its target. The amount is always
 	-- taken off that war's single exhaustion value.
 	CAPTURE_BY_ATTACKER    = 30,   -- attacker captures a city from the defender
-	CAPTURE_BY_DEFENDER    = 10,   -- defender captures (or retakes) a city from the attacker
+	CAPTURE_BY_DEFENDER    = 15,   -- defender captures (or retakes) a city from the attacker
 	CITY_CAPTURE_COOLDOWN  = 5,    -- after a capture counts, the same city counts again only this many
 	                               --   turns later (either side). 0 = no cooldown
 	CAPTURE_ALERT          = true, -- notify a human player when their capture lowers war exhaustion
@@ -69,11 +69,11 @@ local CFG = {
 local MODIFIERS = {
 	--{ policy = "POLICY_PROFESSIONAL_ARMY", decay = -0.25 },
 	--{ policy = "POLICY_MILITARY_CASTE",    decay = -0.25 },
-	--{ policy = "POLICY_MOBILIZATION",      decay = -0.25 },
-	{ policy = "POLICY_FREE_SPEECH",       decay =  0.25 },
+	{ policy = "POLICY_MOBILIZATION",      decay = -0.25 },
+	--{ policy = "POLICY_FREE_SPEECH",       decay =  0.25 },
 	{ tech   = "TECH_MILITARY_SCIENCE",    decay = -0.25 },
-	{ tech   = "TECH_RADIO",               decay =  0.25 },
-	{ tech   = "TECH_INTERNET",            decay =  0.25 },
+	{ tech   = "TECH_RADIO",               decay =  0.5 },
+	{ tech   = "TECH_INTERNET",            decay =  0.5 },
 }
 
 -- Techs that INCREASE the capture / unit-loss reductions set in CFG. Checked on the ATTACKER's
@@ -369,6 +369,16 @@ local function CanSafelyMakePeace(a, d)
 	return ok and r == true
 end
 
+-- false when the game rules lock this war (Always War, No Changing War/Peace, or the DLL says no)
+local function PeaceAllowed(a, d)
+	for _, option in ipairs({ "GAMEOPTION_ALWAYS_WAR", "GAMEOPTION_NO_CHANGING_WAR_PEACE" }) do
+		local ok, on = pcall(function() return Game.IsOption(GameOptionTypes[option]) end)
+		if ok and not IsFalse(on) then return false end
+	end
+	local ok, can = pcall(function() return Teams[a]:CanChangeWarPeace(d) end)
+	return not (ok and IsFalse(can))   -- binding missing or errored: allow
+end
+
 local function TryMakePeace(a, d)
 	if not CanSafelyMakePeace(a, d) then return false end
 	-- the binding's optional arguments differ between builds, so try the short form first
@@ -385,6 +395,12 @@ local function TryMakePeace(a, d)
 end
 
 local function EndWarByExhaustion(a, d, turn)
+	-- locked war: leave it tracked at 0, so no engine call, notice or cooldown
+	if not PeaceAllowed(a, d) then
+		Dbg("T" .. turn .. " war " .. a .. ">" .. d .. " is locked, not making peace")
+		return
+	end
+
 	local idx = FindWar(a, d)
 	if idx then table.remove(g_Wars, idx) end
 
@@ -399,7 +415,13 @@ local function EndWarByExhaustion(a, d, turn)
 	local okWar, atWar = pcall(function() return Teams[a]:IsAtWar(d) end)
 	if okWar then stillAtWar = atWar end
 
-	if stillAtWar and not TryMakePeace(a, d) then
+	-- crash trace (always on): if Lua.log ends on BEGIN, the game died inside MakePeace
+	local tag = "[WarExhaustion] T" .. turn .. " MakePeace " .. a .. ">" .. d
+	if stillAtWar then print(tag .. " BEGIN") end
+	local failed = stillAtWar and not TryMakePeace(a, d)
+	if stillAtWar then print(tag .. (failed and " FAILED" or " OK")) end
+
+	if failed then
 		-- peace refused: undo the notice and retry on the attacker's next turn
 		print("[WarExhaustion] MakePeace failed for teams " .. a .. " / " .. d .. " - will retry next turn")
 		for i = #g_Ended, 1, -1 do

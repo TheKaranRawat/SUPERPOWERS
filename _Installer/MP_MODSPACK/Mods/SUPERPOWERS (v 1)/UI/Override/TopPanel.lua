@@ -961,8 +961,8 @@ local function UpdateTopPanel()
 end
 
 local function UpdateOptions()
-	g_clockFormat = UserInterfaceSettings.Clock ~= 0 and g_clockFormats[ UserInterfaceSettings.ClockMode or 1 ]
-	Controls.CurrentTime:SetHide( not g_clockFormat )
+	g_clockFormat = false	-- clock permanently disabled, ignores the user setting
+	Controls.CurrentTime:SetHide( true )
 	g_isScienceEnabled = not IsOption(GameOptionTypes.GAMEOPTION_NO_SCIENCE)
 	g_isPoliciesEnabled = not IsOption(GameOptionTypes.GAMEOPTION_NO_POLICIES)
 	g_isHappinessEnabled = IsCiv5 and not IsOption(GameOptionTypes.GAMEOPTION_NO_HAPPINESS)

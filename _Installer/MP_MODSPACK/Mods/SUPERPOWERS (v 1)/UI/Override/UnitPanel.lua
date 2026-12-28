@@ -13,6 +13,7 @@ end
 
 local g_PrimaryIM    = InstanceManager:new( "UnitAction",  "UnitActionButton", Controls.PrimaryStack );
 local g_SecondaryIM  = InstanceManager:new( "UnitAction",  "UnitActionButton", Controls.SecondaryStack );
+local g_AutomationIM = InstanceManager:new( "UnitAction",  "UnitActionButton", Controls.AutomationSlot );
 local g_BuildIM      = InstanceManager:new( "UnitAction",  "UnitActionButton", Controls.WorkerActionPanel );
 local g_PromotionIM  = InstanceManager:new( "UnitAction",  "UnitActionButton", Controls.WorkerActionPanel );
 
@@ -103,10 +104,10 @@ end
 --
 -- MODS END
 --
-local RIGHT_MARGIN = 445  -- distance in from the right edge of the screen
+local RIGHT_MARGIN = 475  -- distance in from the right edge of the screen
 function PositionPrimaryStack()
     local screenWidth, screenHeight = UIManager:GetScreenSizeVal()
-    Controls.PrimaryStack:SetOffsetVal(screenWidth - RIGHT_MARGIN, 26)
+    Controls.PrimaryStack:SetOffsetVal(screenWidth - RIGHT_MARGIN, 56)
 end
 
 PositionPrimaryStack()
@@ -223,6 +224,7 @@ end
 function UpdateUnitActions( unit )
 
     g_PrimaryIM:ResetInstances();
+    g_AutomationIM:ResetInstances();
     g_SecondaryIM:ResetInstances();
     g_BuildIM:ResetInstances();
     g_PromotionIM:ResetInstances();
@@ -378,6 +380,10 @@ function UpdateUnitActions( unit )
             
 			--move some actions to the secondary menu
             --elseif( action.OrderPriority > 100 ) then
+			elseif( action.Type == "COMMAND_STOP_AUTOMATION" ) then
+                instance = g_AutomationIM:GetInstance();
+                numPrimaryActions = numPrimaryActions + 1;
+
 			elseif( action.OrderPriority > 100 and not g_ForceSecondary[action.Type] ) then
                 instance = g_PrimaryIM:GetInstance();
                 numPrimaryActions = numPrimaryActions + 1;
@@ -741,7 +747,7 @@ function UpdateUnitPortrait( unit )
     Controls.UnitPortrait:SetTextureOffset(textureOffset);
     
     --These controls are potentially hidden if the previous selection was a city.
-	Controls.UnitTypeFrame:SetHide(false);
+	Controls.UnitTypeFrame:SetHide(true);
 	Controls.CycleLeft:SetHide(false);
 	Controls.CycleRight:SetHide(false);
     Controls.UnitMovementBox:SetHide(false);
@@ -800,6 +806,7 @@ function UpdateCityPortrait(city)
     Controls.UnitRangedAttackBox:SetHide(true);
     Controls.WorkerActionPanel:SetHide(true);
 	Controls.PrimaryStack:SetHide( true );
+	g_AutomationIM:ResetInstances();
 	Controls.PrimaryStretchy:SetHide( true );
 	Controls.SecondaryStack:SetHide( true );
 	Controls.SecondaryStretchy:SetHide( true );
@@ -941,7 +948,7 @@ function UpdateUnitStats(unit)
     -- Movement
     if unit:GetDomainType() == DomainTypes.DOMAIN_AIR then
 		local iRange = unit:Range();
-		local szMoveStr = iRange .. " [ICON_MOVES]";	    
+		local szMoveStr = iRange .. "[ICON_MOVES]";	    
 		Controls.UnitStatMovement:SetText(szMoveStr);
 		Controls.UnitStatNameMovement:LocalizeAndSetText("TXT_KEY_UPANEL_RANGEMOVEMENT");
 		
@@ -956,7 +963,7 @@ function UpdateUnitStats(unit)
 		local move_denominator = GameDefines["MOVE_DENOMINATOR"];
 		local moves_left = unit:MovesLeft() / move_denominator;
 		local max_moves = unit:MaxMoves() / move_denominator;
-		local szMoveStr = math.floor(moves_left) .. "/" .. math.floor(max_moves) .. " [ICON_MOVES]";
+		local szMoveStr = math.floor(moves_left) .. "/" .. math.floor(max_moves) .. "[ICON_MOVES]";
 	    
 		Controls.UnitStatMovement:SetText(szMoveStr);
 	    
@@ -974,7 +981,7 @@ function UpdateUnitStats(unit)
         strength = unit:GetBaseCombatStrength();
     end
     if(strength > 0) then
-        strength = strength .. " [ICON_STRENGTH]";
+        strength = strength .. "[ICON_STRENGTH]";
         Controls.UnitStrengthBox:SetHide(false);
         Controls.UnitStatStrength:SetText(strength);
         local strengthTT = Locale.ConvertTextKey( "TXT_KEY_UPANEL_STRENGTH_TT" );
@@ -982,7 +989,7 @@ function UpdateUnitStats(unit)
         Controls.UnitStatNameStrength:SetToolTipString(strengthTT);
     -- Religious units
     elseif (unit:GetSpreadsLeft() > 0) then
-        strength = math.floor(unit:GetConversionStrength()/GameDefines["RELIGION_MISSIONARY_PRESSURE_MULTIPLIER"]) .. " [ICON_PEACE]";
+        strength = math.floor(unit:GetConversionStrength()/GameDefines["RELIGION_MISSIONARY_PRESSURE_MULTIPLIER"]) .. "[ICON_PEACE]";
         Controls.UnitStrengthBox:SetHide(false);
         Controls.UnitStatStrength:SetText(strength);    
         local strengthTT = Locale.ConvertTextKey( "TXT_KEY_UPANEL_RELIGIOUS_STRENGTH_TT" );
@@ -990,7 +997,7 @@ function UpdateUnitStats(unit)
         Controls.UnitStatNameStrength:SetToolTipString(strengthTT);
     elseif bIsBNW == true then
 		if (unit:GetTourismBlastStrength() > 0) then
-	      strength = unit:GetTourismBlastStrength() .. " [ICON_TOURISM]";
+	      strength = unit:GetTourismBlastStrength() .. "[ICON_TOURISM]";
 	       Controls.UnitStrengthBox:SetHide(false);
 	       Controls.UnitStatStrength:SetText(strength);    
 	        local strengthTT = Locale.ConvertTextKey( "TXT_KEY_UPANEL_TOURISM_STRENGTH_TT" );
@@ -1011,7 +1018,7 @@ function UpdateUnitStats(unit)
         iRangedStrength = 0;
     end
     if(iRangedStrength > 0) then
-        local szRangedStrength = iRangedStrength .. " [ICON_RANGE_STRENGTH]";
+        local szRangedStrength = iRangedStrength .. "[ICON_RANGE_STRENGTH]";
         Controls.UnitRangedAttackBox:SetHide(false);
         local rangeStrengthStr = Locale.ConvertTextKey( "TXT_KEY_UPANEL_RANGED_ATTACK" );
         Controls.UnitStatNameRangedAttack:SetText(rangeStrengthStr);
@@ -1021,7 +1028,7 @@ function UpdateUnitStats(unit)
         Controls.UnitStatNameRangedAttack:SetToolTipString(rangeStrengthTT);
     -- Religious unit
     elseif (unit:GetSpreadsLeft() > 0) then
-        iRangedStrength = unit:GetSpreadsLeft() .. "      ";
+        iRangedStrength = unit:GetSpreadsLeft() .. "";
         Controls.UnitRangedAttackBox:SetHide(false);
         local rangeStrengthStr = Locale.ConvertTextKey( "TXT_KEY_UPANEL_SPREAD_RELIGION_USES" );
         Controls.UnitStatNameRangedAttack:SetText(rangeStrengthStr);
@@ -1042,7 +1049,7 @@ function UpdateUnitStats(unit)
         Controls.UnitRangedAttackBox:SetHide(false);
         local rangeStrengthStr = Locale.ConvertTextKey( "TXT_KEY_UPANEL_CARGO_CAPACITY" );
         Controls.UnitStatNameRangedAttack:SetText(rangeStrengthStr);
-        Controls.UnitStatRangedAttack:SetText(unit:CargoSpace() .. "     ");    
+        Controls.UnitStatRangedAttack:SetText(unit:CargoSpace() .. "");    
         local rangeStrengthTT = Locale.ConvertTextKey( "TXT_KEY_UPANEL_CARGO_CAPACITY_TT", unit:GetName());
         Controls.UnitStatRangedAttack:SetToolTipString(rangeStrengthTT);
         Controls.UnitStatNameRangedAttack:SetToolTipString(rangeStrengthTT);
@@ -1050,6 +1057,15 @@ function UpdateUnitStats(unit)
         Controls.UnitRangedAttackBox:SetHide(true);
     end        
     
+
+	-- shrink each stat to the width of its text
+	Controls.UnitMovementBox:SetSizeVal((Controls.UnitStatMovement:GetSizeVal()), 27);
+	Controls.UnitStrengthBox:SetSizeVal((Controls.UnitStatStrength:GetSizeVal()), 27);
+	Controls.UnitRangedAttackBox:SetSizeVal((Controls.UnitStatRangedAttack:GetSizeVal()), 27);
+
+	-- close the gaps left by hidden stats and keep the row centred
+	Controls.UnitStatStack:CalculateSize();
+	Controls.UnitStatStack:ReprocessAnchoring();
 end
 
 --------------------------------------------------------------------------------
@@ -1165,6 +1181,7 @@ function OnInfoPaneDirty()
         
         g_SecondaryOpen = false;
         Controls.PrimaryStack:SetHide( true );
+        g_AutomationIM:ResetInstances();
         Controls.PrimaryStretchy:SetHide( true );
         Controls.SecondaryStack:SetHide( true );
         Controls.SecondaryStretchy:SetHide( true );
@@ -2050,5 +2067,3 @@ end
 LuaEvents.EnemyPanelHide.Add( OnEnemyPanelHide );
 
 OnInfoPaneDirty();
-
-

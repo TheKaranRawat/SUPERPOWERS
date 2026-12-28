@@ -9,7 +9,7 @@ include( "InfoTooltipInclude" );
 local m_fFadeInSeconds  = 0.7;   -- fade + slide in
 local m_fHoldSeconds    = 15;     -- how long it stays fully visible
 local m_fFadeOutSeconds = 0.7;   -- fade + slide out
-local m_fSlideDistance  = 80;    -- pixels the popup slides (in from below, out downward)
+local m_fSlideDistance  = 140;    -- pixels the popup slides (in from below, out downward)
 
 local m_fAnimSeconds = m_fFadeInSeconds + m_fHoldSeconds + m_fFadeOutSeconds; -- total lifetime
 local m_fScaleFactor = 0.5;

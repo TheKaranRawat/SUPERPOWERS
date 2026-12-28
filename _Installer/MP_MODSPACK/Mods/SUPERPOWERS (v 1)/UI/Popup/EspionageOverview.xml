@@ -211,7 +211,12 @@
 			<Image Anchor="R,B" Offset="0,0" Texture="BlueBar500x3.dds" Size="500,3"/>
 		</Box>
 	</Instance>
+	<!-- Open/close animation wrappers. Speed="5" = 0.2s: keep in step with ANIM_SECONDS in the Lua. -->
+	<AlphaAnim ID="OpenFade" Size="Full.Full" AlphaStart="0" AlphaEnd="1" Speed="5" Cycle="Once" Stopped="1">
+	<AlphaAnim ID="CloseFade" Size="Full.Full" AlphaStart="1" AlphaEnd="0" Speed="5" Cycle="Once" Stopped="1">
 	<Box Style="BGBlock_ClearTopBar"/>
+	<SlideAnim ID="OpenSlide" Size="Full.Full" Start="0,80" End="0,0" Speed="5" Cycle="Once" Stopped="1">
+	<SlideAnim ID="CloseSlide" Size="Full.Full" Start="0,0" End="0,80" Speed="5" Cycle="Once" Stopped="1">
 	<Grid Size="990,653" Anchor="C,C" Offset="0,6" Padding="0,0" Style="Grid9DetailFive140">
 		<!-- Decoration -->
 		<!-- Top -->
@@ -461,6 +466,10 @@
 		</Box>
 		<Image Anchor="C,B" Offset="0,110" Texture="HorizontalTrim.dds" Size="971.5"/>
 	</Grid>
+	</SlideAnim>
+	</SlideAnim>
+	</AlphaAnim>
+	</AlphaAnim>
 	<!-- Confirmation Popup -->
 	<Box Color="Black.200" Size="Full.Full" ID="ChooseConfirm" Hidden="1" ConsumeMouseOver="1">
 		<Grid Size="500,310" Anchor="C,C" Offset="0,0" Padding="0,20" Style="Grid9DetailFive140" Hidden="0" ID="ConfirmFrame">

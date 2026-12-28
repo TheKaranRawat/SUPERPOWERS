@@ -62,7 +62,7 @@ local Config = {
 	ELIGIBLE_ERAS          = { "ERA_MEDIEVAL", "ERA_RENAISSANCE", "ERA_INDUSTRIAL", "ERA_MODERN", "ERA_WORLDWAR", "ERA_POSTMODERN" },
 	MIN_CITIES             = 3,       -- at least this many cities (human or AI)
 	UNHAPPY_TURNS_REQUIRED = 10,      -- consecutive turns below the threshold (the countdown)
-	HAPPINESS_THRESHOLD    = -15,       -- excess happiness BELOW this counts as unhappy
+	HAPPINESS_THRESHOLD    = -30,       -- excess happiness BELOW this counts as unhappy
 	MAX_ACTIVE_CONQUERORS  = 3,       -- never more than this many alive at once
 	INVASION_COOLDOWN_TURNS = 30,    -- after an invasion is defeated (its last Conqueror dies), no new
 	                                  -- invasion can start for at least this many turns. The unhappiness
@@ -94,7 +94,7 @@ local Config = {
 
 	-- ===== Successors (more generals in the same empire) =====
 	SUCCESSOR_ENABLED      = true,
-	SUCCESSOR_AFTER_TURNS  = 10,      -- general alive for MORE than this many turns -> another one
+	SUCCESSOR_AFTER_TURNS  = 15,      -- general alive for MORE than this many turns -> another one
 
 	-- ===== City capture =====
 	-- A city that is at or below CITY_CAPTURE_HP hit points with a barbarian land unit
@@ -114,15 +114,15 @@ local Config = {
 	GENERAL_UNIT           = "UNIT_GREAT_GENERAL",
 
 	-- The initial escort. 3 + 1 + 2 = 6 escorts, two of them artillery.
-	INITIAL_CAVALRY        = 3,
+	INITIAL_CAVALRY        = 2,
 	INITIAL_CAVALRY_ARCHER = 2,
 	INITIAL_ARTILLERY      = 1,
 
-	REINFORCE_INTERVAL         = 5,   -- every N turns after the spawn turn
+	REINFORCE_INTERVAL         = 10,   -- every N turns after the spawn turn
 	REINFORCE_CAVALRY          = 2,
 	REINFORCE_CAVALRY_ARCHER   = 1,
 	REINFORCE_ARTILLERY        = 0,
-	REINFORCE_BELOW            = 20,  -- only reinforce if fewer than this many barbarian units ...
+	REINFORCE_BELOW            = 8,  -- only reinforce if fewer than this many barbarian units ...
 	REINFORCE_RADIUS           = 10,  -- ... within this many tiles of the general Does he need more troops?
 	REINFORCE_SPAWN_RADIUS     = 3,   -- reinforcements appear within this many tiles of the general
 

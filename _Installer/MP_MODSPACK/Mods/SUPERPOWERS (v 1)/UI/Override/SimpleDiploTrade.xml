@@ -20,7 +20,9 @@
 		</Button>
 	</Instance>
 	<Instance Name="PocketResource">
-		<Button Style="TradeItemButton" Anchor="L,C" String="[ICON_RES_IRON] IRON" ID="Button"/>
+		<Button Style="TradeItemButton" Anchor="L,C" String="[ICON_RES_IRON] IRON" ID="Button">
+			<Box ID="OwnedHighlight" Size="parent,parent" Color="40,180,60,60" Hidden="1"/>
+		</Button>
 	</Instance>
 	<Instance Name="PocketVote">
 		<Button Style="TradeItemButton" Anchor="L,C" ID="Button">
@@ -80,7 +82,7 @@
 							<Button Style="TradeItemButton" Anchor="L,C" String="TXT_KEY_DIPLO_LUXURY_RESOURCES" ID="UsPocketLuxury"/>
 							<Stack Anchor="L,T" Offset="0,0" Size="128,0" StackGrowth="Bottom" Padding="0" Hidden="0" ID="UsPocketLuxuryStack"/>
 							<Button Style="TradeItemButton" Anchor="L,C" String="TXT_KEY_DIPLO_STRATEGIC_RESOURCES" ID="UsPocketStrategic"/>
-							<Stack Anchor="L,T" Offset="0,0" Size="128,0" StackGrowth="Bottom" Padding="0" Hidden="0" ID="UsPocketStrategicStack"/>
+							<Stack Anchor="L,T" Offset="30,0" Size="128,0" StackGrowth="Bottom" Padding="0" Hidden="0" ID="UsPocketStrategicStack"/>
 							<Button Style="TradeItemButton" Anchor="L,C" String="TXT_KEY_TRADE_ITEM_VOTES" ID="UsPocketVote"/>
 							<Stack Anchor="L,T" Offset="0,0" Size="128,0" StackGrowth="Bottom" Padding="0" Hidden="0" ID="UsPocketVoteStack"/>
 							<Button Style="TradeItemButton" Anchor="L,C" String="TXT_KEY_DIPLO_ALLOW_EMBASSY" ID="UsPocketAllowEmbassy"/>
@@ -121,7 +123,7 @@
 							<Stack Anchor="L,T" Offset="0,0" Size="128,0" StackGrowth="Bottom" Padding="0" Hidden="0" ID="ThemPocketLuxuryStack">
                             </Stack>
 							<Button Style="TradeItemButton" Anchor="L,C" String="TXT_KEY_DIPLO_STRATEGIC_RESOURCES" ID="ThemPocketStrategic"/>
-							<Stack Anchor="L,T" Offset="0,0" Size="128,0" StackGrowth="Bottom" Padding="0" Hidden="0" ID="ThemPocketStrategicStack">
+							<Stack Anchor="L,T" Offset="30,0" Size="128,0" StackGrowth="Bottom" Padding="0" Hidden="0" ID="ThemPocketStrategicStack">
                             </Stack>
 							<Button Style="TradeItemButton" Anchor="L,C" String="TXT_KEY_TRADE_ITEM_VOTES" ID="ThemPocketVote"/>
 							<Stack Anchor="L,T" Offset="0,0" Size="128,0" StackGrowth="Bottom" Padding="0" Hidden="0" ID="ThemPocketVoteStack"/>

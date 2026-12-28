@@ -45,12 +45,12 @@
 	<!-- Select Civilization -->
 	<!--=====================-->
 
-	<Grid Size="960,758" Anchor="C,C" Offset="0,16" Padding="0,0" Style="Grid9DetailFive140" >
+	<Grid Size="960,758" Anchor="C,C" Offset="0,30" Padding="0,0" Style="Grid9DetailFive140" ID="MainGrid" >
 
 
 		<ScrollPanel Anchor="L,T" Offset="20,45" Size="902,612" Vertical="1" ID="CivPanel" >
 			<!-- Scroll Controls -->
-			<ScrollBar Style="VertSlider" Length="575" Offset="0.18" Anchor="R,T" AnchorSide="O,I" />
+			<ScrollBar Style="VertSlider" ID="CivScrollBar" Length="575" Offset="0.18" Anchor="R,T" AnchorSide="O,I" />
 			<UpButton	Offset="0.0"	Style="ScrollBarUp"	Anchor="R,T" AnchorSide="O,I" />
 			<DownButton Offset="0.1" Style="ScrollBarDown"	Anchor="R,B" AnchorSide="O,I" />
 			<Stack Anchor="L,T" Offset="0,0" StackGrowth="Bottom" Padding="0" ID="CivStack"/>
@@ -66,14 +66,10 @@
 
 		<Label Style="MenuTitleCaption" String="TXT_KEY_SELECT_CIVILIZATION" />
 
-		<Box Anchor="C,B" AnchorSide="I.I" Offset="0,54" Size="910,56" Color="255,255,255,0" >
-			<!-- Back Button -->
-			<GridButton Anchor="L,B" Style="SmallButton" Size="150,32" Offset="14,0" StateOffsetIncrement="0,0" ID="BackButton">
-				<Label Anchor="C,C" Offset="0,0" String="TXT_KEY_BACK_BUTTON" Font="TwCenMT18" ColorSet="Beige_Black_Alpha" FontStyle="Shadow"/>
-			</GridButton>
-		</Box>
-
-		<Box Anchor="C,B" Offset="0,100" Size="920,1" Color="255,255,200,200" />
+		<!-- Close Button -->
+		<Button Anchor="R,T" Offset="24,8" Size="32,32" NoStateChange="1" ID="CloseButton">
+			<Label Anchor="C,C" Offset="0,0" String="[COLOR_NEGATIVE_TEXT]X[ENDCOLOR]" Font="TwCenMT24" FontStyle="Shadow"/>
+		</Button>
 
 	</Grid>
 </Context>

@@ -56,7 +56,7 @@
         <Image Anchor="R,C" Offset="-8,0" TextureOffset="8.0" AnchorSide="O.O"  Texture="Assets/UI/Art/Controls/buttonsides.dds" Size="8,16" />
         <Image Anchor="L,C" Offset="-8,0" TextureOffset="0.0" AnchorSide="O.O"  Texture="Assets/UI/Art/Controls/buttonsides.dds" Size="8,16" />
       -->
-        <Image Anchor="C,T" Offset="0,-33" AnchorSide="O.O"  Texture="Assets/UI/Art/Controls/topframe.dds" Size="512,128" Hidden="0" />
+        <Image ID="TopCrest" Anchor="C,T" Offset="0,-33" AnchorSide="O.O"  Texture="Assets/UI/Art/Controls/topframe.dds" Size="512,128" Hidden="0" />
         <Image Anchor="C,B" Offset="0,-112" AnchorSide="O.O"  Texture="Assets/UI/Art/Controls/bottomframe_Thinner.dds" Size="512,128" Hidden="1" />
 
         <!-- Screen Title  -->
@@ -76,6 +76,22 @@
             <Image Anchor="C,B" Offset="0,0" Texture="HorizontalTrim.dds" Size="924.5" />
 
         </Box>
+
+        <!-- Icons of the chosen settings, stacked just outside the window -->
+        <Stack ID="SettingIconStack" Anchor="L,T" Offset="968,72" Padding="0" StackGrowth="Bottom" >
+            <Image Anchor="L,T" Size="64,64" Texture="Assets/UI/Art/Icons/IconFrame64.dds" ID="MapTypeIconFrame" Hidden="1" >
+                <Image Anchor="C,C" Size="64,64" ID="MapTypeIcon" />
+            </Image>
+            <Image Anchor="L,T" Size="64,64" Texture="Assets/UI/Art/Icons/IconFrame64.dds" ID="MapSizeIconFrame" Hidden="1" >
+                <Image Anchor="C,C" Size="64,64" ID="MapSizeIcon" />
+            </Image>
+            <Image Anchor="L,T" Size="64,64" Texture="Assets/UI/Art/Icons/IconFrame64.dds" ID="HandicapIconFrame" Hidden="1" >
+                <Image Anchor="C,C" Size="64,64" ID="HandicapIcon" />
+            </Image>
+            <Image Anchor="L,T" Size="64,64" Texture="Assets/UI/Art/Icons/IconFrame64.dds" ID="GameSpeedIconFrame" Hidden="1" >
+                <Image Anchor="C,C" Size="64,64" ID="GameSpeedIcon" />
+            </Image>
+        </Stack>
 
         <!-- Options Panel -->
         <ScrollPanel Anchor="L,T" ID="OptionsScrollPanel" Vertical="1" Offset="432,72" Size="490,552" AutoScrollBar="1">

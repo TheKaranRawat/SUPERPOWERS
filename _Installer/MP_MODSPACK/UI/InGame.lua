@@ -1464,6 +1464,8 @@ ContextPtr:LoadNewContext("NewTraitEffects")
 
 ContextPtr:LoadNewContext("NewUnitsRules")
 
+ContextPtr:LoadNewContext("PeakCloud")
+
 ContextPtr:LoadNewContext("Historical Religions Preference Handle")
 
 ContextPtr:LoadNewContext("PuppetBuilder")

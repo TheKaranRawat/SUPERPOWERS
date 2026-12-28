@@ -1,18 +1,22 @@
-PluginInit called (tilt-shift 2.7)
+PluginInit called (tilt-shift 3.2 + FXAA)
 map_icons=blur (2 HUD markers)
 settings: ui_mode=preui ui_target=auto skip_ui_passes=1 enabled=1 blur=7.0
+fxaa: on, smart_filter=1 text_window=5 text_density=12
 hook thread started; waiting for game to load d3d11
-hook Present                      70a95690 -> MH_OK
+hook Present                      70865690 -> MH_OK
 shaders compiled
-hook DrawIndexed                  70cdbaa0 -> MH_OK
-hook Draw                         70cdb2e0 -> MH_OK
-hook DrawIndexedInstanced         70ce4f80 -> MH_OK
-hook DrawInstanced                70c7ba80 -> MH_OK
-hook ExecuteCommandList           70c7c9c0 -> MH_OK
-hook Draw (deferred)              70c7c080 -> MH_OK
-hook FinishCommandList            70c80020 -> MH_OK
+fxaa shader compiled
+hook DrawIndexed                  70a6baa0 -> MH_OK
+hook Draw                         70a6b2e0 -> MH_OK
+hook DrawIndexedInstanced         70a74f80 -> MH_OK
+hook DrawInstanced                70a0ba80 -> MH_OK
+hook ExecuteCommandList           70a0c9c0 -> MH_OK
+hook Draw (deferred)              70a0c080 -> MH_OK
+hook FinishCommandList            70a10020 -> MH_OK
 map_icons=blur (2 HUD markers)
 settings: ui_mode=preui ui_target=auto skip_ui_passes=1 enabled=1 blur=7.0
+fxaa: on, smart_filter=1 text_window=5 text_density=12
+zoom: reading the camera zoom from the exe
 frame 600: effect NOT applied (0 UI passes seen, 0 depth-tested draws)
 frame 1200: effect NOT applied (0 UI passes seen, 0 depth-tested draws)
 frame 1800: effect NOT applied (0 UI passes seen, 0 depth-tested draws)
@@ -33,9 +37,3 @@ frame 10200: effect NOT applied (0 UI passes seen, 0 depth-tested draws)
 frame 10800: effect NOT applied (0 UI passes seen, 0 depth-tested draws)
 frame 11400: effect NOT applied (0 UI passes seen, 0 depth-tested draws)
 frame 12000: effect NOT applied (0 UI passes seen, 0 depth-tested draws)
-frame 67351: 3D view, effect on (594 depth-tested draws)
-copy texture (re)created 1440x900 fmt=28
-frame 157783: menu/2D screen, effect off (0 depth-tested draws)
-frame 157823: 3D view, effect on (581 depth-tested draws)
-frame 184021: menu/2D screen, effect off (0 depth-tested draws)
-frame 242064: 3D view, effect on (289 depth-tested draws)

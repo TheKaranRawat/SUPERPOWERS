@@ -448,6 +448,43 @@ local function AutoSetAll(bOn)
 	Refresh();		-- redraws the per-spy checkboxes
 end
 
+-------------------------------------------------------------------------------
+-- OPEN / CLOSE ANIMATION
+-- Open: fade in while sliding up. Close: fade out while sliding down, and only
+-- then leave the popup queue. Visual only, nothing is sent to the game.
+-------------------------------------------------------------------------------
+local ANIM_SECONDS = 0.2;	-- matches Speed="5" in the XML
+local g_bClosing = false;
+local g_CloseElapsed = 0;
+
+local function ResetClose()
+	g_bClosing = false;
+	g_CloseElapsed = 0;
+	ContextPtr:ClearUpdate();
+	Controls.CloseFade:SetToBeginning();
+	Controls.CloseSlide:SetToBeginning();
+end
+
+local function PlayOpen()
+	ResetClose();
+	Controls.OpenFade:SetToBeginning();
+	Controls.OpenSlide:SetToBeginning();
+	Controls.OpenFade:Play();
+	Controls.OpenSlide:Play();
+end
+
+local function FinishClose()
+	ContextPtr:ClearUpdate();
+	UIManager:DequeuePopup(ContextPtr);
+end
+
+local function OnCloseUpdate(fDTime)
+	g_CloseElapsed = g_CloseElapsed + fDTime;
+	if g_CloseElapsed >= ANIM_SECONDS then
+		FinishClose();
+	end
+end
+
 -------------------------------------------------
 -------------------------------------------------
 function OnPopupMessage(popupInfo)
@@ -459,6 +496,12 @@ function OnPopupMessage(popupInfo)
 		end
 		
 		g_PopupInfo = popupInfo;
+		
+		-- Asked to open again while still fading out: bring the panel back.
+		if( g_bClosing and not ContextPtr:IsHidden() ) then
+			PlayOpen();
+			return;
+		end
 		
 		if( g_PopupInfo.Data1 == 1 ) then
     		if( ContextPtr:IsHidden() == false ) then
@@ -477,7 +520,21 @@ Events.SerialEventGameMessagePopup.Add( OnPopupMessage );
 -------------------------------------------------------------------------------
 -------------------------------------------------------------------------------
 function OnClose()
-	UIManager:DequeuePopup(ContextPtr);
+	if g_bClosing then
+		return;
+	end
+	if ContextPtr:IsHidden() then
+		FinishClose();
+		return;
+	end
+	g_bClosing = true;
+	g_CloseElapsed = 0;
+	Controls.ChooseConfirm:SetHide(true);
+	Controls.CloseFade:SetToBeginning();
+	Controls.CloseSlide:SetToBeginning();
+	Controls.CloseFade:Play();
+	Controls.CloseSlide:Play();
+	ContextPtr:SetUpdate(OnCloseUpdate);
 end
 Controls.CloseButton:RegisterCallback(Mouse.eLClick, OnClose);
 
@@ -487,17 +544,44 @@ function IgnoreLeftClick( Id )
 end
 -------------------------------------------------------------------------------
 -------------------------------------------------------------------------------
+-- Mouse side buttons. The numbers are the Windows message values, used as a fallback.
+local XBUTTON_DOWN = MouseEvents.XButtonDown or 523;
+local XBUTTON_UP = MouseEvents.XButtonUp or 524;
+local XBUTTON_DOUBLE = 525;
+local VK_BROWSER_BACK_KEY = 166;	-- some mouse software sends "Back" as this key
+
+-- Shared by Escape, right click and side buttons: dismiss the top-most thing first.
+local function Back()
+	if g_bClosing then
+		return;
+	end
+	if not Controls.NotificationPopup:IsHidden() then
+		OnOK();
+	elseif not Controls.ChooseConfirm:IsHidden() then
+		Controls.ChooseConfirm:SetHide(true);
+	else
+		OnClose();
+	end
+end
+
 function InputHandler( uiMsg, wParam, lParam )
+    ----------------------------------------------------------------        
+    -- Mouse Processing
+    ----------------------------------------------------------------        
+    if uiMsg == MouseEvents.RButtonUp or uiMsg == XBUTTON_UP then
+		Back();
+		return true;
+    end
+    -- Swallow the matching presses so the map underneath does not react.
+    if uiMsg == MouseEvents.RButtonDown or uiMsg == XBUTTON_DOWN or uiMsg == XBUTTON_DOUBLE then
+		return true;
+    end
     ----------------------------------------------------------------        
     -- Key Down Processing
     ----------------------------------------------------------------        
     if uiMsg == KeyEvents.KeyDown then
-        if (wParam == Keys.VK_ESCAPE) then
-			if(Controls.ChooseConfirm:IsHidden())then
-	            OnClose();
-	        else
-				Controls.ChooseConfirm:SetHide(true);
-           	end
+        if (wParam == Keys.VK_ESCAPE or wParam == VK_BROWSER_BACK_KEY) then
+			Back();
 			return true;
         end
         
@@ -534,7 +618,9 @@ function ShowHideHandler( bIsHide, bInitState )
         	
         	Events.SerialEventGameMessagePopupShown(g_PopupInfo);
         	TabSelect(g_CurrentTab);
+        	PlayOpen();
         else
+			ResetClose();
 			if(g_PopupInfo ~= nil) then
 				Events.SerialEventGameMessagePopupProcessed.CallImmediate(g_PopupInfo.Type, 0);
 			end
@@ -2019,7 +2105,8 @@ end
 ----------------------------------------------------------------
 -- 'Active' (local human) player has changed
 ----------------------------------------------------------------
-Events.GameplaySetActivePlayer.Add(OnClose);
+-- Closes at once (no animation) so nothing lingers into the next player's view.
+Events.GameplaySetActivePlayer.Add(FinishClose);
 
 -----------------------------------------------------------------
 -- Add Espionage Overview to Dropdown

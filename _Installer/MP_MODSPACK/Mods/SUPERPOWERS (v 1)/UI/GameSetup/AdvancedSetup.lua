@@ -1270,6 +1270,54 @@ ScreenOptions = {
 -------------------------------------------------
 
 ----------------------------------------------------------------
+-- Icons of the chosen settings
+----------------------------------------------------------------
+local RANDOM_MAP_TYPE_ICON = 4;	-- index in WORLDTYPE_ATLAS
+local RANDOM_MAP_SIZE_ICON = 6;	-- index in WORLDSIZE_ATLAS
+
+local function SetSettingIcon(name, index, atlas)
+	local shown = atlas ~= nil and IconHookup(index or 0, 64, atlas, Controls[name .. "Icon"]);
+	Controls[name .. "IconFrame"]:SetHide(not shown);
+end
+
+local function GetMapTypeRow()
+	local filename = PreGame.GetMapScript();
+	for row in GameInfo.MapScripts{FileName = filename} do
+		return row;
+	end
+	for row in GameInfo.Map_Sizes{FileName = filename} do
+		return GameInfo.Maps[row.MapType];
+	end
+end
+
+function UpdateSettingIcons()
+	if(PreGame.IsRandomMapScript()) then
+		SetSettingIcon("MapType", RANDOM_MAP_TYPE_ICON, "WORLDTYPE_ATLAS");
+	else
+		-- loose .Civ5Map files have no icon, so nothing is shown for them
+		local map = GetMapTypeRow();
+		SetSettingIcon("MapType", map and map.IconIndex, map and map.IconAtlas);
+	end
+
+	if(PreGame.IsRandomWorldSize()) then
+		SetSettingIcon("MapSize", RANDOM_MAP_SIZE_ICON, "WORLDSIZE_ATLAS");
+	else
+		local world = GameInfo.Worlds[PreGame.GetWorldSize()];
+		SetSettingIcon("MapSize", world and world.PortraitIndex, world and world.IconAtlas);
+	end
+
+	local handicap = GameInfo.HandicapInfos[PreGame.GetHandicap(0)];
+	SetSettingIcon("Handicap", handicap and handicap.PortraitIndex, handicap and handicap.IconAtlas);
+
+	local speed = GameInfo.GameSpeeds[PreGame.GetGameSpeed()];
+	SetSettingIcon("GameSpeed", speed and speed.PortraitIndex, speed and speed.IconAtlas);
+
+	-- close up the column if an icon is hidden
+	Controls.SettingIconStack:CalculateSize();
+	Controls.SettingIconStack:ReprocessAnchoring();
+end
+
+----------------------------------------------------------------
 -- ScreenOptions methods
 -- Used to manage the entries in ScreenOptions
 ----------------------------------------------------------------
@@ -1283,10 +1331,12 @@ end
 ------------------------------------------------------------------
 function PerformFullSync()
 	ForEachScreenOption("FullSync");
+	UpdateSettingIcons();
 end
 ------------------------------------------------------------------
 function PerformPartialSync()
 	ForEachScreenOption("PartialSync");
+	UpdateSettingIcons();
 end
 ------------------------------------------------------------------
 function PerformValidation()
@@ -1493,16 +1543,21 @@ ContextPtr:SetShowHideHandler( ShowHideHandler );
 -----------------------------------------------------------------
 -- Adjust for resolution
 -----------------------------------------------------------------
+-- Pixels left above the window frame. 82 puts the top of the golden crest at the
+-- screen edge. 0 puts the frame itself at the edge (the crest is then hidden).
+TOP_SPACE = 82;
+
 function AdjustScreenSize()
     local _, screenY = UIManager:GetScreenSizeVal();
 
-    local TOP_COMPENSATION = 52 + ((screenY - 768) * 0.3 );
+    local TOP_COMPENSATION = TOP_SPACE - 39;	-- MainGrid hangs 39px below the screen (XML Offset)
     local BOTTOM_COMPENSATION = 190;
     local LOCAL_SLOT_COMPENSATION = 74;
 
     Controls.MainGrid:SetSizeY( screenY - TOP_COMPENSATION );
     Controls.ListingScrollPanel:SetSizeY( screenY - TOP_COMPENSATION - BOTTOM_COMPENSATION - LOCAL_SLOT_COMPENSATION );
     Controls.OptionsScrollPanel:SetSizeY( screenY - TOP_COMPENSATION - BOTTOM_COMPENSATION );
+    Controls.TopCrest:SetHide( TOP_SPACE < 60 );
     
     Controls.ListingScrollPanel:CalculateInternalSize();
     Controls.OptionsScrollPanel:CalculateInternalSize();

@@ -134,7 +134,14 @@ function LeaderMessageHandler( iPlayer, iDiploUIState, szLeaderMessage, iAnimati
 	local pActiveTeam = Teams[pActivePlayer:GetTeam()];
 	
 	CivIconHookup( iPlayer, 64, Controls.ThemSymbolShadow, Controls.CivIconBG, Controls.CivIconShadow, false, true );
-		
+	
+	-- barb leader check
+	local bBarb = Players[iPlayer]:IsBarbarian()
+	if bBarb then
+		Controls.BarbImage:SetTextureAndResize("BarbLeader.dds")
+	end
+	Controls.BarbImage:SetHide(not bBarb)
+
 	-- Update title even if we're not in this mode, as we could exit to it somehow
 	local player = Players[iPlayer];
 	local strTitleText = GameplayUtilities.GetLocalizedLeaderTitle(player);

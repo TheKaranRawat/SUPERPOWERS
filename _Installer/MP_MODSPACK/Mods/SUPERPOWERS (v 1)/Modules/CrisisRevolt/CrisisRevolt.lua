@@ -3,7 +3,10 @@
 -- Uses CorruptionLib to get a player's empire-wide corruption.
 -- Every CheckInterval turns, if corruption > CorruptionLimit, a
 -- configurable number of the player's conquered/acquired cities revert
--- to their original owners (dead civs included). Humans get a warning
+-- to their original owners (dead civs included). Optionally, cities the
+-- player founded can revolt too: they go over to the barbarians as an
+-- un-puppeted, occupied city with a Courthouse, the Conqueror order
+-- building, no resistance, a garrison, and razing stopped. Humans get a warning
 -- the turn before. Cities held for ImmuneAfterTurns can no longer revolt.
 --
 -- When a city is liberated, all units of other players on the city tile
@@ -16,16 +19,28 @@
 
 include("CorruptionLib")
 local C = CorruptionLib
+if not (C and C.IsMajorSlot and C.IsAffected and C.GetCorruptionForPlayer) then
+    print("[CorruptionRevolt] CorruptionLib is missing or incomplete, script disabled")
+    return
+end
 
 local CFG = {
-    CheckInterval      = 20,
+    CheckInterval      = 30,
     CorruptionLimit    = 60,     -- revolt if corruption is strictly greater than this
     WarnOneTurnBefore  = true,   -- warning notification (humans only)
 
     -- Who can have cities revolt (CorruptionLib.AFFECT_HUMANS / AFFECT_AI must also allow it)
     RevoltForHumans    = true,
     RevoltForAI        = true,
-    AILimitMultiplier  = 0.6,    -- AI revolt limit = CorruptionLimit x this (below 1 = AI revolts sooner)
+    AILimitMultiplier  = 0.9,    -- AI revolt limit = CorruptionLimit x this (below 1 = AI revolts sooner)
+
+    -- Can cities the player FOUNDED revolt (to the barbarians)?
+    -- "OFF" = never, "HUMANS" = human players only, "AI" = AI only, "BOTH" = everyone
+    -- (RevoltForHumans / RevoltForAI above must also allow that player)
+    FoundedCityRevolts = "AI",
+    BarbarianBuildings = {       -- free buildings in a city that goes to the barbarians
+        "BUILDING_COURTHOUSE", "BUILDING_CONQUEROR_ORDER",
+    },
 
     IncludeCityStates  = true,  -- may city-states be restored as owners?
     ProtectCapitals    = true,
@@ -59,7 +74,32 @@ local CFG = {
     RevoltSummary  = "City revolted",
     RegainText     = "%s has risen up and returned to your control!",
     RegainSummary  = "City regained",
+    BarbarianText  = "%s has revolted against your oppressive rule and fallen to the barbarians!",
 }
+
+-- Bad settings are reported and made harmless instead of erroring every turn
+do
+    local function fix(key, valid, fallback)
+        if not valid(CFG[key]) then
+            print("[CorruptionRevolt] Bad setting " .. key .. " = " .. tostring(CFG[key]) .. ", using " .. tostring(fallback))
+            CFG[key] = fallback
+        end
+    end
+    local function atLeast(min)
+        return function(v) return type(v) == "number" and v >= min end
+    end
+    local function whole(v) return type(v) == "number" and v >= 1 and v % 1 == 0 end
+    fix("CheckInterval", whole, 20)
+    fix("CorruptionLimit", atLeast(0), 60)
+    fix("AILimitMultiplier", atLeast(0), 0.6)
+    fix("ImmuneAfterTurns", atLeast(0), 150)
+    fix("FlipPercent", atLeast(0), 15)
+    fix("MinFlips", atLeast(0), 1)
+    fix("MaxFlips", atLeast(0), 2)
+    fix("FoundedCityRevolts", function(v)
+        return v == "OFF" or v == "HUMANS" or v == "AI" or v == "BOTH"
+    end, "OFF")
+end
 
 local unitCache = nil   -- derived only from the game database, identical on all machines
 
@@ -80,6 +120,13 @@ local function IsRevoltTarget(pPlayer)
     return CFG.RevoltForAI == true
 end
 
+local function FoundedCanRevolt(pPlayer)
+    local mode = CFG.FoundedCityRevolts
+    if mode == "BOTH" then return true end
+    if pPlayer:IsHuman() then return mode == "HUMANS" end
+    return mode == "AI"
+end
+
 --------------------------------------------------------------------
 -- Revolt limit: scaled by a configurable multiplier for AI players
 --------------------------------------------------------------------
@@ -96,16 +143,20 @@ end
 local function IsEligible(pPlayer, pCity, turnsAhead)
     local owner = pPlayer:GetID()
     local orig = pCity:GetOriginalOwner()
-    if orig == owner or orig < 0 then return false end
+    if orig < 0 then return false end
+    local founded = (orig == owner)
+    if founded and not FoundedCanRevolt(pPlayer) then return false end
 
     if CFG.ImmuneAfterTurns > 0 then
         local held = Game.GetGameTurn() + (turnsAhead or 0) - pCity:GetGameTurnAcquired()
         if held >= CFG.ImmuneAfterTurns then return false end
     end
 
-    local pOrig = Players[orig]
-    if pOrig == nil or pOrig:IsBarbarian() then return false end
-    if pOrig:IsMinorCiv() and not CFG.IncludeCityStates then return false end
+    if not founded then
+        local pOrig = Players[orig]
+        if pOrig == nil or pOrig:IsBarbarian() then return false end
+        if pOrig:IsMinorCiv() and not CFG.IncludeCityStates then return false end
+    end
 
     if CFG.ProtectCapitals and pCity:IsCapital() then return false end
     if CFG.ProtectLastCity and pPlayer:GetNumCities() <= 1 then return false end
@@ -241,22 +292,34 @@ local function PickBestUnit(pCity, classes)
     return bestID
 end
 
-local function GrantGarrison(pNewOwner, pCity)
-    if not CFG.GrantUnits then return end
-    local x, y = pCity:GetX(), pCity:GetY()
+-- One entry per garrison slot: what pCity's current owner could train there
+local function PickGarrison(pCity)
+    local picks = {}
+    if not CFG.GrantUnits then return picks end
     for _, slot in ipairs(CFG.GarrisonSlots) do
         local unitID = PickBestUnit(pCity, slot.Classes)
         if unitID then
-            for _ = 1, slot.Count do
-                local pUnit = pNewOwner:InitUnit(unitID, x, y)
-                if pUnit and CFG.FortifyGarrison then
-                    pcall(pUnit.PushMission, pUnit, GameInfoTypes.MISSION_FORTIFY)
-                end
-            end
+            picks[#picks + 1] = { ID = unitID, Count = slot.Count }
         else
-            dbg("No trainable unit for a slot at " .. x .. "," .. y)
+            dbg("No trainable unit for a slot at " .. pCity:GetX() .. "," .. pCity:GetY())
         end
     end
+    return picks
+end
+
+local function SpawnGarrison(pNewOwner, x, y, picks)
+    for _, pick in ipairs(picks) do
+        for _ = 1, pick.Count do
+            local pUnit = pNewOwner:InitUnit(pick.ID, x, y)
+            if pUnit and CFG.FortifyGarrison then
+                pcall(pUnit.PushMission, pUnit, GameInfoTypes.MISSION_FORTIFY)
+            end
+        end
+    end
+end
+
+local function GrantGarrison(pNewOwner, pCity)
+    SpawnGarrison(pNewOwner, pCity:GetX(), pCity:GetY(), PickGarrison(pCity))
 end
 
 --------------------------------------------------------------------
@@ -303,16 +366,79 @@ local function FlipCity(pOldOwner, pCity)
 
     SafeStep("garrison", GrantGarrison, pNew, pFlipped)
 
-    if pOldOwner:IsHuman() then
-        pOldOwner:AddNotification(NotificationTypes.NOTIFICATION_GENERIC,
-            string.format(CFG.RevoltText, name, Locale.ConvertTextKey(pNew:GetCivilizationShortDescriptionKey())),
-            CFG.RevoltSummary, x, y)
-    end
-    if pNew:IsHuman() then
-        pNew:AddNotification(NotificationTypes.NOTIFICATION_GENERIC,
-            string.format(CFG.RegainText, name), CFG.RegainSummary, x, y)
-    end
+    SafeStep("notify", function()
+        if pOldOwner:IsHuman() then
+            pOldOwner:AddNotification(NotificationTypes.NOTIFICATION_GENERIC,
+                string.format(CFG.RevoltText, name, Locale.ConvertTextKey(pNew:GetCivilizationShortDescriptionKey())),
+                CFG.RevoltSummary, x, y)
+        end
+        if pNew:IsHuman() then
+            pNew:AddNotification(NotificationTypes.NOTIFICATION_GENERIC,
+                string.format(CFG.RegainText, name), CFG.RegainSummary, x, y)
+        end
+    end)
     return true
+end
+
+--------------------------------------------------------------------
+-- Founded city -> barbarians
+--------------------------------------------------------------------
+local function StopRazing(pCity)
+    if pCity:IsRazing() then pCity:DoTask(TaskTypes.TASK_UNRAZE, -1, -1, -1) end
+end
+
+local function FlipToBarbarians(pOldOwner, pCity)
+    local barbID = GameDefines.BARBARIAN_PLAYER
+    local pBarb = Players[barbID]
+    local plot = pCity:Plot()
+    local x, y = pCity:GetX(), pCity:GetY()
+    local name = Locale.ConvertTextKey(pCity:GetNameKey())   -- display only
+
+    -- Record these BEFORE the flip: barbarians may lack the old owner's tech
+    local units = GetForeignUnits(plot, barbID)
+    local garrison = PickGarrison(pCity)
+
+    pBarb:AcquireCity(pCity, false, true)   -- pCity is invalid after this
+
+    local pFlipped = plot:GetPlotCity()
+    if not pFlipped or pFlipped:GetOwner() ~= barbID then
+        print("[CorruptionRevolt] Flip to barbarians failed for " .. name)
+        return false
+    end
+
+    SafeStep("remove units", function()
+        KillUnits(units)
+        KillUnits(GetForeignUnits(plot, barbID))
+    end)
+    SafeStep("unpuppet", function() pFlipped:SetPuppet(false) end)
+    SafeStep("occupy", function() pFlipped:SetOccupied(true) end)
+    SafeStep("buildings", function()
+        for _, key in ipairs(CFG.BarbarianBuildings) do
+            local id = GameInfoTypes[key]
+            if id then pFlipped:SetNumRealBuilding(id, 1)
+            else dbg("Unknown building: " .. key) end
+        end
+    end)
+    SafeStep("resistance", function()
+        pFlipped:ChangeResistanceTurns(-pFlipped:GetResistanceTurns())
+    end)
+    SafeStep("unraze", StopRazing, pFlipped)
+    SafeStep("garrison", SpawnGarrison, pBarb, x, y, garrison)
+
+    SafeStep("notify", function()
+        if pOldOwner:IsHuman() then
+            pOldOwner:AddNotification(NotificationTypes.NOTIFICATION_GENERIC,
+                string.format(CFG.BarbarianText, name), CFG.RevoltSummary, x, y)
+        end
+    end)
+    return true
+end
+
+-- Barbarians can start razing later. This list is tiny, so checking it is cheap.
+local function KeepBarbarianCities()
+    local pBarb = Players[GameDefines.BARBARIAN_PLAYER]
+    if not pBarb then return end
+    for pCity in pBarb:Cities() do StopRazing(pCity) end
 end
 
 --------------------------------------------------------------------
@@ -322,6 +448,8 @@ local function OnPlayerDoTurn(iPlayer)
     if not C.IsMajorSlot(iPlayer) then return end   -- cheap ID filter, no player queries
     local turn = Game.GetGameTurn()
     if turn <= 0 then return end
+
+    if CFG.FoundedCityRevolts ~= "OFF" then SafeStep("unraze", KeepBarbarianCities) end
 
     local isRevoltTurn = (turn % CFG.CheckInterval == 0)
     local isWarnTurn   = CFG.WarnOneTurnBefore and ((turn + 1) % CFG.CheckInterval == 0)
@@ -342,8 +470,10 @@ local function OnPlayerDoTurn(iPlayer)
     -- Revolt takes priority if both are true (only possible when CheckInterval is 1)
     if not isRevoltTurn then
         if pPlayer:IsHuman() then
-            pPlayer:AddNotification(NotificationTypes.NOTIFICATION_GENERIC,
-                string.format(CFG.WarningText, flipTarget), CFG.WarningSummary)
+            SafeStep("warning", function()
+                pPlayer:AddNotification(NotificationTypes.NOTIFICATION_GENERIC,
+                    string.format(CFG.WarningText, flipTarget), CFG.WarningSummary)
+            end)
         end
 
                 -- Group the expected rebels by the civ they would return to (order stays deterministic)
@@ -352,6 +482,7 @@ local function OnPlayerDoTurn(iPlayer)
             local pCity = pPlayer:GetCityByID(rebels[i])
             if pCity then
                 local orig = pCity:GetOriginalOwner()
+                if orig == iPlayer then orig = GameDefines.BARBARIAN_PLAYER end
                 if not groups[orig] then
                     groups[orig] = { count = 0, x = pCity:GetX(), y = pCity:GetY() }
                     owners[#owners + 1] = orig
@@ -364,11 +495,15 @@ local function OnPlayerDoTurn(iPlayer)
         for _, orig in ipairs(owners) do
             local g = groups[orig]
             local what = g.count == 1 and "{CITY}" or (g.count .. " cities")
+            local rightCiv, ending = orig, "with calls to return to {RIGHT_CIV}."
+            if orig == GameDefines.BARBARIAN_PLAYER then
+                rightCiv, ending = nil, "which may fall to the barbarians."
+            end
             SafeStep("warning banner", LuaEvents.EventBanner_Post, {
                 title = "Revolt Brewing",
-                desc  = "Unrest grips " .. what .. " under {LEFT_CIV}, with calls to return to {RIGHT_CIV}.",
+                desc  = "Unrest grips " .. what .. " under {LEFT_CIV}, " .. ending,
                 icon  = { unit = "UNIT_MUSKETMAN" },
-                leftCiv = iPlayer, rightCiv = orig,
+                leftCiv = iPlayer, rightCiv = rightCiv,
                 plot = { x = g.x, y = g.y },
             })
         end
@@ -393,12 +528,15 @@ local function OnPlayerDoTurn(iPlayer)
 
         local pCity = pPlayer:GetCityByID(cityID)
         if pCity and IsEligible(pPlayer, pCity, 0) then
-            local ok, result = pcall(FlipCity, pPlayer, pCity)
+            local flip = (pCity:GetOriginalOwner() == iPlayer) and FlipToBarbarians or FlipCity
+            local ok, result = pcall(flip, pPlayer, pCity)
             if ok and result then flips = flips + 1
             elseif not ok then print("[CorruptionRevolt] Error: " .. tostring(result)) end
         end
     end
 end
 
-GameEvents.PlayerDoTurn.Add(OnPlayerDoTurn)
+GameEvents.PlayerDoTurn.Add(function(iPlayer)
+    SafeStep("turn", OnPlayerDoTurn, iPlayer)
+end)
 print("[CorruptionRevolt] loaded")
