@@ -337,6 +337,14 @@ function OnPopup( popupInfo )
 		return;
 	end
 
+	-- "Close Popups" ticked in the tech tree: report the popup as shown and handled without queuing it.
+	-- This screen is never shown, so the turn timer is never held. Local UI only (multiplayer safe).
+	if MapModData[ "HideTechAward" .. Game.GetActivePlayer() ] == true then
+		Events.SerialEventGameMessagePopupShown( popupInfo );
+		Events.SerialEventGameMessagePopupProcessed.CallImmediate( ButtonPopupTypes.BUTTONPOPUP_TECH_AWARD, 0 );
+		return;
+	end
+
 	m_PopupInfo = popupInfo;
 
 	local pTechInfo = GameInfo.Technologies[popupInfo.Data3];

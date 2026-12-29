@@ -28,10 +28,10 @@
 			</ShowOnMouseOver>
 		</Button>
 
-		<ScrollPanel ID="ScrollPanel" Anchor="L,T" Offset="22,46" Size="896,524" Vertical="1">
-			<ScrollBar ID="ScrollBar" Style="VertSlider" Anchor="R,T" Offset="-18,18" Length="484"/>
+		<ScrollPanel ID="ScrollPanel" Anchor="L,T" Offset="22,46" Size="896,388" Vertical="1">
+			<ScrollBar ID="ScrollBar" Style="VertSlider" Anchor="R,T" Offset="-18,18" Length="348"/>
 			<UpButton ID="UpButton" Style="ScrollBarUp" Anchor="R,T" Offset="-18,0"/>
-			<DownButton ID="DownButton" Style="ScrollBarDown" Anchor="R,T" Offset="-18,502"/>
+			<DownButton ID="DownButton" Style="ScrollBarDown" Anchor="R,T" Offset="-18,366"/>
 			<Stack ID="MainStack" Anchor="L,T" StackGrowth="Right" Padding="0"/>
 		</ScrollPanel>
 
@@ -41,8 +41,34 @@
 
 		<CheckBox ID="AutoUpgradeCheck" Anchor="C,B" Offset="-125,50" Size="24,24" Font="TwCenMT18" String="Auto Upgrade"/>
 
+		<!-- military upkeep pie, bottom right -->
+		<Box ID="UpkeepBox" Anchor="R,B" Offset="30,52" Size="238,166" Color="0,0,0,0">
+			<Box Anchor="L,T" Size="120,22" Color="0,0,0,0">
+				<Label Anchor="C,T" Font="WorldStar20" String="MILITARY UPKEEP"/>
+			</Box>
+			<Container ID="PieArea" Anchor="L,T" Offset="0,24" Size="120,120"/>
+			<Container ID="LegendArea" Anchor="L,T" Offset="126,61" Size="112,45"/>
+			<Box Anchor="L,T" Offset="0,148" Size="120,18" Color="0,0,0,0">
+				<Label ID="UpkeepTotal" Anchor="C,T" Font="TwCenMT16"/>
+			</Box>
+		</Box>
+
 		<Label ID="EmptyLabel" Anchor="C,C" String="No military units" Hidden="1"/>
 	</Grid>
+
+	<!-- one coloured run of the pie; the button carries the tooltip -->
+	<Instance Name="PieStrip">
+		<Button ID="Root" Anchor="L,T" Size="1,2" NoStateChange="1">
+			<Box ID="Box" Anchor="L,T" Size="1,2" Color="255,255,255,255"/>
+		</Button>
+	</Instance>
+
+	<Instance Name="PieLegend">
+		<Box ID="Root" Anchor="L,T" Size="112,15" Color="0,0,0,0">
+			<Box ID="Swatch" Anchor="L,T" Offset="0,3" Size="10,10" Color="255,255,255,255"/>
+			<Label ID="Text" Anchor="L,T" Offset="14,0" Font="TwCenMT14"/>
+		</Box>
+	</Instance>
 
 	<Instance Name="CategoryColumn">
 		<Stack ID="Stack" Anchor="L,T" StackGrowth="Bottom" Padding="0"/>

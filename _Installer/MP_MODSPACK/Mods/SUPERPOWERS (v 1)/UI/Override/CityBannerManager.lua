@@ -432,7 +432,9 @@ local function RefreshNameAndTooltip( cityBanner, controls, player, city, iActiv
 	controls.BannerButton:SetToolTipString( strToolTip );
 
 	if controls.ReligiousIcon ~= nil then
-		local text = religionToolTip
+		-- Flush-left lines: remove the indented bullet icon, drop blank lines and stray spaces
+		local text = religionToolTip:gsub( "%[ICON_BULLET%]", "" ):gsub( "%[NEWLINE%]", "\n" )
+		text = text:gsub( "\n%s+", "\n" ):gsub( "^%s+", "" ):gsub( "%s+$", "" ):gsub( "\n", "[NEWLINE]" )
 		controls.ReligiousIcon:SetToolTipCallback( function()
 			local tip = {}
 			TTManager:GetTypeControlTable( "WideReligionTooltip", tip )

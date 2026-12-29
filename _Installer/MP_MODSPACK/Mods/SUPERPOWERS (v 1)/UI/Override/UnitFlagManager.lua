@@ -306,6 +306,165 @@ local function UpdatePlotFlags( plotIndex )
 end
 
 --==========================================================
+-- Status badge, one per flag (display only, safe in MP)
+-- own units: unit orders (enemy orders are not revealed)
+-- enemy units: flanked by two or more of my units
+--==========================================================
+local g_StatusIcons = {
+	heal	= { atlas = "ABILITY_ATLAS", index = 32 },
+	alert	= { atlas = "ABILITY_ATLAS", index = 14 },
+	--fortify	= { atlas = "KRIS_SWORDSMAN_PROMOTION_ATLAS", index = 2 },
+	fortify	= { atlas = "ABILITY_ATLAS", index = 15 },
+	sleep	= { atlas = "ABILITY_ATLAS", index = 59 },
+	auto	= { atlas = "ABILITY_ATLAS", index = 37 },
+	setup	= { atlas = "ABILITY_ATLAS", index = 34 },
+	intercept	= { atlas = "ABILITY_ATLAS", index = 27 },
+	move	= { atlas = "ABILITY_ATLAS", index = 33 },
+	flanked	= { atlas = "KRIS_SWORDSMAN_PROMOTION_ATLAS", index = 6 },
+}
+local g_StatusIconSize = 16 -- preferred size in pixels
+-- Set to true to show the rank (level) badges on unit flags, false to hide them
+local g_ShowLevelIcons = false
+
+-- Level badge, military units only. Levels above the last entry reuse it
+local g_LevelIcons = {
+	[2]	= { atlas = "PROMOTION_ATLAS", index = 44 },
+	[3]	= { atlas = "PROMOTION_ATLAS", index = 45 },
+	[4]	= { atlas = "PROMOTION_ATLAS", index = 46 },
+	[5]	= { atlas = "PROMOTION_ATLAS", index = 21 },
+	[6]	= { atlas = "KRIS_SWORDSMAN_PROMOTION_ATLAS", index = 3 },
+}
+local g_MaxLevelIcon = 6
+
+-- Read each atlas once: use the smallest size that is at least the preferred one
+local function LoadBadgeIcon( icon )
+	for row in DB.Query( "SELECT IconSize, Filename, IconsPerRow FROM IconTextureAtlases WHERE Atlas = ? ORDER BY IconSize", icon.atlas ) do
+		local size, perRow = row.IconSize, tonumber( row.IconsPerRow )
+		icon.size = size
+		icon.texture = row.Filename
+		icon.x = ( icon.index % perRow ) * size
+		icon.y = math.floor( icon.index / perRow ) * size
+		if size >= g_StatusIconSize then break end
+	end
+	if not icon.texture then
+		print( "Badge icon atlas not found:", icon.atlas )
+	end
+end
+
+for _, icon in pairs( g_StatusIcons ) do
+	LoadBadgeIcon( icon )
+end
+for _, icon in pairs( g_LevelIcons ) do
+	LoadBadgeIcon( icon )
+end
+
+-- Order is priority: the first status that applies is shown.
+-- Healing and alert units can also have fortify turns, fortified units report
+-- the sleep activity, and workers that are building report a mission
+local function GetUnitStatus( unit )
+	local activity = unit:GetActivityType()
+	if activity == ActivityTypes.ACTIVITY_HEAL then
+		return "heal"
+	elseif unit:IsAutomated() then
+		return "auto"
+	elseif activity == ActivityTypes.ACTIVITY_INTERCEPT then
+		return "intercept"
+	elseif unit:IsSetUpForRangedAttack() then
+		return "setup"
+	elseif activity == ActivityTypes.ACTIVITY_SENTRY then
+		return "alert"
+	elseif unit:GetFortifyTurns() > 0 then
+		return "fortify"
+	elseif activity == ActivityTypes.ACTIVITY_SLEEP then
+		return "sleep"
+	elseif activity == ActivityTypes.ACTIVITY_MISSION and unit:GetBuildType() == -1 then
+		return "move"
+	end
+end
+
+-- Enemy military unit with at least two of my military units next to it
+local function IsFlanked( unit )
+	if not unit:IsCombatUnit() or unit:IsGarrisoned()
+		or not Teams[ g_activeTeamID ]:IsAtWar( unit:GetTeam() )
+	then
+		return false
+	end
+	local plot = unit:GetPlot()
+	if not plot then return false end
+	local x, y = plot:GetX(), plot:GetY()
+	local count = 0
+	for direction = 0, DirectionTypes.NUM_DIRECTION_TYPES - 1 do
+		local adjacentPlot = Map.PlotDirection( x, y, direction )
+		if adjacentPlot then
+			for i = 0, GetPlotNumUnits( adjacentPlot ) - 1 do
+				local other = GetPlotUnit( adjacentPlot, i )
+				if other and other:GetOwner() == g_activePlayerID
+					and other:IsCombatUnit()
+					and not other:IsEmbarked()
+					and other:GetDomainType() ~= DomainTypes_DOMAIN_AIR
+				then
+					count = count + 1
+					if count >= 2 then return true end
+				end
+			end
+		end
+	end
+	return false
+end
+
+-- Show a badge texture on a flag control, or hide the control
+local function SetBadgeIcon( control, icon )
+	if icon and icon.texture then
+		control:SetSizeVal( icon.size, icon.size )
+		control:SetTexture( icon.texture )
+		control:SetTextureOffsetVal( icon.x, icon.y )
+		control:ReprocessAnchoring()
+		control:SetHide( false )
+	else
+		control:SetHide( true )
+	end
+end
+
+local function UpdateStatusIcon( flag, unit )
+	local status = false
+	if unit then
+		if flag.m_PlayerID == g_activePlayerID then
+			status = GetUnitStatus( unit ) or false
+		elseif IsFlanked( unit ) then
+			status = "flanked"
+		end
+	end
+	if flag.m_Status == status then return end
+	flag.m_Status = status
+
+	SetBadgeIcon( flag.StatusIcon, status and g_StatusIcons[ status ] )
+end
+
+--==========================================================
+-- Level badge, military units of every player
+--==========================================================
+local function UpdateLevelIcon( flag, unit )
+	local level = false
+	if g_ShowLevelIcons and unit and flag.m_IsMilitary then
+		local unitLevel = unit:GetLevel()
+		if unitLevel >= 2 then
+			level = math_min( unitLevel, g_MaxLevelIcon )
+		end
+	end
+	if flag.m_Level == level then return end
+	flag.m_Level = level
+
+	SetBadgeIcon( flag.LevelIcon, level and g_LevelIcons[ level ] )
+end
+
+-- Both badges share one unit lookup
+local function UpdateBadges( flag )
+	local unit = GetFlagUnit( flag )
+	UpdateStatusIcon( flag, unit )
+	UpdateLevelIcon( flag, unit )
+end
+
+--==========================================================
 -- "Can still attack / sweep" icon, own aircraft only (display only, safe in MP)
 --==========================================================
 local function UpdateAttackReady( flag )
@@ -320,11 +479,12 @@ local function UpdateAttackReady( flag )
 	flag.AttackReady:SetHide( not isReady )
 end
 
+-- Refresh the status and level badges of every flag, and the attack icon of my aircraft
 local function UpdateAllAttackReady()
-	local playerFlags = g_UnitFlags[ g_activePlayerID ]
-	if playerFlags then
+	for playerID, playerFlags in pairs( g_UnitFlags ) do
 		for _, flag in pairs( playerFlags ) do
-			if flag.m_IsAirCraft then
+			UpdateBadges( flag )
+			if flag.m_IsAirCraft and playerID == g_activePlayerID then
 				UpdateAttackReady( flag )
 			end
 		end
@@ -359,6 +519,7 @@ end
 local function QueuePlotUpdate( plotIndex )
 	if not plotIndex then return end
 	g_DirtyPlots[ plotIndex ] = true
+	g_AirDirty = true -- units moved, appeared or died: flanking may have changed
 	if not g_HasDirtyPlots then
 		g_HasDirtyPlots = true
 		ContextPtr:SetUpdate( FlushDirtyPlots )
@@ -666,6 +827,8 @@ local function CreateNewFlag( playerID, unitID, isSelected, isHiddenByFog, isInv
 		flag.m_TransportUnitID = nil
 		flag.m_IsAirCraft = isAircraft
 		flag.m_IsCivilian = isCivilian
+		-- fixed for the life of a unit, so tested once. Aircraft have no melee strength
+		flag.m_IsMilitary = unit:IsCombatUnit() or unit:GetDomainType() == DomainTypes_DOMAIN_AIR
 		flag.m_IsGarrisoned = isGarrisoned
 		flag.m_IsHiddenByFog = isHiddenByFog
 		flag.m_IsInvisibleToActiveTeam = isInvisibleToActiveTeam
@@ -680,6 +843,8 @@ local function CreateNewFlag( playerID, unitID, isSelected, isHiddenByFog, isInv
 		flag.m_LastDamage = nil
 		-- reset UI-call caches so the first update after (re)use always writes
 		flag.m_HideCache = nil
+		flag.m_Status = nil
+		flag.m_Level = nil
 		flag.m_OffX = nil
 		flag.m_OffY = nil
 
@@ -720,6 +885,7 @@ local function CreateNewFlag( playerID, unitID, isSelected, isHiddenByFog, isInv
 		end
 		FinishMove( flag )
 		UpdateAttackReady( flag ) -- also resets the icon on recycled flags
+		UpdateBadges( flag )
 
 		return flag
 	end
@@ -1086,6 +1252,7 @@ Events.GameplaySetActivePlayer.Add( function( activePlayerID )
 					flag.Button:SetConsumeMouseOver( isActiveTeam )
 					flag.FlagHighlight:SetHide( isAtPeace )
 					flag.FlagHighlight:SetColor( isAtPeace and g_colorWhite or g_colorRed )
+					UpdateBadges( flag ) -- hides the badges of the previous player
 				end
 			end
 		end
@@ -1093,8 +1260,14 @@ Events.GameplaySetActivePlayer.Add( function( activePlayerID )
 end)
 
 --==========================================================
--- Attacks / moves may have changed
+-- Attacks / moves / unit orders may have changed
 --==========================================================
+Events.UnitActionChanged.Add( QueueAttackReadyUpdate )
+Events.UnitEmbark.Add( QueueAttackReadyUpdate )
+Events.WarStateChanged.Add( QueueAttackReadyUpdate )
+Events.UnitMoveQueueChanged.Add( QueueAttackReadyUpdate )
+Events.UnitGarrison.Add( QueueAttackReadyUpdate )
+Events.SerialEventUnitSetDamage.Add( QueueAttackReadyUpdate )
 Events.SerialEventUnitInfoDirty.Add( QueueAttackReadyUpdate )
 Events.UnitShouldDimFlag.Add( QueueAttackReadyUpdate )
 Events.EndCombatSim.Add( QueueAttackReadyUpdate )

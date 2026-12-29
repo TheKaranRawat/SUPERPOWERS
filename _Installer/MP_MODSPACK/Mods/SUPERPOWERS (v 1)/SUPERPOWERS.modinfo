@@ -1126,7 +1126,8 @@
     <File md5="225BD26AFA2FBB06BCA8DACE7C22F055" import="1">UI/GameSetup/SP_Custom.dds</File>
     <File md5="35EB9EFB706C3D5B9AE0585CD112BD9C" import="1">UI/GameSetup/BG_vignette.dds</File>
     <File md5="79EB5D80D9B8AFEACFCF23240E2FFF1D" import="1">UI/GameSetup/BG_vignette_top.dds</File>
-    <File md5="F295E36835C1DEF866D9FC05B7D95EC8" import="1">UI/GameSetup/UnitFlagDropShadow.dds</File>
+    <File md5="F295E36835C1DEF866D9FC05B7D95EC8" import="1">UI/GameSetup/UnitFlagDropShadow.dds</File>    
+    <File md5="F295E36835C1DEF866D9FC05B7D95EC8" import="1">UI/GameSetup/NewEraShadow.dds</File>
     <File md5="F295E36835C1DEF866D9FC05B7D95EC8" import="1">UI/GameSetup/panel_shadow.dds</File>    
     <File md5="F295E36835C1DEF866D9FC05B7D95EC8" import="1">UI/GameSetup/MiniMapDropShadow.dds</File>
     <File md5="9DD1069AED7A1EF2B3E615662DA6989C" import="1">UI/GameSetup/EventBannerShadow.dds</File>
@@ -1160,6 +1161,7 @@
     <File md5="4D5C43793EBE6138746C77246E336EF1" import="1">UI/Override/InfoTooltipInclude.lua</File>
     <File md5="00734E67253EA60EE812985AC2A8E443" import="1">UI/Override/InGame.lua</File>
     <File md5="F405584412BACE488E9CE2BDFD9D41BC" import="1">UI/Override/InGame.xml</File>
+    <File md5="9CB2052301264C540160E1039D78E906" import="1">UI/Override/NewEraPopup.xml</File>
     <File md5="9CB2052301264C540160E1039D78E906" import="1">UI/Override/NewEraPopup.lua</File>
     <File md5="FFDDF86CCBE48108D8F0AFEE698823CF" import="1">UI/Override/PuppetCityPopup.lua</File>
     <File md5="908D4AB700755545316BA16E1BB94EA1" import="1">UI/Override/ProductionPopup.lua</File>
@@ -2932,6 +2934,12 @@
 
     
     <File md5="2B5413AE6F1E5E70975580ECA4D3FA13" import="1">Modules/BarbarianCiv/BarbLeader.dds</File>
+
+    <File md5="B7318EC4324FC16AD7A1CF53E1669063" import="1">ART/FlagIcons/expansion1-16.dds</File>
+    <File md5="D94FA2099F79AC2F705713062A85962A" import="1">ART/FlagIcons/expansion2_promotion16.dds</File>
+    <File md5="A91B599BEA9A2A79205B5FD813F723AA" import="1">ART/FlagIcons/promotions128.dds</File>
+    <File md5="A417DE16AD20A08203887FEA2F35B55A" import="1">ART/FlagIcons/promotion_kris16_exp2.dds</File>
+    <File md5="516CC305BD7415A57D46F27044224704" import="0">ART/FlagIcons/IconAtlases.xml</File>
   
   </Files>
   <Actions>
@@ -3214,6 +3222,8 @@
       <UpdateDatabase>Modules/Ethics/EthicsData.sql</UpdateDatabase>
 
       <UpdateDatabase>UI/Terrain/PeakCloud.sql</UpdateDatabase>
+
+      <UpdateDatabase>ART/FlagIcons/IconAtlases.xml</UpdateDatabase>
 
 
     </OnModActivated>	

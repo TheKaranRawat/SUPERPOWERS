@@ -17,6 +17,80 @@ local nullOffset = Vector2( 0, 0 );
 
 local g_iPortraitSize = Controls.UnitPortrait:GetSize().x;
 
+-- FADE SETTINGS (times in seconds)
+local FADE_ENABLED  = true;		-- false = appear and disappear instantly
+local FADE_IN_TIME  = 0.20;
+local FADE_OUT_TIME = 0.15;
+local SWITCH_FADE_TIME = 0.20;	-- fade when moving to another target (0 = off)
+local SWITCH_FADE_FROM = 0.15;	-- opacity it restarts from (0 = fully invisible, 1 = no dip)
+
+local g_fAlpha = 0;
+local g_fTargetAlpha = 0;
+local g_bSwitching = false;
+local g_sLastTarget = nil;
+
+local function ApplyAlpha()
+	Controls.FadeRoot:SetAlpha( g_fAlpha );
+	Controls.HealthBars:SetAlpha( g_fAlpha );	-- separate: it gets moved into the unit panel
+end
+
+local function OnFadeUpdate( fDTime )
+	if g_fTargetAlpha > g_fAlpha then
+		g_fAlpha = math.min( g_fTargetAlpha, g_fAlpha + fDTime / math.max( g_bSwitching and SWITCH_FADE_TIME or FADE_IN_TIME, 0.01 ) );
+	else
+		g_fAlpha = math.max( g_fTargetAlpha, g_fAlpha - fDTime / math.max( FADE_OUT_TIME, 0.01 ) );
+	end
+	ApplyAlpha();
+
+	if g_fAlpha == g_fTargetAlpha then
+		ContextPtr:ClearUpdate();
+		g_bSwitching = false;
+		if g_fTargetAlpha == 0 then
+			ContextPtr:SetHide( true );
+		end
+	end
+end
+
+local function SetPanelShown( bShow )
+	g_fTargetAlpha = bShow and 1 or 0;
+
+	if not FADE_ENABLED then
+		g_fAlpha = g_fTargetAlpha;
+		ApplyAlpha();
+		ContextPtr:SetHide( not bShow );
+		return;
+	end
+
+	if ContextPtr:IsHidden() then
+		g_fAlpha = 0;
+		g_bSwitching = false;
+		if not bShow then return; end
+		ApplyAlpha();
+		ContextPtr:SetHide( false );
+	end
+
+	ContextPtr:SetUpdate( OnFadeUpdate );
+end
+
+-- Restart the fade when an open panel changes to a different target
+local function MarkTarget( sTarget )
+	if FADE_ENABLED and SWITCH_FADE_TIME > 0 and sTarget ~= g_sLastTarget and not ContextPtr:IsHidden() then
+		g_fAlpha = math.min( g_fAlpha, SWITCH_FADE_FROM );
+		g_bSwitching = true;
+		ApplyAlpha();
+	end
+	g_sLastTarget = sTarget;
+end
+
+-- Panel height follows the modifier lists, which grow upward.
+local function ResizeDetailsGrid()
+	local iListHeight = math.max(Controls.MyCombatResultsStack:GetSizeY(), Controls.TheirCombatResultsStack:GetSizeY());
+	local iHeight = math.max(198, iListHeight + 178);	-- 154 below the lists, 24 for the banner
+	Controls.DetailsGrid:SetSizeY( iHeight );
+	Controls.DetailsSeperator:SetSizeY( iHeight );
+	Controls.DetailsGrid:ReprocessAnchoring();
+end
+
 local g_bWorldMouseOver = true;
 local g_bShowPanel = false;
 
@@ -646,11 +720,7 @@ function UpdateCombatOddsUnitVsCity(pMyUnit, pCity)
     Controls.MyCombatResultsStack:CalculateSize();
     Controls.TheirCombatResultsStack:CalculateSize();
     
-    local sizeX = Controls.DetailsGrid:GetSizeX();
-    Controls.DetailsGrid:DoAutoSize();
-    Controls.DetailsGrid:SetSizeX( sizeX );
-    Controls.DetailsSeperator:SetSizeY( Controls.DetailsGrid:GetSizeY() );
-    Controls.DetailsGrid:ReprocessAnchoring();
+    ResizeDetailsGrid();
 end
 
 function UpdateCombatOddsUnitVsUnit(pMyUnit, pTheirUnit)
@@ -1718,11 +1788,7 @@ function UpdateCombatOddsUnitVsUnit(pMyUnit, pTheirUnit)
     Controls.MyCombatResultsStack:CalculateSize();
     Controls.TheirCombatResultsStack:CalculateSize();
     
-    local sizeX = Controls.DetailsGrid:GetSizeX();
-    Controls.DetailsGrid:DoAutoSize();
-    Controls.DetailsGrid:SetSizeX( sizeX );
-    Controls.DetailsSeperator:SetSizeY( Controls.DetailsGrid:GetSizeY() );
-    Controls.DetailsGrid:ReprocessAnchoring();
+    ResizeDetailsGrid();
 end
 
 function UpdateCombatOddsCityVsUnit(myCity, theirUnit)
@@ -2054,11 +2120,7 @@ function UpdateCombatOddsCityVsUnit(myCity, theirUnit)
 	Controls.MyCombatResultsStack:CalculateSize();
     Controls.TheirCombatResultsStack:CalculateSize();
     
-    local sizeX = Controls.DetailsGrid:GetSizeX();
-    Controls.DetailsGrid:DoAutoSize();
-    Controls.DetailsGrid:SetSizeX( sizeX );
-    Controls.DetailsSeperator:SetSizeY( Controls.DetailsGrid:GetSizeY() );
-    Controls.DetailsGrid:ReprocessAnchoring();
+    ResizeDetailsGrid();
 end
 
 --------------------------------------------------------------------------------
@@ -2076,7 +2138,7 @@ function DoUpdateHealthBars(iMaxMyHP, iTheirMaxHP, myCurrentDamage, theirCurrent
 	-- show the remaining health bar
 	local healthPercent = (iMaxMyHP - myCurrentDamage) / iMaxMyHP;
 	local healthTimes100 =  math.floor(100 * healthPercent + 0.5);
-	local healthBarSize = { x = 8, y = math.floor(115 * healthPercent) };
+	local healthBarSize = { x = 6, y = math.floor(111 * healthPercent) };
 	if healthTimes100 <= 30 then
 		Controls.MyRedBar:SetSize(healthBarSize);
 		Controls.MyGreenBar:SetHide(true);
@@ -2097,12 +2159,12 @@ function DoUpdateHealthBars(iMaxMyHP, iTheirMaxHP, myCurrentDamage, theirCurrent
 	-- show the flashing damage bar for my unit
 	if myDamageTaken > 0 then
 		local damagePercent = myDamageTaken / iMaxMyHP;
-		local damageBarSize = { x = 8, y = math.floor(115 * damagePercent) };
+		local damageBarSize = { x = 6, y = math.floor(111 * damagePercent) };
 		Controls.MyDeltaBar:SetHide(false);
 		if healthBarSize.y > 0 then
-			Controls.MyDeltaBar:SetOffsetVal( 0, healthBarSize.y + 4 );
+			Controls.MyDeltaBar:SetOffsetVal( 0, healthBarSize.y );
 		else
-			Controls.MyDeltaBar:SetOffsetVal( 0, 2 );
+			Controls.MyDeltaBar:SetOffsetVal( 0, 0 );
 		end
 		Controls.MyDeltaBar:SetSize(damageBarSize);
 		Controls.MyDeltaBarFlash:SetSize(damageBarSize);
@@ -2121,7 +2183,7 @@ function DoUpdateHealthBars(iMaxMyHP, iTheirMaxHP, myCurrentDamage, theirCurrent
 	-- show the remaining health bar
 	healthPercent = (iTheirMaxHP - theirCurrentDamage) / iTheirMaxHP;
 	healthTimes100 =  math.floor(100 * healthPercent + 0.5);
-	healthBarSize = { x = 8, y = math.floor(115 * healthPercent) };
+	healthBarSize = { x = 6, y = math.floor(111 * healthPercent) };
 	if healthTimes100 <= 30 then
 		Controls.TheirRedBar:SetSize(healthBarSize);
 		Controls.TheirGreenBar:SetHide(true);
@@ -2142,12 +2204,12 @@ function DoUpdateHealthBars(iMaxMyHP, iTheirMaxHP, myCurrentDamage, theirCurrent
 	-- show the flashing damage bar for my unit
 	if theirDamageTaken > 0 then
 		local damagePercent = theirDamageTaken / iTheirMaxHP;
-		local damageBarSize = { x = 8, y = math.floor(115 * damagePercent) };
+		local damageBarSize = { x = 6, y = math.floor(111 * damagePercent) };
 		Controls.TheirDeltaBar:SetHide(false);
 		if healthBarSize.y > 0 then
-			Controls.TheirDeltaBar:SetOffsetVal( 0, healthBarSize.y + 4 );
+			Controls.TheirDeltaBar:SetOffsetVal( 0, healthBarSize.y );
 		else
-			Controls.TheirDeltaBar:SetOffsetVal( 0, 2 );
+			Controls.TheirDeltaBar:SetOffsetVal( 0, 0 );
 		end
 		Controls.TheirDeltaBar:SetSize(damageBarSize);
 		Controls.TheirDeltaBarFlash:SetSize(damageBarSize);
@@ -2164,9 +2226,9 @@ function OnWorldMouseOver( bWorldHasMouseOver )
     g_bWorldMouseOver = bWorldHasMouseOver;
     
 	if( g_bShowPanel and g_bWorldMouseOver ) then
-		ContextPtr:SetHide( false );
+		SetPanelShown( true );
 	else
-		ContextPtr:SetHide( true );
+		SetPanelShown( false );
     end
 end
 Events.WorldMouseOver.Add( OnWorldMouseOver );
@@ -2180,8 +2242,6 @@ function OnMouseOverHex( hexX, hexY )
 
 	g_bShowPanel = false;
 	
-	Controls.MyCombatResultsStack:SetHide(true);
-	Controls.TheirCombatResultsStack:SetHide(true);
 	
 	local pPlot = Map.GetPlot( hexX, hexY );
 	
@@ -2360,9 +2420,10 @@ function OnMouseOverHex( hexX, hexY )
 	end
 	
 	if( g_bShowPanel and g_bWorldMouseOver ) then
-		ContextPtr:SetHide( false );
+		MarkTarget( hexX .. ":" .. hexY );
+		SetPanelShown( true );
 	else
-		ContextPtr:SetHide( true );
+		SetPanelShown( false );
 	end
 end
 Events.SerialEventMouseOverHex.Add( OnMouseOverHex );
@@ -2371,6 +2432,19 @@ Events.SerialEventMouseOverHex.Add( OnMouseOverHex );
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 function ShowHideHandler( bIsHide, bIsInit )
+	-- The health predictions must draw on top of the unit panel, so they are
+	-- moved into its context while shown (they stay here if it is not visible).
+	if( not bIsHide ) then
+		local pUnitPanel = ContextPtr:LookUpControl("/InGame/WorldView/UnitPanel");
+		if( pUnitPanel ~= nil and not pUnitPanel:IsHidden() ) then
+			Controls.HealthBars:ChangeParent( pUnitPanel );
+		else
+			Controls.HealthBars:ChangeParent( Controls.BarsHome );
+		end
+		Controls.HealthBars:ReprocessAnchoring();
+	end
+	Controls.HealthBars:SetHide( bIsHide );
+
     if( not bIsInit ) then
         LuaEvents.EnemyPanelHide( bIsHide );
     end

@@ -147,6 +147,7 @@ local g_rightTipControls = {}
 local g_leftTipControls = {}
 TTManager:GetTypeControlTable( "EUI_CityViewRightTooltip", g_rightTipControls )
 TTManager:GetTypeControlTable( "EUI_CityViewLeftTooltip", g_leftTipControls )
+g_leftTipControls.Box:SetAlpha( 0.88 ) -- lower is more see-through (text fades too)
 
 local g_worldPositionOffset = { x = 0, y = 0, z = 30 }
 local g_worldPositionOffset2 = { x = 0, y = 35, z = 0 }
@@ -652,6 +653,125 @@ local function BuildingToolTip( control )
 	end
 end
 
+-- Compact production tooltip: stats on one line under the name, costs beside the name
+local function ShortNumber( n )
+	if n >= 1000 then
+		return ( ( "%.1f" ):format( n / 1000 ):gsub( "%.0$", "" ) ) .. "K"
+	end
+	return tostring( n )
+end
+
+local function CompactTooltip( text, city, orderID, itemID )
+	local statLabels = { L"TXT_KEY_PEDIA_MOVEMENT_LABEL", L"TXT_KEY_PEDIA_COMBAT_LABEL", L"TXT_KEY_PEDIA_RANGEDCOMBAT_LABEL" }
+	local hiddenLabels = { L"TXT_KEY_PEDIA_COST_LABEL", L"TXT_KEY_PEDIA_OBSOLETE_TECH_LABEL",
+		L"TXT_KEY_PEDIA_PREREQ_TECH_LABEL", L"TXT_KEY_COMMAND_UPGRADE", L"TXT_KEY_GOLD_UPGRADE_UNITS_HEADING3_TITLE" }
+	local function startsWith( line, label )
+		return line:sub( 1, #label ) == label
+	end
+	local lines, stats = {}, {}
+
+	-- split off the pre-written description so it can be spaced on its own
+	local infoTable = ( orderID == OrderTypes.ORDER_TRAIN and GameInfo.Units )
+		or ( orderID == OrderTypes.ORDER_CONSTRUCT and GameInfo.Buildings ) or GameInfo.Projects
+	local info = infoTable[ itemID ]
+	local description = info.Help and L( info.Help ) or ""
+	if description ~= "" and text:sub( -#description ) == description then
+		text = text:sub( 1, -#description - 1 ):gsub( "%[NEWLINE%]$", "" )
+	else
+		description = ""
+	end
+	for line in ( text .. "[NEWLINE]" ):gmatch( "(.-)%[NEWLINE%]" ) do
+		local keep = not line:find( "^%s*%-%-%-[%-%s]*$" )
+		for _, label in ipairs( hiddenLabels ) do
+			if startsWith( line, label ) then keep = false end
+		end
+		for i, label in ipairs( statLabels ) do
+			if startsWith( line, label ) then
+				stats[i] = line:sub( #label + 1 ):gsub( "^%s+", "" ):gsub( "%s+%[ICON", "[ICON" )
+				keep = false
+			end
+		end
+		if keep then table.insert( lines, line ) end
+	end
+
+	-- no unit type after the name
+	local combatClass = orderID == OrderTypes.ORDER_TRAIN and info.CombatClass and GameInfo.UnitCombatInfos[ info.CombatClass ]
+	if combatClass and lines[1] then
+		local tag = " (" .. L( combatClass.Description ) .. ")"
+		local first, last = lines[1]:find( tag, 1, true )
+		if first then
+			lines[1] = lines[1]:sub( 1, first - 1 ) .. lines[1]:sub( last + 1 )
+		end
+	end
+
+	-- costs next to the name
+	local production, gold, faith = 0, 0, 0
+	if orderID == OrderTypes.ORDER_TRAIN then
+		if not GameInfo.Units[ itemID ].PurchaseOnly then
+			production = city:GetUnitProductionNeeded( itemID )
+		end
+		gold = city:GetUnitPurchaseCost( itemID )
+		faith = city.GetUnitFaithPurchaseCost and city:GetUnitFaithPurchaseCost( itemID, true ) or 0
+	elseif orderID == OrderTypes.ORDER_CONSTRUCT then
+		production = city:GetBuildingProductionNeeded( itemID )
+		gold = city:GetBuildingPurchaseCost( itemID )
+		faith = city.GetBuildingFaithPurchaseCost and city:GetBuildingFaithPurchaseCost( itemID, true ) or 0
+	elseif orderID == OrderTypes.ORDER_CREATE then
+		production = city:GetProjectProductionNeeded( itemID )
+	end
+	if lines[1] then
+		if production > 1 then lines[1] = lines[1] .. "  " .. production .. "[ICON_PRODUCTION]" end
+		if gold > 0 then lines[1] = lines[1] .. "  " .. ShortNumber( gold ) .. "[ICON_GOLD]" end
+		if faith > 0 then lines[1] = lines[1] .. "  " .. ShortNumber( faith ) .. "[ICON_PEACE]" end
+	end
+
+	local statLine = {}
+	for i = 1, #statLabels do
+		if stats[i] then table.insert( statLine, stats[i] ) end
+	end
+	if #statLine > 0 then
+		table.insert( lines, 2, table.concat( statLine, "  " ) )
+	end
+	-- under the stats: maintenance, then all resource requirements on one line, then the promotions
+	if orderID == OrderTypes.ORDER_TRAIN then
+		local position = #statLine > 0 and 3 or 2
+		local label = L"TXT_KEY_PEDIA_MAINT_LABEL"
+		for i, line in ipairs( lines ) do
+			local plain = line:gsub( "^%[ICON_BULLET%]", "" )
+			if startsWith( plain, label ) then
+				table.remove( lines, i )
+				table.insert( lines, position, plain )
+				position = position + 1
+				break
+			end
+		end
+
+		local resources = {}
+		for resource in GameInfo.Resources() do
+			local required = Game.GetNumResourceRequiredForUnit( itemID, resource.ID )
+			if required ~= 0 then
+				local name = L( resource.Description ) .. ":"
+				for i = #lines, 1, -1 do
+					if startsWith( lines[i], name ) then table.remove( lines, i ) end
+				end
+				table.insert( resources, required .. ( resource.IconString or "???" ) )
+			end
+		end
+		if #resources > 0 then
+			table.insert( lines, position, "Resources: " .. table.concat( resources, "  " ) )
+		end
+	end
+
+	-- one blank line before the description, none inside it
+	if description ~= "" then
+		table.insert( lines, "" )
+		for line in ( description .. "[NEWLINE]" ):gmatch( "(.-)%[NEWLINE%]" ) do
+			if not line:find( "^%s*$" ) then table.insert( lines, line ) end
+		end
+	end
+	return table.concat( lines, "[NEWLINE]" )
+end
+
 local function OrderItemTooltip( city, isDisabled, purchaseYieldID, orderID, itemID, _, isRepeat )
 	local itemInfo, strToolTip, strDisabledInfo, portraitOffset, portraitAtlas, isRealRepeat
 	if city then
@@ -691,6 +811,9 @@ local function OrderItemTooltip( city, isDisabled, purchaseYieldID, orderID, ite
 		else
 			strToolTip = L"TXT_KEY_PRODUCTION_NO_PRODUCTION"
 		end
+		if strToolTip and ( orderID == OrderTypes.ORDER_TRAIN or orderID == OrderTypes.ORDER_CONSTRUCT or orderID == OrderTypes.ORDER_CREATE ) then
+			strToolTip = CompactTooltip( strToolTip, city, orderID, itemID )
+		end
 		if strToolTip then
 			if isRealRepeat then
 				strToolTip = "[ICON_TURNS_REMAINING]" .. strToolTip
@@ -702,8 +825,6 @@ local function OrderItemTooltip( city, isDisabled, purchaseYieldID, orderID, ite
 				if not isDisabled then
 					strToolTip = "[COLOR_YELLOW]" .. L"TXT_KEY_CITYVIEW_PURCHASE_TT" .. "[ENDCOLOR][NEWLINE][NEWLINE]" .. strToolTip
 				end
-			elseif isDisabled then
-				strToolTip = "[COLOR_YIELD_FOOD]" .. L"TXT_KEY_CITYVIEW_QUEUE_PROD_TT" .. "[ENDCOLOR][NEWLINE][NEWLINE]" .. strToolTip
 			end
 		end
 		local item = itemInfo and itemID and itemInfo[ itemID ]
@@ -1623,7 +1744,7 @@ local g_SelectionListCallBacks = {
 								if isCivilian then
 									Events.GameplayAlertMessage( "Insufficient gold to purchase " .. unitName )
 								else
-									Events.GameplayAlertMessage( "Only Unique Units can be purchased!" )
+									Events.GameplayAlertMessage( "Insufficient gold to purchase " .. unitName )
 								end
 								return
 							end
@@ -2407,6 +2528,8 @@ local function UpdateResourceDemanded( city )
 	else
 		Controls.ResourceDemandedBox:SetHide( true )
 	end
+	-- city status icons sit right under "Resource Demanded", or take its place when it is hidden
+	Controls.IconsStack:SetOffsetY( Controls.ResourceDemandedBox:IsHidden() and 50 or 0 )
 	Controls.IconsStack:CalculateSize()
 	Controls.IconsStack:ReprocessAnchoring()
 	Controls.NotificationStack:CalculateSize()

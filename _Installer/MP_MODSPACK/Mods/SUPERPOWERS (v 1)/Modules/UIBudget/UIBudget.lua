@@ -38,6 +38,8 @@ local COLORS = {
   {170,110,210}, { 70,200,200}, {235,135, 50}, {160,160,160},
 }
 
+local MILITARY_COLORS = { {90,190,100}, {70,150,230}, {220,90,80} }   -- Land, Sea, Air
+
 local stripIM  = InstanceManager:new("StripInstance",  "Root",  Controls.ChartStack)
 local legendIM = InstanceManager:new("LegendInstance", "Root",  Controls.ChartStack)
 local barIM    = InstanceManager:new("BarInstance",    "Box",   Controls.GraphArea)
@@ -431,7 +433,7 @@ end
 -- Hovering a slice shows its name, amount per turn and share.
 local EMPTY_SLICE = { color = { 70, 70, 70 } }   -- shared: strips are merged by slice identity
 
-local function DrawPie(left, top, data, colorOffset, note)
+local function DrawPie(left, top, data, palette, colorOffset, note)
   local total = Sum(data)
   local bounds, acc = {}, 0
   for i, e in ipairs(data) do
@@ -440,7 +442,7 @@ local function DrawPie(left, top, data, colorOffset, note)
       acc = acc + share
       table.insert(bounds, {
         upto  = acc,
-        color = COLORS[(i - 1 + colorOffset) % #COLORS + 1],
+        color = palette[(i - 1 + colorOffset) % #palette + 1],
         tip   = string.format("%s: %s [ICON_GOLD] per turn (%.1f%%)%s", e.name, Num(e.value), share * 100, note or ""),
       })
     end
@@ -470,12 +472,12 @@ local function DrawPie(left, top, data, colorOffset, note)
   end
 end
 
-local function DrawLegend(left, top, data, colorOffset)
+local function DrawLegend(left, top, data, palette, colorOffset)
   local total = Sum(data)
   for i, e in ipairs(data) do
     local item = legendIM:GetInstance()
     item.Root:SetOffsetVal(left, top + (i - 1) * LEGEND_ROW)
-    Paint(item.Swatch, COLORS[(i - 1 + colorOffset) % #COLORS + 1])
+    Paint(item.Swatch, palette[(i - 1 + colorOffset) % #palette + 1])
     local pct = total > 0 and e.value / total * 100 or 0
     item.Text:SetText(string.format("%s %s (%.0f%%)", e.name, Whole(e.value), pct))   -- compact: no colon
   end
@@ -639,7 +641,7 @@ local function Refresh()
   Controls.SummaryText:SetText(body)
   Layout(status ~= "", body == "" and 0 or SummaryHeight(body))
 
-  local charts = { { d.income, 0 }, { d.expense, 0 }, { d.military, 1, "  (estimated split)" } }
+  local charts = { { d.income, COLORS, 0 }, { d.expense, COLORS, 0 }, { d.military, MILITARY_COLORS, 0, "  (estimated split)" } }
   -- Pies are the costly part (every pixel is classified), so redraw only when a number changes.
   local parts = {}
   for _, chart in ipairs(charts) do
@@ -653,10 +655,10 @@ local function Refresh()
     legendIM:ResetInstances()
     for i, chart in ipairs(charts) do
       local left = (i - 1) * COLUMN_W
-      DrawPie(left, 0, chart[1], chart[2], chart[3])
+      DrawPie(left, 0, chart[1], chart[2], chart[3], chart[4])
       -- legend to the right of the pie, vertically centred on it
       local legendTop = math.max(0, math.floor((PIE_SIZE - #chart[1] * LEGEND_ROW) / 2))
-      DrawLegend(left + PIE_SIZE + LEGEND_GAP, legendTop, chart[1], chart[2])
+      DrawLegend(left + PIE_SIZE + LEGEND_GAP, legendTop, chart[1], chart[2], chart[3])
     end
     drawnCharts = signature
   end

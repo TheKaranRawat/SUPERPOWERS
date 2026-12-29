@@ -1,11 +1,13 @@
 PluginInit called (bloom 1.4)
 settings loaded: enabled=1 bloom=1.00 threshold=0.65 glow=0.30 flare=1 sun=0
-hook Draw                     70a6b2e0 -> MH_OK
-hook DrawIndexed              70a6baa0 -> MH_OK
-hook DrawIndexedInstanced     70a74f80 -> MH_OK
-hook DrawInstanced            70a0ba80 -> MH_OK
-hook ExecuteCommandList       70a0c9c0 -> MH_OK
-hook Draw (deferred)          70a0c080 -> MH_OK
-hook FinishCommandList        70a10020 -> MH_OK
-hook Present                  70865690 -> MH_OK
+hook Draw                     711cb2e0 -> MH_OK
+hook DrawIndexed              711cbaa0 -> MH_OK
+hook DrawIndexedInstanced     711d4f80 -> MH_OK
+hook DrawInstanced            7116ba80 -> MH_OK
+hook ExecuteCommandList       7116c9c0 -> MH_OK
+hook Draw (deferred)          7116c080 -> MH_OK
+hook FinishCommandList        71170020 -> MH_OK
+hook Present                  70f85690 -> MH_OK
 settings loaded: enabled=1 bloom=1.00 threshold=0.65 glow=0.30 flare=1 sun=0
+shaders compiled
+textures created 2560x1080 fmt=28 mip=26

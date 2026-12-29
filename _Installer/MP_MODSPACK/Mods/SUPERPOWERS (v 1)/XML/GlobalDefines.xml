@@ -839,7 +839,12 @@
 
 		<!--Religion-->
 		<Update>
-			<Set Value="1000"/>
+			<Where Name="RELIGION_MIN_FAITH_FIRST_GREAT_PERSON"/>
+			<Set Value="100"/>
+		</Update>
+
+		<Update>
+			<Set Value="200"/>
 			<Where Name="RELIGION_FAITH_DELTA_NEXT_GREAT_PERSON" />
 		</Update>
 

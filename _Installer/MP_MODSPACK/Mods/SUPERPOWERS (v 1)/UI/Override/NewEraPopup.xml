@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Context Font="TwCenMT14" FontStyle="Base" Color="Beige" Color1="Black" >
+  <!-- Original frame, sized around a 300x470 image. Starts off the left edge; the Lua slides it in.
+       Offset Y (0) is the vertical position relative to screen centre. -->
+  <Container Size="334,550" Anchor="L,C" Offset="-394,0" ID="Panel" >
+
+  <!-- Drop shadow: listed first so it draws behind the frame -->
+  <Image Anchor="L,T" Offset="0,-48" Size="384.648" Texture="NewEraShadow.dds"/>
+
+  <Grid Size="334,550" Anchor="L,T" Offset="0,0" Style="Grid9DetailThree140" >
+
+    <!-- Title position: X moves it right, Y moves it down -->
+    <Label Anchor="C,T" Offset="6,19" Font="Worldstar20" FontStyle="Shadow" ColorSet="Beige_Black_Alpha" ID="TitleLabel"/>
+
+    <Image Anchor="C,T" Offset="0,44" Size="300.470" ID="EraImage"/>
+    <Image Anchor="C,T" Offset="0,514" Texture="HorizontalTrim.dds" Size="304.5" />
+
+    <!-- Side treatments -->
+    <Box Style="MenuLeftSideTreatment"/>
+    <Box Style="MenuRightSideTreatment"/>
+
+  </Grid>
+  </Container>
+</Context>

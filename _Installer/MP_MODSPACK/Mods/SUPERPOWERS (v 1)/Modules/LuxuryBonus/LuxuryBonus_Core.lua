@@ -28,6 +28,7 @@ LuxuryBonusConfig.CombatTiers = {
 LuxuryBonusConfig.Resources = {
     { type = "RESOURCE_AMBER", bonus = "CULTURE", percent = 2 },
     { type = "RESOURCE_CITRUS", bonus = "FOOD", percent = 2 },
+    { type = "RESOURCE_COCOA", bonus = "HAPPINESS", percent = 2 },
     { type = "RESOURCE_COFFEE", bonus = "PRODUCTION", percent = 2 },
     { type = "RESOURCE_COPPER", bonus = "UPGRADECOST", percent = 4 },
     { type = "RESOURCE_CORAL", bonus = "GREATPEOPLE", percent = 3 },

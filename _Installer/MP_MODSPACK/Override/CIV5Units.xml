@@ -184591,7 +184591,7 @@
 		</Row>
 		<Row> 
 			<Name>RELIGION_MIN_FAITH_FIRST_GREAT_PERSON</Name> 
-			<Value>1000</Value> 
+			<Value>100</Value> 
 		</Row>
 		<Row> 
 			<Name>RELIGION_GAME_FAITH_DELTA_NEXT_PANTHEON</Name> 
@@ -184603,7 +184603,7 @@
 		</Row>
 		<Row> 
 			<Name>RELIGION_FAITH_DELTA_NEXT_GREAT_PERSON</Name> 
-			<Value>1000</Value> 
+			<Value>200</Value> 
 		</Row>
 		<Row> 
 			<Name>RELIGION_BASE_CHANCE_PROPHET_SPAWN</Name> 
@@ -198368,7 +198368,7 @@
 			<TrainPercent>270</TrainPercent> 
 			<ConstructPercent>270</ConstructPercent> 
 			<CreatePercent>100</CreatePercent> 
-			<ResearchPercent>140</ResearchPercent> 
+			<ResearchPercent>135</ResearchPercent> 
 			<GoldPercent>100</GoldPercent> 
 			<GoldGiftMod>25</GoldGiftMod> 
 			<BuildPercent>100</BuildPercent> 
@@ -198407,7 +198407,7 @@
 			<TrainPercent>120</TrainPercent> 
 			<ConstructPercent>120</ConstructPercent> 
 			<CreatePercent>100</CreatePercent> 
-			<ResearchPercent>70</ResearchPercent> 
+			<ResearchPercent>65</ResearchPercent> 
 			<GoldPercent>80</GoldPercent> 
 			<GoldGiftMod>10</GoldGiftMod> 
 			<BuildPercent>67</BuildPercent> 
@@ -202370,7 +202370,7 @@
 			<AICreatePercent>90</AICreatePercent> 
 			<AIWorldCreatePercent>90</AIWorldCreatePercent> 
 			<AIBuildingCostPercent>70</AIBuildingCostPercent> 
-			<AIUnitCostPercent>30</AIUnitCostPercent> 
+			<AIUnitCostPercent>60</AIUnitCostPercent> 
 			<AIUnitSupplyPercent>0</AIUnitSupplyPercent> 
 			<AIUnitUpgradePercent>5</AIUnitUpgradePercent> 
 			<AIInflationPercent>100</AIInflationPercent> 
@@ -202430,14 +202430,14 @@
 			<AIWorkRateModifier>250</AIWorkRateModifier> 
 			<AIUnhappinessPercent>80</AIUnhappinessPercent> 
 			<AIGrowthPercent>80</AIGrowthPercent> 
-			<AITrainPercent>55</AITrainPercent> 
+			<AITrainPercent>70</AITrainPercent> 
 			<AIWorldTrainPercent>100</AIWorldTrainPercent> 
 			<AIConstructPercent>40</AIConstructPercent> 
 			<AIWorldConstructPercent>60</AIWorldConstructPercent> 
 			<AICreatePercent>100</AICreatePercent> 
 			<AIWorldCreatePercent>100</AIWorldCreatePercent> 
 			<AIBuildingCostPercent>40</AIBuildingCostPercent> 
-			<AIUnitCostPercent>30</AIUnitCostPercent> 
+			<AIUnitCostPercent>50</AIUnitCostPercent> 
 			<AIUnitSupplyPercent>0</AIUnitSupplyPercent> 
 			<AIUnitUpgradePercent>5</AIUnitUpgradePercent> 
 			<AIInflationPercent>100</AIInflationPercent> 
@@ -202497,7 +202497,7 @@
 			<AIWorkRateModifier>250</AIWorkRateModifier> 
 			<AIUnhappinessPercent>80</AIUnhappinessPercent> 
 			<AIGrowthPercent>75</AIGrowthPercent> 
-			<AITrainPercent>50</AITrainPercent> 
+			<AITrainPercent>65</AITrainPercent> 
 			<AIWorldTrainPercent>100</AIWorldTrainPercent> 
 			<AIConstructPercent>30</AIConstructPercent> 
 			<AIWorldConstructPercent>55</AIWorldConstructPercent> 
@@ -202564,7 +202564,7 @@
 			<AIWorkRateModifier>350</AIWorkRateModifier> 
 			<AIUnhappinessPercent>75</AIUnhappinessPercent> 
 			<AIGrowthPercent>70</AIGrowthPercent> 
-			<AITrainPercent>45</AITrainPercent> 
+			<AITrainPercent>60</AITrainPercent> 
 			<AIWorldTrainPercent>100</AIWorldTrainPercent> 
 			<AIConstructPercent>30</AIConstructPercent> 
 			<AIWorldConstructPercent>50</AIWorldConstructPercent> 
@@ -202631,7 +202631,7 @@
 			<AIWorkRateModifier>400</AIWorkRateModifier> 
 			<AIUnhappinessPercent>70</AIUnhappinessPercent> 
 			<AIGrowthPercent>65</AIGrowthPercent> 
-			<AITrainPercent>40</AITrainPercent> 
+			<AITrainPercent>55</AITrainPercent> 
 			<AIWorldTrainPercent>100</AIWorldTrainPercent> 
 			<AIConstructPercent>30</AIConstructPercent> 
 			<AIWorldConstructPercent>45</AIWorldConstructPercent> 
@@ -211803,6 +211803,41 @@
 			<Filename>CanalBuild_045.dds</Filename> 
 			<IconsPerRow>1</IconsPerRow> 
 			<IconsPerColumn>1</IconsPerColumn> 
+		</Row>
+		<Row> 
+			<Atlas>PROMOTION_ATLAS</Atlas> 
+			<IconSize>16</IconSize> 
+			<Filename>promotions128.dds</Filename> 
+			<IconsPerRow>8</IconsPerRow> 
+			<IconsPerColumn>8</IconsPerColumn> 
+		</Row>
+		<Row> 
+			<Atlas>ABILITY_ATLAS</Atlas> 
+			<IconSize>16</IconSize> 
+			<Filename>promotions128.dds</Filename> 
+			<IconsPerRow>8</IconsPerRow> 
+			<IconsPerColumn>8</IconsPerColumn> 
+		</Row>
+		<Row> 
+			<Atlas>KRIS_SWORDSMAN_PROMOTION_ATLAS</Atlas> 
+			<IconSize>16</IconSize> 
+			<Filename>promotion_kris16_exp2.dds</Filename> 
+			<IconsPerRow>3</IconsPerRow> 
+			<IconsPerColumn>3</IconsPerColumn> 
+		</Row>
+		<Row> 
+			<Atlas>EXPANSION_PROMOTION_ATLAS</Atlas> 
+			<IconSize>16</IconSize> 
+			<Filename>expansion1-16.dds</Filename> 
+			<IconsPerRow>3</IconsPerRow> 
+			<IconsPerColumn>2</IconsPerColumn> 
+		</Row>
+		<Row> 
+			<Atlas>EXPANSION2_PROMOTION_ATLAS</Atlas> 
+			<IconSize>16</IconSize> 
+			<Filename>expansion2_promotion16.dds</Filename> 
+			<IconsPerRow>7</IconsPerRow> 
+			<IconsPerColumn>7</IconsPerColumn> 
 		</Row>
 	</IconTextureAtlases> 
 
@@ -283617,7 +283652,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_COCOA</ArtDefineTag> 
 			<TechCityTrade>TECH_CALENDAR</TechCityTrade> 
-			<Happiness>4</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 

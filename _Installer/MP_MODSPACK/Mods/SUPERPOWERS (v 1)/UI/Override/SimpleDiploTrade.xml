@@ -33,7 +33,7 @@
 	<Instance Name="TableStrategic">
 		<Container Size="195,44" ID="Container">
 			<Button Style="TradeItemButtonSmall" Anchor="L,T" String="[ICON_RES_IRON] IRON" ID="Button"/>
-			<Box Anchor="R,T" Offset="0,0" Size="34,24" Color="255,255,200,255" ConsumeMouseButton="1" ConsumeMouseOver="1">
+			<Box Anchor="R,B" Offset="0,0" Size="34,24" Color="255,255,200,255" ConsumeMouseButton="1" ConsumeMouseOver="1">
 				<Box Anchor="C,C" Offset="0,0" Size="32,22" Color="0,0,0,255">
 					<EditBox EditMode="1" Size="30,18" Anchor="C,C" ID="AmountEdit" Font="TwCenMT14" NumberInput="1" MaxLength="3"/>
 				</Box>

@@ -3,16 +3,16 @@ map_icons=blur (2 HUD markers)
 settings: ui_mode=preui ui_target=auto skip_ui_passes=1 enabled=1 blur=7.0
 fxaa: on, smart_filter=1 text_window=5 text_density=12
 hook thread started; waiting for game to load d3d11
-hook Present                      70865690 -> MH_OK
+hook Present                      70f85690 -> MH_OK
 shaders compiled
 fxaa shader compiled
-hook DrawIndexed                  70a6baa0 -> MH_OK
-hook Draw                         70a6b2e0 -> MH_OK
-hook DrawIndexedInstanced         70a74f80 -> MH_OK
-hook DrawInstanced                70a0ba80 -> MH_OK
-hook ExecuteCommandList           70a0c9c0 -> MH_OK
-hook Draw (deferred)              70a0c080 -> MH_OK
-hook FinishCommandList            70a10020 -> MH_OK
+hook DrawIndexed                  711cbaa0 -> MH_OK
+hook Draw                         711cb2e0 -> MH_OK
+hook DrawIndexedInstanced         711d4f80 -> MH_OK
+hook DrawInstanced                7116ba80 -> MH_OK
+hook ExecuteCommandList           7116c9c0 -> MH_OK
+hook Draw (deferred)              7116c080 -> MH_OK
+hook FinishCommandList            71170020 -> MH_OK
 map_icons=blur (2 HUD markers)
 settings: ui_mode=preui ui_target=auto skip_ui_passes=1 enabled=1 blur=7.0
 fxaa: on, smart_filter=1 text_window=5 text_density=12
@@ -37,3 +37,10 @@ frame 10200: effect NOT applied (0 UI passes seen, 0 depth-tested draws)
 frame 10800: effect NOT applied (0 UI passes seen, 0 depth-tested draws)
 frame 11400: effect NOT applied (0 UI passes seen, 0 depth-tested draws)
 frame 12000: effect NOT applied (0 UI passes seen, 0 depth-tested draws)
+frame 46789: 3D view, effect on (211 depth-tested draws)
+copy texture (re)created 2560x1080 fmt=28
+fxaa: recorded ahead of the UI, under banners and icons
+zoom: 14.26 (min 9.08, max 24.00)
+zoom: 15.35 (min 9.08, max 24.00)
+zoom: 14.26 (min 9.08, max 24.00)
+frame 48683: menu/2D screen, effect off (0 depth-tested draws)

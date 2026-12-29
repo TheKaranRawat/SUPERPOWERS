@@ -31,7 +31,7 @@ local SLIDE_DURATION = 0.30;  -- seconds for the slide (in and out)
 local SLIDE_DISTANCE = 40;    -- pixels travelled. Positive = slides up from below,
                               -- negative = slides down from above, 0 = no slide.
 
--- Resting Y offset of the main panel. Must match the Offset="0,36" on MainGrid in the XML.
+-- Resting Y offset of the main panel; ResizeWindow lowers it when the window grows tall.
 local PANEL_BASE_Y   = 36;
 
 -- Guard against bad config values
@@ -203,7 +203,10 @@ ContextPtr:SetInputHandler( InputHandler );
 -- Layout settings
 -------------------------------------------------------------------------------
 local WANTED_W  = 960;    -- original window width
-local WINDOW_H  = 658;
+local WINDOW_H  = 658;    -- normal height; grows when the unit list needs more
+local BASE_Y    = 36;     -- normal vertical offset from the screen centre
+local SCREEN_GAP = 80;    -- screen height a grown window leaves free (top bar, emblem, margin)
+local LIST_EXTRA = 270;   -- window height minus unit list height (title, chart, buttons)
 local TILE_W    = 40;    -- must match the UnitTile size in the XML
 local TILE_H    = 40;
 local LABEL_H   = 17;     -- height of the title above each sub-section
@@ -213,15 +216,37 @@ local HP_HEIGHT = 23;     -- inner height of the vertical HP bar
 local MAX_STARS = 3;
 
 -- shrink on screens too narrow for the full width
-local screenW  = UIManager:GetScreenSizeVal();
+local screenW, screenH = UIManager:GetScreenSizeVal();
 local WINDOW_W = math.min( WANTED_W, screenW - 40 );
 local ROW_W    = WINDOW_W - 64;
 
-Controls.MainGrid:SetSizeVal( WINDOW_W, WINDOW_H );
-Controls.PanelCatcher:SetSizeVal( WINDOW_W, WINDOW_H );
-Controls.ScrollPanel:SetSizeVal( ROW_W, 524 );
-Controls.MainGrid:ReprocessAnchoring();
-Controls.ScrollPanel:ReprocessAnchoring();
+-- Fits the window to a unit list of this height, within what the screen can hold
+local function ResizeWindow( contentH )
+    local maxH  = math.max( WINDOW_H, screenH - SCREEN_GAP );
+    local h     = math.max( WINDOW_H, math.min( contentH + LIST_EXTRA, maxH ) );
+    local listH = h - LIST_EXTRA;
+
+    Controls.MainGrid:SetSizeVal( WINDOW_W, h );
+    Controls.PanelCatcher:SetSizeVal( WINDOW_W, h );
+    Controls.ScrollPanel:SetSizeVal( ROW_W, listH );
+    Controls.ScrollBar:SetSizeY( listH - 40 );
+    Controls.DownButton:SetOffsetVal( -18, listH - 22 );
+
+    -- a tall window moves up so its bottom edge stays on screen
+    if h > WINDOW_H then
+        PANEL_BASE_Y = math.min( BASE_Y, math.floor( (screenH - h) / 2 ) - 8 );
+    else
+        PANEL_BASE_Y = BASE_Y;
+    end
+    Controls.MainGrid:SetOffsetVal( 0, PANEL_BASE_Y );
+
+    Controls.MainGrid:ReprocessAnchoring();
+    Controls.ScrollPanel:ReprocessAnchoring();
+    Controls.UpgradeButton:ReprocessAnchoring();
+    Controls.AutoUpgradeCheck:ReprocessAnchoring();
+    Controls.UpkeepBox:ReprocessAnchoring();
+end
+ResizeWindow( 0 );
 
 local CATEGORIES = {
     { title = "Army", personnel = 9873, icon = "[ICON_GREAT_GENERAL]", subs = {
@@ -510,6 +535,7 @@ local function BuildUnitGrid( pPlayer )
         end
         if category.visible then nVisible = nVisible + 1; end
     end
+    local contentH = 0;    -- height of the tallest column
     local colW = math.floor( (ROW_W - 22) / math.max( nVisible, 1 ) );   -- 22 = scrollbar
 
     for _, category in ipairs( CATEGORIES ) do
@@ -549,11 +575,15 @@ local function BuildUnitGrid( pPlayer )
         end
         category.column.Stack:CalculateSize();
         category.column.Stack:ReprocessAnchoring();
+        if category.visible then
+            contentH = math.max( contentH, category.column.Stack:GetSizeY() );
+        end
     end
 
     Controls.EmptyLabel:SetHide( bAny );
     Controls.MainStack:CalculateSize();
     Controls.MainStack:ReprocessAnchoring();
+    ResizeWindow( contentH );
     Controls.ScrollPanel:CalculateInternalSize();
 end
 
@@ -1120,10 +1150,113 @@ end
 Events.ActivePlayerTurnEnd.Add( StopAutoRun );
 Events.GameplaySetActivePlayer.Add( StopAutoRun );
 
+-------------------------------------------------------------------------------
+-- Military upkeep pie. Same figures and colours as the Budget Overview screen.
+-------------------------------------------------------------------------------
+local PIE_SIZE  = 120;
+local PIE_STRIP = 2;      -- row height; must match the PieStrip size in the XML
+local PIE_EMPTY = { color = { 70, 70, 70 } };
+local PIE_SLICES = {
+    { name = "Land", color = {  90, 190, 100 } },
+    { name = "Sea",  color = {  70, 150, 230 } },
+    { name = "Air",  color = { 220,  90,  80 } },
+};
+
+local m_PieStrips  = InstanceManager:new( "PieStrip",  "Root", Controls.PieArea );
+local m_PieLegends = InstanceManager:new( "PieLegend", "Root", Controls.LegendArea );
+local m_PieDrawn   = nil;     -- values currently on screen
+
+local function Paint( box, c )
+    box:SetColor( { x = c[1] / 255, y = c[2] / 255, z = c[3] / 255, w = 1 } );
+end
+
+-- the game only reports a total unit cost, so it is split by unit count
+local function UpkeepByDomain( pPlayer )
+    local cost = pPlayer:CalculateUnitCost() + pPlayer:CalculateUnitSupply();
+    local counts, total = { 0, 0, 0 }, 0;
+    for unit in pPlayer:Units() do
+        total = total + 1;
+        local info = GameInfo.Units[ unit:GetUnitType() ];
+        if unit:IsCombatUnit() or unit:GetBaseRangedCombatStrength() > 0
+           or (info.NukeDamageLevel or -1) > 0 then
+            local domain = unit:GetDomainType();
+            local i = (domain == DomainTypes.DOMAIN_SEA and 2) or (domain == DomainTypes.DOMAIN_AIR and 3) or 1;
+            counts[ i ] = counts[ i ] + 1;
+        end
+    end
+    local per = total > 0 and cost / total or 0;
+    return { counts[1] * per, counts[2] * per, counts[3] * per };
+end
+
+local function AddStrip( x, y, w, slice )
+    local s = m_PieStrips:GetInstance();
+    s.Root:SetOffsetVal( x, y );
+    s.Root:SetSizeVal( w, PIE_STRIP );
+    s.Box:SetSizeVal( w, PIE_STRIP );
+    Paint( s.Box, slice.color );
+    s.Root:SetToolTipString( slice.tip or "" );
+    s.Root:RegisterCallback( Mouse.eRClick, OnRightClick );
+end
+
+local function UpdateUpkeepPie( pPlayer )
+    local values = UpkeepByDomain( pPlayer );
+    local signature = table.concat( values, ";" );
+    if signature == m_PieDrawn then return; end
+    m_PieDrawn = signature;
+
+    local total = values[1] + values[2] + values[3];
+    m_PieStrips:ResetInstances();
+    m_PieLegends:ResetInstances();
+
+    -- legend, and where each slice ends (clockwise from 12 o'clock)
+    local bounds, acc = {}, 0;
+    for i, slice in ipairs( PIE_SLICES ) do
+        local share = total > 0 and values[ i ] / total or 0;
+        if share > 0 then
+            acc = acc + share;
+            table.insert( bounds, { upto = acc, color = slice.color,
+                tip = string.format( "%s: %.1f [ICON_GOLD] per turn (%.1f%%)  (estimated split)",
+                                     slice.name, values[ i ], share * 100 ) } );
+        end
+        local item = m_PieLegends:GetInstance();
+        item.Root:SetOffsetVal( 0, (i - 1) * 15 );
+        Paint( item.Swatch, slice.color );
+        item.Text:SetText( string.format( "%s %d (%.0f%%)", slice.name, math.floor( values[ i ] + 0.5 ), share * 100 ) );
+    end
+
+    local r = PIE_SIZE / 2;
+    local function SliceAt( dx, dy )
+        if #bounds == 0 then return PIE_EMPTY; end
+        local a = (math.atan2( dx, -dy ) / (2 * math.pi)) % 1;
+        for _, b in ipairs( bounds ) do
+            if a <= b.upto then return b; end
+        end
+        return bounds[ #bounds ];
+    end
+
+    for row = 0, PIE_SIZE - PIE_STRIP, PIE_STRIP do
+        local dy = row + PIE_STRIP / 2 - r;
+        local half = math.floor( math.sqrt( r * r - dy * dy ) + 0.5 );
+        local start, current = -half, nil;
+        for dx = -half, half - 1 do
+            local slice = SliceAt( dx + 0.5, dy );
+            if current and slice ~= current then
+                AddStrip( r + start, row, dx - start, current );
+                start = dx;
+            end
+            current = slice;
+        end
+        if current then AddStrip( r + start, row, half - start, current ); end
+    end
+
+    Controls.UpkeepTotal:SetText( "Total military: " .. math.floor( total + 0.5 ) .. " [ICON_GOLD]" );
+end
+
 function UpdateScreen()
     local pPlayer = Players[ Game.GetActivePlayer() ];
     UpdateSupply( pPlayer );
     BuildUnitGrid( pPlayer );
+    UpdateUpkeepPie( pPlayer );
     UpdateUpgradeButton( pPlayer );
     UpdateAutoButton();
 end

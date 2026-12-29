@@ -3575,3 +3575,30 @@ Controls.ThemPocketVote:SetText( "[ICON_INFLUENCE] " .. Locale.ConvertTextKey( "
 
 ResetDisplay();
 DisplayDeal();
+
+-------------------------------------------------------------------
+-- Faster scrolling for the trade lists
+-------------------------------------------------------------------
+local SCROLL_SPEED = 4;   -- raise for faster, lower for slower
+
+local g_ScrollPanels = {
+    Controls.UsPocketPanel, Controls.ThemPocketPanel,
+    Controls.UsTablePanel,  Controls.ThemTablePanel,
+};
+local g_LastScroll = {};
+
+ContextPtr:SetUpdate( function()
+    for i, panel in ipairs( g_ScrollPanels ) do
+        local value = panel:GetScrollValue();
+        local last = g_LastScroll[i] or value;
+        local delta = value - last;
+
+        -- ignore big jumps, such as a list being reset
+        if( delta ~= 0 and math.abs( delta ) < 0.3 ) then
+            panel:SetScrollValue( math.max( 0, math.min( 1, last + delta * SCROLL_SPEED ) ) );
+        end
+
+        -- read back, so rounding can't trigger another boost
+        g_LastScroll[i] = panel:GetScrollValue();
+    end
+end );

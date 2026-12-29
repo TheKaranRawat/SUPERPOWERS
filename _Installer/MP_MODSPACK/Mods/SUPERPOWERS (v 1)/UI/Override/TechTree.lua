@@ -10,6 +10,7 @@
 --        (Esc / Enter / right click / mouse side button)
 -- Added: multiplayer / hot-seat safety and performance work (see notes in code)
 -- Added: selectable easing curves for slide and fade, backdrop alpha via color
+-- Added: "Close Popups" toggle that stops the "technology researched" popup (TechAwardPopup)
 --==========================================================
 
 --==========================================================
@@ -868,6 +869,41 @@ Events.ActivePlayerTurnStart.Add( AutoResearch )
 Events.SerialEventResearchDirty.Add( AutoResearch )
 
 -------------------------------------------------
+-- Close Popups
+-- Stops the "technology researched" popup. That popup is a separate screen, so the setting
+-- is shared with it through MapModData (visible to every UI script on this machine only:
+-- no game state is changed and nothing is sent over the network).
+-- Read by TechAwardPopup.lua. Per player for hot seat; not saved.
+local function HideAwardKey( playerID )
+	return "HideTechAward" .. playerID
+end
+
+-- start unticked, even if another game was played earlier in this session
+for playerID = 0, GameDefines.MAX_CIV_PLAYERS - 1 do
+	MapModData[ HideAwardKey( playerID ) ] = nil
+end
+
+local closePopupsBox, closePopupsCheck = Controls.ClosePopupsBox, Controls.ClosePopupsCheck
+
+local function SyncClosePopupsCheck()
+	if closePopupsCheck then
+		closePopupsCheck:SetCheck( MapModData[ HideAwardKey( Game.GetActivePlayer() ) ] == true )
+	end
+end
+
+-- guarded, so an outdated TechTree.xml cannot break the rest of the screen
+if closePopupsBox and closePopupsCheck then
+	local toolTip = "Stops the popup that appears when you finish researching a technology."
+	closePopupsBox:SetToolTipString( toolTip )
+	closePopupsCheck:SetToolTipString( toolTip )
+	closePopupsBox:SetHide( not g_scienceEnabled )
+	closePopupsCheck:SetHide( not g_scienceEnabled )
+	closePopupsCheck:RegisterCheckHandler( function( isChecked )
+		MapModData[ HideAwardKey( Game.GetActivePlayer() ) ] = isChecked and true or false
+	end)
+end
+
+-------------------------------------------------
 -- Open Tech Tree
 AddSerialEventGameMessagePopup( function( popupInfo )
 	local popupType = popupInfo.Type
@@ -1003,6 +1039,7 @@ Events.GameplaySetActivePlayer.Add( function()
 	g_pendingTurnCount, g_pendingTurnNext = 0, 1
 	InitActivePlayerData()
 	Controls.AutoResearchCheck:SetCheck( g_autoResearch[ Game.GetActivePlayer() ] == true )
+	SyncClosePopupsCheck()
 end)
 
 end)

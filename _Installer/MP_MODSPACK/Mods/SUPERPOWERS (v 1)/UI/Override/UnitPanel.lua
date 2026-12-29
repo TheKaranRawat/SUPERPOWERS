@@ -52,6 +52,81 @@ TTManager:GetTypeControlTable( "TypeUnitAction", tipControlTable );
     
 local g_CurrentActions = {};    --CurrentActions associated with each button
 local g_lastUnitID = -1;        -- Used to determine if a different unit has been selected.
+
+-- FADE SETTINGS (times in seconds)
+local FADE_ENABLED  = true;		-- false = appear and disappear instantly
+local FADE_IN_TIME  = 0.25;
+local FADE_OUT_TIME = 0.20;
+local SWITCH_FADE_TIME = 0.20;	-- fade when selecting another unit/city (0 = off)
+local SWITCH_FADE_FROM = 0.15;	-- opacity it restarts from (0 = fully invisible, 1 = no dip)
+
+local g_fAlpha = 0;
+local g_fTargetAlpha = 0;
+local g_bSwitching = false;
+local g_sLastTarget = nil;
+
+local function ApplyAlpha()
+	for _, sName in ipairs( { "FadeA", "FadeB", "FadeRight", "FadeHealth" } ) do
+		if Controls[sName] then Controls[sName]:SetAlpha( g_fAlpha ); end
+	end
+end
+
+local function OnFadeUpdate( fDTime )
+	if g_fTargetAlpha > g_fAlpha then
+		local fTime = g_bSwitching and SWITCH_FADE_TIME or FADE_IN_TIME;
+		g_fAlpha = math.min( g_fTargetAlpha, g_fAlpha + fDTime / math.max( fTime, 0.01 ) );
+	else
+		g_fAlpha = math.max( g_fTargetAlpha, g_fAlpha - fDTime / math.max( FADE_OUT_TIME, 0.01 ) );
+	end
+	ApplyAlpha();
+
+	if g_fAlpha == g_fTargetAlpha then
+		ContextPtr:ClearUpdate();
+		g_bSwitching = false;
+		if g_fTargetAlpha == 0 then
+			ContextPtr:SetHide( true );
+		end
+	end
+end
+
+local function SetPanelShown( bShow )
+	g_fTargetAlpha = bShow and 1 or 0;
+
+	if not FADE_ENABLED then
+		g_fAlpha = g_fTargetAlpha;
+		ApplyAlpha();
+		ContextPtr:SetHide( not bShow );
+		return;
+	end
+
+	if ContextPtr:IsHidden() then
+		g_fAlpha = 0;
+		g_bSwitching = false;
+		if not bShow then return; end
+		ApplyAlpha();
+		ContextPtr:SetHide( false );
+	end
+
+	-- the combat preview goes away as soon as this panel starts closing
+	if not bShow then
+		local pEnemyPanel = ContextPtr:LookUpControl( "/InGame/WorldView/EnemyUnitPanel" );
+		if pEnemyPanel ~= nil then
+			pEnemyPanel:SetHide( true );
+		end
+	end
+
+	ContextPtr:SetUpdate( OnFadeUpdate );
+end
+
+-- Restart the fade when an open panel changes to a different unit or city
+local function MarkTarget( sTarget )
+	if FADE_ENABLED and SWITCH_FADE_TIME > 0 and sTarget ~= g_sLastTarget and not ContextPtr:IsHidden() then
+		g_fAlpha = math.min( g_fAlpha, SWITCH_FADE_FROM );
+		g_bSwitching = true;
+		ApplyAlpha();
+	end
+	g_sLastTarget = sTarget;
+end
 local g_ActionButtons = {};
 local g_PromotionsOpen = false;
 local g_SecondaryOpen = false;
@@ -1079,7 +1154,7 @@ function UpdateUnitHealthBar(unit)
 	else	
 		local healthPercent = 1.0 - (damage / MaxDamage);
 		local healthTimes100 =  math.floor(100 * healthPercent + 0.5);
-		local barSize = { x = 9, y = math.floor(123 * healthPercent) };
+		local barSize = { x = 6, y = math.floor(109 * healthPercent) };
 		if healthTimes100 <= 33 then
 			Controls.RedBar:SetSize(barSize);
 			Controls.RedAnim:SetSize(barSize);
@@ -1151,6 +1226,18 @@ function OnUnitRClicked()
 end
 Controls.UnitPortraitButton:RegisterCallback( Mouse.eRClick, OnUnitRClicked );
 
+local function ResetActionPanels()
+    g_SecondaryOpen = false;
+    Controls.PrimaryStack:SetHide( true );
+    g_AutomationIM:ResetInstances();
+    Controls.PrimaryStretchy:SetHide( true );
+    Controls.SecondaryStack:SetHide( true );
+    Controls.SecondaryStretchy:SetHide( true );
+    Controls.SecondaryImageOpen:SetHide( false );
+    Controls.SecondaryImageClosed:SetHide( true );
+    Controls.SecondaryButton:SetToolTipString( Locale.ConvertTextKey( "TXT_KEY_SECONDARY_C_TEXT" ));
+end
+
 --------------------------------------------------------------------------------
 -- InfoPane is now dirty.
 --------------------------------------------------------------------------------
@@ -1179,15 +1266,9 @@ function OnInfoPaneDirty()
             Events.UnitSelectionChanged(playerID, unitID, hexPosition.x, hexPosition.y, 0, true, false);
         end
         
-        g_SecondaryOpen = false;
-        Controls.PrimaryStack:SetHide( true );
-        g_AutomationIM:ResetInstances();
-        Controls.PrimaryStretchy:SetHide( true );
-        Controls.SecondaryStack:SetHide( true );
-        Controls.SecondaryStretchy:SetHide( true );
-        Controls.SecondaryImageOpen:SetHide( false );
-        Controls.SecondaryImageClosed:SetHide( true );
-        Controls.SecondaryButton:SetToolTipString( Locale.ConvertTextKey( "TXT_KEY_SECONDARY_C_TEXT" ));
+        if unit ~= nil or UI.GetHeadSelectedCity() ~= nil then
+            ResetActionPanels();
+        end
     end
     g_lastUnitID = unitID;
     
@@ -1197,17 +1278,20 @@ function OnInfoPaneDirty()
         UpdateUnitPromotions(unit);
         UpdateUnitStats(unit);
         UpdateUnitHealthBar(unit);
-        ContextPtr:SetHide( false );
+        local playerKey = unit:GetOwner();
+        MarkTarget( "unit" .. playerKey .. ":" .. unit:GetID() );
+        SetPanelShown( true );
     else
 		-- Attempt to show currently selected city.
 		local city = UI.GetHeadSelectedCity();
 		if(city ~= nil) then
 	
+			ResetActionPanels();
 			UpdateCityPortrait(city);
-				
-		    ContextPtr:SetHide( false );
+			MarkTarget( "city" .. city:GetOwner() .. ":" .. city:GetID() );
+		    SetPanelShown( true );
     	else
-		    ContextPtr:SetHide( true );
+		    SetPanelShown( false );
     	end
     
     end

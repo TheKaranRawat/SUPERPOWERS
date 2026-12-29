@@ -660,6 +660,10 @@
 			<Set Happiness="16"/>
 		</Update>
 		<Update>
+			<Where Type="RESOURCE_COCOA"/>
+			<Set Happiness="16"/>
+		</Update>
+		<Update>
 			<Where Type="RESOURCE_SPICES"/>
 			<Set Happiness="16"/>
 		</Update>

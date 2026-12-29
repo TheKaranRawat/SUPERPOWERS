@@ -809,6 +809,47 @@ unhappiness penalty tooltip
 project icon/ notif when project started
 	enemy city red border
 	SPY OVERVIEW RIGHT CLICK CLOSE
+	
+	TECH POPUP TOGGLE
+FRIENDSHIP BANNER TEXT ADJUST
+	REDUCE BANNER DURATION
+	FIX SETTLER TOOLTIP PLOTHELPMANAGER.XML
+	REDUCE GREAT PROPHET GENERATION COST
+	DIPLO TRADE FASTER SCROLLING MY SIDE
+DLL MODIFY AI ATTACK MOOD
+	"ONLY UNIQUE UNITS CAN BE PURCAHSED TEXT" FIX
+UNIT ICON stack DISPLAY FIX
+FIX AI ATTACK PREFERENCE DLL
+	CITY DEFENSE GARISSON NOT FOR FRESHLY CONQUERED CITIES/ REDUCE COUNT/ONLY IN LATER ERAS
+	DRAW A SMALL ICON ON SLEEPING/ALERT/FORTIFIED UNITS
+	FORTIFIED DETAILS
+GROUP MOVE DOESN'T SELECT GENERALS
+	FIX UNIT HP BAR POSITION
+	SETTLER POP REMOVE
+	LUXURY oWNED TEXT IS OVERLAPPING
+	SHOW ITEM PURCHASE COST IN TOOLTIP CITYVIEW
+	COCOA NO EFFECTS
+	CITY CONNECTION BUTTON POSITION CITYVIEW
+WLTKD TOOLTIP SHOW AVAILABLE RESOURCE CIVS
+ERA POPUP SMOOTH
+	COCOA NO HAPP
+DEAL ACCEPTED SHOULD KEEP YUOU IN TRADE SCREEN
+		LOCK UNITS TOGETHER
+	ENEMY UNIT NAME POSITION
+REDUCE HUGE SIZE
+	ROAD RECALCULATE
+	
+	hide promotion icon for enemy units
+disable whos winning popups
+diable golden age popup
+next turn text changes to processing
+increase unit training cost for AI
+when on automation first click puts on position 1, second on 2 and so on
+unit purchase cost slight reduction
+change settler tooltip to white 
+prevent unnecessary embarking
+
+increase piracy
 ------------------------------------------------
 BUILDING_CITYSTATE_RESOURCE	TXT_KEY_TP_HAPPINESS_SOURCES
 UI thinks that we can't end turn, but the notification system disagrees
@@ -871,6 +912,14 @@ TILT SHIFT ->1914
 leagueoverview->2029
 UNIT PANEL -> 1915
 minimap -> kraw, mur
+DLL -> 2029
+hardening -> 2025
+TRADE UI -> 2026
+city view -> loman2
+UNIT UI -> 1915
+enemy unit panel -> mur
+road network -> 1912
+unit flag icons -> 2029
 
 DESTROYER [UNITCOMBAT_NAVALMELEE] -> PROMOTION_DESTROYER_COMBAT	(destroyer)
 CRUISER [UNITCOMBAT_NAVALRANGED] -> PROMOTION_ANTI_AIR_SHIP (ciws) 	PROMOTION_NAVAL_RANGED_CRUISER (cruiser)
