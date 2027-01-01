@@ -1428,6 +1428,8 @@ ContextPtr:LoadNewContext("CrisisRevolt")
 
 ContextPtr:LoadNewContext("DisableCSUnits")
 
+ContextPtr:LoadNewContext("DynamicWeather")
+
 ContextPtr:LoadNewContext("EnemyPromotion")
 
 ContextPtr:LoadNewContext("EthicsPopup")
@@ -1439,6 +1441,8 @@ ContextPtr:LoadNewContext("EventBanner")
 ContextPtr:LoadNewContext("Policy_FreeBuildingClass")
 
 ContextPtr:LoadNewContext("GroupMove")
+
+ContextPtr:LoadNewContext("LeaderComments")
 
 ContextPtr:LoadNewContext("LuxuryBonus_Main")
 
@@ -1487,6 +1491,8 @@ ContextPtr:LoadNewContext("UIBudget")
 ContextPtr:LoadNewContext("CivRelations")
 
 ContextPtr:LoadNewContext("UnitAutoNaming")
+
+ContextPtr:LoadNewContext("UnitFlagQuotes")
 
 ContextPtr:LoadNewContext("UnitSelectSound")
 

@@ -162,8 +162,8 @@ function OnMouseOverHex( hexX, hexY )
 					table.insert(parts, "Nearest City: " .. TileString(iNearest));
 				end
 
-				local strLabel = strIcon .. "[COLOR_YELLOW]" .. table.concat(parts, "   ") .. "[ENDCOLOR]";
-
+				local strLabel = strIcon .. table.concat(parts, "   ");
+				
 				-- Floating label next to the cursor (protected so an error can't break the tooltip)
 				local ok, err = pcall(function()
 					local mouseX, mouseY = UIManager:GetMousePos();

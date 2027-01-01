@@ -865,6 +865,52 @@ Events.InterfaceModeChanged.Add( function()
 	if Controls.SweepTip then Controls.SweepTip:SetHide( true ); end
 end );
 
+---------------- CLOUD WEATHER TIP ----------------
+-- Shown while a military unit is selected and the cursor is on a cloud tile.
+-- DynamicWeather.lua answers the question; without it no tip appears.
+-- Local display only, nothing is sent over the network.
+-- icon in the tooltip, set once at load (PROMOTION_ATLAS has no text tag)
+if Controls.WeatherIcon then
+	for row in DB.Query( "SELECT IconSize, Filename, IconsPerRow FROM IconTextureAtlases WHERE Atlas = 'PROMOTION_ATLAS' AND IconSize >= 16 ORDER BY IconSize LIMIT 1" ) do
+		local size, perRow = row.IconSize, tonumber( row.IconsPerRow );
+		Controls.WeatherIcon:SetSizeVal( size, size );
+		Controls.WeatherIcon:SetTexture( row.Filename );
+		Controls.WeatherIcon:SetTextureOffsetVal( ( 35 % perRow ) * size, math.floor( 35 / perRow ) * size );
+		Controls.WeatherIcon:SetHide( false );
+	end
+end
+
+local function UpdateWeatherTip()
+	local tip = Controls.WeatherTip;
+	if not tip then return; end
+
+	local bShow = false;
+	local unit = UI.GetHeadSelectedUnit();
+	local plot = Map.GetPlot( UI.GetMouseOverHex() );
+	-- aircraft take no weather penalty, so no tip for them
+	if unit and plot and unit:IsCombatUnit() and unit:GetDomainType() ~= DomainTypes.DOMAIN_AIR
+		and not UIManager:GetControl() and plot:IsRevealed( Game.GetActiveTeam(), false )
+	then
+		local answer = {};
+		LuaEvents.DynamicWeatherQuery( plot:GetPlotIndex(), answer );
+		bShow = answer.clouded == true;
+	end
+
+	tip:SetHide( not bShow );
+	if not bShow then return; end
+
+	local x, y = UIManager:GetMousePos();
+	local screenX, screenY = UIManager:GetScreenSizeVal();
+	-- below the air defense label when both show
+	local drop = ( Controls.SweepTip and not Controls.SweepTip:IsHidden() ) and 74 or 40;
+	tip:SetOffsetVal( math.min( x + 24, screenX - tip:GetSizeX() ), math.min( y + drop, screenY - tip:GetSizeY() ) );
+end
+
+Events.SerialEventMouseOverHex.Add( UpdateWeatherTip );
+Events.UnitSelectionChanged.Add( UpdateWeatherTip );
+Events.SerialEventUnitInfoDirty.Add( UpdateWeatherTip );
+Events.InterfaceModeChanged.Add( UpdateWeatherTip );
+
 ---------------- ATTACK READY ICON ----------------
 -- Shown below the cursor while the selected unit still has an attack (or air sweep) left.
 -- Only for aircraft, and land/naval military units with multiple attacks.

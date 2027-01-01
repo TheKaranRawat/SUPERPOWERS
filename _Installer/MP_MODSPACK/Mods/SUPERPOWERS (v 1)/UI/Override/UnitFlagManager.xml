@@ -90,8 +90,14 @@
                 <!-- Healing / alert / fortified / sleeping badge (texture is set from Lua) -->
                 <Image ID="StatusIcon" Anchor="C,C" Offset="12,12" Size="16,16" Hidden="1" />
 
-                <!-- Level badge, military units only (texture is set from Lua) -->
-                <Image ID="LevelIcon" Anchor="C,C" Offset="-12,12" Size="16,16" Hidden="1" />
+                <!-- Level badge, military units only, bottom centre (texture is set from Lua) -->
+                <Image ID="LevelIcon" Anchor="C,C" Offset="0,17" Size="16,16" Hidden="1" />
+
+                <!-- Group number from GroupMove, bottom left (text is set from Lua) -->
+                <Label ID="GroupNumber" Anchor="C,C" Offset="-16,16" Font="InstrumentItalic16" ColorSet="Beige_Black_Alpha" FontStyle="SoftShadow" Hidden="1" />
+
+                <!-- Cloud penalty badge, top right (texture is set from Lua) -->
+                <Image ID="CloudIcon" Anchor="C,C" Offset="12,-12" Size="16,16" Hidden="1" />
 
                 <!-- Aircraft can still attack / sweep this turn (keep last so it draws on top) -->
                 <Label ID="AttackReady" Anchor="C,C" Offset="0,-24" Font="TwCenMT20" String="[ICON_RANGE_STRENGTH]" Hidden="1" />
@@ -99,5 +105,23 @@
             </Container>
         </WorldAnchor>
     </Instance>
+
+    <!-- UNIT QUOTE -->
+    <Instance Name="UnitQuote">
+    <WorldAnchor ID="Anchor" Anchor="L,T" Size="1,1">
+        <Label ID="Text" Anchor="C,B" Offset="0,28" WrapWidth="200" Font="InstrumentItalic14" FontStyle="SoftShadow" ColorSet="Beige_Black_Alpha" ConsumeMouse="0"/>
+    </WorldAnchor>
+    </Instance>
+
+    <!-- Hover tooltip: unit name and quote -->
+    <ToolTipType Name="UnitVoiceTooltip">
+        <!-- The delay is set from QuoteDelay in the Lua settings -->
+        <AlphaAnim ID="Fade" Anchor="L,T" Offset="30,5" Size="60,12" AlphaStart="0" AlphaEnd="1" Pause="0.5" Speed="5" Cycle="Once" Stopped="1">
+            <!-- Color: the second number is the box opacity, 0 to 255 -->
+            <Grid ID="Box" Anchor="L,T" Size="60,12" Padding="8,8" Style="GridBlack8" Color="White,200">
+                <Label ID="Text" Anchor="C,C" WrapWidth="260" Font="TwCenMT14" ColorSet="Beige_Black_Alpha" />
+            </Grid>
+        </AlphaAnim>
+    </ToolTipType>
 
 </Context>

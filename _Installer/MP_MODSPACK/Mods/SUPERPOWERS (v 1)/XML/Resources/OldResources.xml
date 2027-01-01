@@ -613,23 +613,23 @@
 		
 		<Update>
 			<Where Type="RESOURCE_CITRUS"/>
-			<Set Happiness="12"/>
+			<Set Happiness="16"/>
 		</Update>
 		<Update>
 			<Where Type="RESOURCE_TRUFFLES"/>
-			<Set Happiness="12"/>
+			<Set Happiness="16"/>
 		</Update>
 		<Update>
 			<Where Type="RESOURCE_CRAB"/>
-			<Set Happiness="12"/>
+			<Set Happiness="16"/>
 		</Update>
 		<Update>
 			<Where Type="RESOURCE_SALT"/>
-			<Set Happiness="12"/>
+			<Set Happiness="16"/>
 		</Update>
 		<Update>
 			<Where Type="RESOURCE_COPPER"/>
-			<Set Happiness="12"/>
+			<Set Happiness="16"/>
 		</Update>
 		<Update>
 			<Where Type="RESOURCE_PORCELAIN"/>
@@ -641,19 +641,19 @@
 		</Update>
 		<Update>
 			<Where Type="RESOURCE_INCENSE"/>
-			<Set Happiness="12"/>
+			<Set Happiness="16"/>
 		</Update>
 		<Update>
 			<Where Type="RESOURCE_WINE"/>
-			<Set Happiness="12"/>
+			<Set Happiness="16"/>
 		</Update>
 		<Update>
 			<Where Type="RESOURCE_COTTON"/>
-			<Set Happiness="12"/>
+			<Set Happiness="16"/>
 		</Update>
 		<Update>
 			<Where Type="RESOURCE_SUGAR"/>
-			<Set Happiness="12"/>
+			<Set Happiness="16"/>
 		</Update>
 		<Update>
 			<Where Type="RESOURCE_SILK"/>
@@ -664,16 +664,20 @@
 			<Set Happiness="16"/>
 		</Update>
 		<Update>
+			<Where Type="RESOURCE_WHALE"/>
+			<Set Happiness="16"/>
+		</Update>
+		<Update>
 			<Where Type="RESOURCE_SPICES"/>
 			<Set Happiness="16"/>
 		</Update>
 		<Update>
 			<Where Type="RESOURCE_DYE"/>
-			<Set Happiness="12"/>
+			<Set Happiness="16"/>
 		</Update>
 		<Update>
 			<Where Type="RESOURCE_FUR"/>
-			<Set Happiness="12"/>
+			<Set Happiness="16"/>
 		</Update>
 		<Update>
 			<Where Type="RESOURCE_IVORY"/>
@@ -685,11 +689,11 @@
 		</Update>
 		<Update>
 			<Where Type="RESOURCE_GEMS"/>
-			<Set Happiness="12"/>
+			<Set Happiness="16"/>
 		</Update>
 		<Update>
 			<Where Type="RESOURCE_SILVER"/>
-			<Set Happiness="12"/>
+			<Set Happiness="16"/>
 		</Update>
 		<Update>
 			<Where Type="RESOURCE_GOLD"/>
@@ -697,7 +701,20 @@
 		</Update>
 		<Update>
 			<Where Type="RESOURCE_PEARLS"/>
-			<Set Happiness="12"/>
+			<Set Happiness="16"/>
+		</Update>
+
+		<Update>
+			<Where Type="RESOURCE_CLOVES"/>
+			<Set Happiness="16"/>
+		</Update>
+		<Update>
+			<Where Type="RESOURCE_NUTMEG"/>
+			<Set Happiness="16"/>
+		</Update>
+		<Update>
+			<Where Type="RESOURCE_PEPPER"/>
+			<Set Happiness="16"/>
 		</Update>
 
 

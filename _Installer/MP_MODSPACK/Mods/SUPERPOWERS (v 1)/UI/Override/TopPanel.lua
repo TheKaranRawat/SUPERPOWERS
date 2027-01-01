@@ -195,6 +195,34 @@ local function UpdateCorruption( activePlayer )
 	Controls.CorruptionString:SetHide( false )
 end
 
+-- Pressing or releasing Shift rebuilds the corruption tooltip (a stored string) and
+-- redraws the last hovered callback tooltip (resources, happiness etc.).
+local g_reshowToolTip
+
+local function RememberToolTip( handler )
+	return function( control )
+		g_reshowToolTip = function() handler( control ) end
+		return handler( control )
+	end
+end
+
+do
+	local wasShiftHeld = false
+	ContextPtr:SetUpdate( function()
+		local down = UI.ShiftKeyDown()
+		local isShiftHeld = down == true or ( type( down ) == "number" and down ~= 0 )
+		if isShiftHeld == wasShiftHeld then return end
+		wasShiftHeld = isShiftHeld
+		if CorruptionLib then
+			UpdateCorruption( Players[ Game.GetActivePlayer() ] )
+		end
+		if g_reshowToolTip then
+			local ok, err = pcall( g_reshowToolTip )
+			if not ok then print( "TopPanel tooltip refresh error: " .. tostring( err ) ) end
+		end
+	end )
+end
+
 -------------------------------------------------
 -- Top Panel Update
 -------------------------------------------------
@@ -836,6 +864,7 @@ end
 --]]
 
 local function CreateIcon( index, texture, ToolTipHandler, OnLClick, OnRClick, ID )
+	if ToolTipHandler then ToolTipHandler = RememberToolTip( ToolTipHandler ) end
 	
 	local instance = {}
 	ContextPtr:BuildInstanceForControlAtIndex( "ResourceInstance", instance, Controls.TopPanelDiploStack, index )
@@ -1012,7 +1041,7 @@ Controls.TopPanelBar:SetHide( not g_isSmallScreen )
 Controls.TopPanelBarL:SetHide( g_isSmallScreen )
 Controls.TopPanelBarR:SetHide( g_isSmallScreen )
 Controls.TopPanelMask:SetHide( true )
-local TopPanelTooltip = LuaEvents.TopPanelTooltips.Call
+local TopPanelTooltip = RememberToolTip( LuaEvents.TopPanelTooltips.Call )
 for k in ("SciencePerTurn TechIcon GoldPerTurn GpIcon HappinessString GoldenAgeString CultureString FaithString FaithIcon TourismString InternationalTradeRoutes HealthString Harmony Purity Supremacy"):gmatch("(%S*)%s*") do
 	if Controls[k] then Controls[k]:SetToolTipCallback( TopPanelTooltip ) end
 end

@@ -137,7 +137,7 @@ local function AddTechPipes( techPairs, pipeColor )
 	local connectorElbowBiasX = 12
 	local connectorElbowSizeX = 32+connectorElbowBiasX	-- TechPipeInstance texture width plus offest
 	local connectorElbowSizeY = 42+15	-- TechPipeInstance texture height
-	local connectorElbowDeltaX = 27 + connectorElbowSizeX -- 27 = (96-connectorElbowSizeX)/2 + 1
+	local connectorElbowDeltaX = 64 + connectorElbowSizeX -- 64 = width of the tech icon hanging left of the panel, so vertical pipes stay clear of it
 	local connectorElbowOffsetX2 = connectorEndOffsetX - connectorElbowDeltaX
 	local connectorElbowOffsetX1 = connectorElbowOffsetX2 + connectorElbowBiasX
 
@@ -391,11 +391,13 @@ local function RefreshDisplay( isFullRefresh, deferTurns )
 			g_techClickable[ techID ] = isClickable
 			if isClickable then
 				thisTechButton.TechButton:RegisterCallback( Mouse.eLClick, TechSelected )
+				thisTechButton.TechIconButton:RegisterCallback( Mouse.eLClick, TechSelected )
 				for buttonNum = 1, g_maxSmallButtons do
 					thisTechButton[ "B"..buttonNum ]:RegisterCallback( Mouse.eLClick, TechSelected )
 				end
 			else
 				thisTechButton.TechButton:ClearCallback( Mouse.eLClick )
+				thisTechButton.TechIconButton:ClearCallback( Mouse.eLClick )
 				for buttonNum = 1, g_maxSmallButtons do
 					thisTechButton[ "B"..buttonNum ]:ClearCallback( Mouse.eLClick )
 				end
@@ -522,6 +524,9 @@ for tech in GameInfoTechnologies() do
 	thisTechButton.TechButton:SetVoid1( techID )
 	thisTechButton.TechButton:RegisterCallback( Mouse.eRClick, TechPedia )
 	thisTechButton.TechButton:SetToolTipCallback( ToolTipSetup )
+	thisTechButton.TechIconButton:SetVoid1( techID )
+	thisTechButton.TechIconButton:RegisterCallback( Mouse.eRClick, TechPedia )
+	thisTechButton.TechIconButton:SetToolTipCallback( ToolTipSetup )
 
 --	if g_scienceEnabled then
 --		thisTechButton.TechButton:RegisterCallback( Mouse.eLClick, TechSelected )
@@ -540,7 +545,15 @@ for tech in GameInfoTechnologies() do
 	thisTechButton.FreeTechName:SetText( techName )
 
 	-- picture
-	thisTechButton.TechPortrait:SetHide( not IconHookup( tech.PortraitIndex, 64, tech.IconAtlas, thisTechButton.TechPortrait ) )
+	local portrait = thisTechButton.TechPortrait
+	local hasIcon = IconHookup( tech.PortraitIndex, 128, tech.IconAtlas, portrait )
+	if not hasIcon then
+		-- custom atlas without a 128px size: show the 64px icon in the middle
+		portrait:SetSizeVal( 64, 64 )
+		portrait:SetOffsetVal( -32, 0 )
+		hasIcon = IconHookup( tech.PortraitIndex, 64, tech.IconAtlas, portrait )
+	end
+	portrait:SetHide( not hasIcon )
 
 	for buttonNum = 1, g_maxSmallButtons do
 		thisTechButton["B"..buttonNum]:SetVoid1( techID )

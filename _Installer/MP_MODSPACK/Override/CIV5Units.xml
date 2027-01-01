@@ -7160,6 +7160,16 @@
 			<LandmarkType>Improvement</LandmarkType> 
 			<FriendlyName>Peak Cloud</FriendlyName> 
 		</Row>
+		<Row> 
+			<Type>ART_DEF_IMPROVEMENT_DW_CLOUD</Type> 
+			<LandmarkType>Improvement</LandmarkType> 
+			<FriendlyName>DW Cloud</FriendlyName> 
+		</Row>
+		<Row> 
+			<Type>ART_DEF_IMPROVEMENT_DW_BIG</Type> 
+			<LandmarkType>Improvement</LandmarkType> 
+			<FriendlyName>DW Big Cloud</FriendlyName> 
+		</Row>
 	</ArtDefine_LandmarkTypes> 
 
 	<ArtDefine_Landmarks>
@@ -13343,6 +13353,26 @@
 			<Model>Feature_Fuji.fxsxml</Model> 
 			<TerrainContour>1</TerrainContour> 
 		</Row>
+		<Row> 
+			<Era>Any</Era> 
+			<State>Any</State> 
+			<Scale>2.8</Scale> 
+			<ImprovementType>ART_DEF_IMPROVEMENT_DW_CLOUD</ImprovementType> 
+			<LayoutHandler>ANIMATED</LayoutHandler> 
+			<ResourceType>ART_DEF_RESOURCE_ALL</ResourceType> 
+			<Model>DW_Cloud.fxsxml</Model> 
+			<TerrainContour>1</TerrainContour> 
+		</Row>
+		<Row> 
+			<Era>Any</Era> 
+			<State>Any</State> 
+			<Scale>4</Scale> 
+			<ImprovementType>ART_DEF_IMPROVEMENT_DW_BIG</ImprovementType> 
+			<LayoutHandler>ANIMATED</LayoutHandler> 
+			<ResourceType>ART_DEF_RESOURCE_ALL</ResourceType> 
+			<Model>DW_Cloud.fxsxml</Model> 
+			<TerrainContour>1</TerrainContour> 
+		</Row>
 	</ArtDefine_Landmarks> 
 
 	<ArtDefine_StrategicView>
@@ -15507,6 +15537,16 @@
 			<StrategicViewType>ART_DEF_IMPROVEMENT_CANAL_BENT_300</StrategicViewType> 
 			<TileType>Improvement</TileType> 
 			<Asset>SV_Canal.dds</Asset> 
+		</Row>
+		<Row> 
+			<StrategicViewType>ART_DEF_IMPROVEMENT_DW_CLOUD</StrategicViewType> 
+			<TileType>Improvement</TileType> 
+			<Asset>DW_SV.dds</Asset> 
+		</Row>
+		<Row> 
+			<StrategicViewType>ART_DEF_IMPROVEMENT_DW_BIG</StrategicViewType> 
+			<TileType>Improvement</TileType> 
+			<Asset>DW_SV.dds</Asset> 
 		</Row>
 	</ArtDefine_StrategicView> 
 
@@ -43099,6 +43139,18 @@
 		</Row>
 		<Row> 
 			<ID>636</ID> 
+			<Type>BUILDINGCLASS_LUXB_SEAPRODUCTION</Type> 
+			<Description>TXT_KEY_LUXB</Description> 
+			<DefaultBuilding>BUILDING_LUXB_SEAPRODUCTION</DefaultBuilding> 
+			<MaxGlobalInstances>-1</MaxGlobalInstances> 
+			<MaxTeamInstances>-1</MaxTeamInstances> 
+			<MaxPlayerInstances>-1</MaxPlayerInstances> 
+			<ExtraPlayerInstances>0</ExtraPlayerInstances> 
+			<NoLimit>false</NoLimit> 
+			<Monument>false</Monument> 
+		</Row>
+		<Row> 
+			<ID>637</ID> 
 			<Type>BUILDINGCLASS_CONQUEROR_ORDER</Type> 
 			<Description>Conqueror's Order</Description> 
 			<DefaultBuilding>BUILDING_CONQUEROR_ORDER</DefaultBuilding> 
@@ -43110,7 +43162,7 @@
 			<Monument>false</Monument> 
 		</Row>
 		<Row> 
-			<ID>637</ID> 
+			<ID>638</ID> 
 			<Type>BUILDINGCLASS_ETHIC_ALLIES</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_ALLIES</Description> 
 			<DefaultBuilding>BUILDING_ETHIC_ALLIES</DefaultBuilding> 
@@ -43122,7 +43174,7 @@
 			<Monument>false</Monument> 
 		</Row>
 		<Row> 
-			<ID>638</ID> 
+			<ID>639</ID> 
 			<Type>BUILDINGCLASS_ETHIC_ALLIES_VOTES</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_ALLIES_VOTES</Description> 
 			<DefaultBuilding>BUILDING_ETHIC_ALLIES_VOTES</DefaultBuilding> 
@@ -43134,7 +43186,7 @@
 			<Monument>false</Monument> 
 		</Row>
 		<Row> 
-			<ID>639</ID> 
+			<ID>640</ID> 
 			<Type>BUILDINGCLASS_ETHIC_BORDERS</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_BORDERS</Description> 
 			<DefaultBuilding>BUILDING_ETHIC_BORDERS</DefaultBuilding> 
@@ -43146,7 +43198,7 @@
 			<Monument>false</Monument> 
 		</Row>
 		<Row> 
-			<ID>640</ID> 
+			<ID>641</ID> 
 			<Type>BUILDINGCLASS_ETHIC_LEAN</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_LEAN</Description> 
 			<DefaultBuilding>BUILDING_ETHIC_LEAN</DefaultBuilding> 
@@ -43158,7 +43210,7 @@
 			<Monument>false</Monument> 
 		</Row>
 		<Row> 
-			<ID>641</ID> 
+			<ID>642</ID> 
 			<Type>BUILDINGCLASS_ETHIC_MOST_SCIENCE</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_MOST_SCIENCE</Description> 
 			<DefaultBuilding>BUILDING_ETHIC_MOST_SCIENCE</DefaultBuilding> 
@@ -43170,7 +43222,7 @@
 			<Monument>false</Monument> 
 		</Row>
 		<Row> 
-			<ID>642</ID> 
+			<ID>643</ID> 
 			<Type>BUILDINGCLASS_ETHIC_MOST_CULTURE</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_MOST_CULTURE</Description> 
 			<DefaultBuilding>BUILDING_ETHIC_MOST_CULTURE</DefaultBuilding> 
@@ -43182,7 +43234,7 @@
 			<Monument>false</Monument> 
 		</Row>
 		<Row> 
-			<ID>643</ID> 
+			<ID>644</ID> 
 			<Type>BUILDINGCLASS_ETHIC_MOST_GOLD</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_MOST_GOLD</Description> 
 			<DefaultBuilding>BUILDING_ETHIC_MOST_GOLD</DefaultBuilding> 
@@ -43194,7 +43246,7 @@
 			<Monument>false</Monument> 
 		</Row>
 		<Row> 
-			<ID>644</ID> 
+			<ID>645</ID> 
 			<Type>BUILDINGCLASS_ETHIC_MOST_FAITH</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_MOST_FAITH</Description> 
 			<DefaultBuilding>BUILDING_ETHIC_MOST_FAITH</DefaultBuilding> 
@@ -43206,7 +43258,7 @@
 			<Monument>false</Monument> 
 		</Row>
 		<Row> 
-			<ID>645</ID> 
+			<ID>646</ID> 
 			<Type>BUILDINGCLASS_ETHIC_MOST_HAPPY</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_MOST_HAPPY</Description> 
 			<DefaultBuilding>BUILDING_ETHIC_MOST_HAPPY</DefaultBuilding> 
@@ -43218,7 +43270,7 @@
 			<Monument>false</Monument> 
 		</Row>
 		<Row> 
-			<ID>646</ID> 
+			<ID>647</ID> 
 			<Type>BUILDINGCLASS_ETHIC_MOST_TECHS</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_MOST_TECHS</Description> 
 			<DefaultBuilding>BUILDING_ETHIC_MOST_TECHS</DefaultBuilding> 
@@ -43230,7 +43282,7 @@
 			<Monument>false</Monument> 
 		</Row>
 		<Row> 
-			<ID>647</ID> 
+			<ID>648</ID> 
 			<Type>BUILDINGCLASS_ETHIC_LUXURIES</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_LUXURIES</Description> 
 			<DefaultBuilding>BUILDING_ETHIC_LUXURIES</DefaultBuilding> 
@@ -43242,7 +43294,7 @@
 			<Monument>false</Monument> 
 		</Row>
 		<Row> 
-			<ID>648</ID> 
+			<ID>649</ID> 
 			<Type>BUILDINGCLASS_ETHIC_WONDERS</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_WONDERS</Description> 
 			<DefaultBuilding>BUILDING_ETHIC_WONDERS</DefaultBuilding> 
@@ -43254,7 +43306,7 @@
 			<Monument>false</Monument> 
 		</Row>
 		<Row> 
-			<ID>649</ID> 
+			<ID>650</ID> 
 			<Type>BUILDINGCLASS_ETHIC_RADIANCE</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_RADIANCE</Description> 
 			<DefaultBuilding>BUILDING_ETHIC_RADIANCE</DefaultBuilding> 
@@ -43266,7 +43318,7 @@
 			<Monument>false</Monument> 
 		</Row>
 		<Row> 
-			<ID>650</ID> 
+			<ID>651</ID> 
 			<Type>BUILDINGCLASS_ETHIC_LONG_PEACE</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_LONG_PEACE</Description> 
 			<DefaultBuilding>BUILDING_ETHIC_LONG_PEACE</DefaultBuilding> 
@@ -43278,7 +43330,7 @@
 			<Monument>false</Monument> 
 		</Row>
 		<Row> 
-			<ID>651</ID> 
+			<ID>652</ID> 
 			<Type>BUILDINGCLASS_ETHIC_NO_CONQUEST</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_NO_CONQUEST</Description> 
 			<DefaultBuilding>BUILDING_ETHIC_NO_CONQUEST</DefaultBuilding> 
@@ -43290,7 +43342,7 @@
 			<Monument>false</Monument> 
 		</Row>
 		<Row> 
-			<ID>652</ID> 
+			<ID>653</ID> 
 			<Type>BUILDINGCLASS_ETHIC_CONQUEROR</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_CONQUEROR</Description> 
 			<DefaultBuilding>BUILDING_ETHIC_CONQUEROR</DefaultBuilding> 
@@ -43302,7 +43354,7 @@
 			<Monument>false</Monument> 
 		</Row>
 		<Row> 
-			<ID>653</ID> 
+			<ID>654</ID> 
 			<Type>BUILDINGCLASS_ETHIC_PARIAH</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_PARIAH</Description> 
 			<DefaultBuilding>BUILDING_ETHIC_PARIAH</DefaultBuilding> 
@@ -43314,7 +43366,7 @@
 			<Monument>false</Monument> 
 		</Row>
 		<Row> 
-			<ID>654</ID> 
+			<ID>655</ID> 
 			<Type>BUILDINGCLASS_ETHIC_WARMONGER</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_WARMONGER</Description> 
 			<DefaultBuilding>BUILDING_ETHIC_WARMONGER</DefaultBuilding> 
@@ -43326,7 +43378,7 @@
 			<Monument>false</Monument> 
 		</Row>
 		<Row> 
-			<ID>655</ID> 
+			<ID>656</ID> 
 			<Type>BUILDINGCLASS_ETHIC_UNFRIENDLY</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_UNFRIENDLY</Description> 
 			<DefaultBuilding>BUILDING_ETHIC_UNFRIENDLY</DefaultBuilding> 
@@ -43338,7 +43390,7 @@
 			<Monument>false</Monument> 
 		</Row>
 		<Row> 
-			<ID>656</ID> 
+			<ID>657</ID> 
 			<Type>BUILDINGCLASS_ETHIC_BACKWATER</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_BACKWATER</Description> 
 			<DefaultBuilding>BUILDING_ETHIC_BACKWATER</DefaultBuilding> 
@@ -51639,37 +51691,37 @@
 		<Row> 
 			<BuildingType>BUILDING_CITY_SIZE_TOWN</BuildingType> 
 			<ResourceType>RESOURCE_MANPOWER</ResourceType> 
-			<Quantity>4</Quantity> 
+			<Quantity>6</Quantity> 
 		</Row>
 		<Row> 
 			<BuildingType>BUILDING_CITY_SIZE_SMALL</BuildingType> 
 			<ResourceType>RESOURCE_MANPOWER</ResourceType> 
-			<Quantity>4</Quantity> 
+			<Quantity>6</Quantity> 
 		</Row>
 		<Row> 
 			<BuildingType>BUILDING_CITY_SIZE_MEDIUM</BuildingType> 
 			<ResourceType>RESOURCE_MANPOWER</ResourceType> 
-			<Quantity>4</Quantity> 
+			<Quantity>6</Quantity> 
 		</Row>
 		<Row> 
 			<BuildingType>BUILDING_CITY_SIZE_LARGE</BuildingType> 
 			<ResourceType>RESOURCE_MANPOWER</ResourceType> 
-			<Quantity>4</Quantity> 
+			<Quantity>6</Quantity> 
 		</Row>
 		<Row> 
 			<BuildingType>BUILDING_CITY_SIZE_XL</BuildingType> 
 			<ResourceType>RESOURCE_MANPOWER</ResourceType> 
-			<Quantity>4</Quantity> 
+			<Quantity>6</Quantity> 
 		</Row>
 		<Row> 
 			<BuildingType>BUILDING_CITY_SIZE_XXL</BuildingType> 
 			<ResourceType>RESOURCE_MANPOWER</ResourceType> 
-			<Quantity>4</Quantity> 
+			<Quantity>6</Quantity> 
 		</Row>
 		<Row> 
 			<BuildingType>BUILDING_CITY_SIZE_GLOBAL</BuildingType> 
 			<ResourceType>RESOURCE_MANPOWER</ResourceType> 
-			<Quantity>4</Quantity> 
+			<Quantity>6</Quantity> 
 		</Row>
 		<Row> 
 			<BuildingType>BUILDING_FUTURE_FACTORY</BuildingType> 
@@ -51839,7 +51891,7 @@
 		<Row> 
 			<BuildingType>BUILDING_TRADITION_MANPOWER</BuildingType> 
 			<ResourceType>RESOURCE_MANPOWER</ResourceType> 
-			<Quantity>4</Quantity> 
+			<Quantity>2</Quantity> 
 		</Row>
 		<Row> 
 			<BuildingType>BUILDING_MOTHER_CALLS_MANPOWER</BuildingType> 
@@ -55456,6 +55508,11 @@
 		<Row> 
 			<BuildingType>BUILDING_LUXB_SEAFOOD</BuildingType> 
 			<YieldType>YIELD_FOOD</YieldType> 
+			<Yield>1</Yield> 
+		</Row>
+		<Row> 
+			<BuildingType>BUILDING_LUXB_SEAPRODUCTION</BuildingType> 
+			<YieldType>YIELD_PRODUCTION</YieldType> 
 			<Yield>1</Yield> 
 		</Row>
 	</Building_SeaPlotYieldChanges> 
@@ -148022,6 +148079,141 @@
 		</Row>
 		<Row> 
 			<ID>797</ID> 
+			<Type>BUILDING_LUXB_SEAPRODUCTION</Type> 
+			<Description>TXT_KEY_LUXB</Description> 
+			<GoldMaintenance>0</GoldMaintenance> 
+			<MutuallyExclusiveGroup>-1</MutuallyExclusiveGroup> 
+			<TeamShare>false</TeamShare> 
+			<Water>false</Water> 
+			<River>false</River> 
+			<FreshWater>false</FreshWater> 
+			<Mountain>false</Mountain> 
+			<NearbyMountainRequired>false</NearbyMountainRequired> 
+			<Hill>false</Hill> 
+			<Flat>false</Flat> 
+			<FoundsReligion>false</FoundsReligion> 
+			<IsReligious>false</IsReligious> 
+			<BorderObstacle>false</BorderObstacle> 
+			<PlayerBorderObstacle>false</PlayerBorderObstacle> 
+			<Capital>false</Capital> 
+			<GoldenAge>false</GoldenAge> 
+			<MapCentering>false</MapCentering> 
+			<NeverCapture>true</NeverCapture> 
+			<NukeImmune>true</NukeImmune> 
+			<AllowsWaterRoutes>false</AllowsWaterRoutes> 
+			<ExtraLuxuries>false</ExtraLuxuries> 
+			<DiplomaticVoting>false</DiplomaticVoting> 
+			<AffectSpiesNow>false</AffectSpiesNow> 
+			<NullifyInfluenceModifier>false</NullifyInfluenceModifier> 
+			<Cost>-1</Cost> 
+			<FaithCost>-1</FaithCost> 
+			<LeagueCost>0</LeagueCost> 
+			<UnlockedByBelief>false</UnlockedByBelief> 
+			<UnlockedByLeague>false</UnlockedByLeague> 
+			<HolyCity>false</HolyCity> 
+			<NumCityCostMod>0</NumCityCostMod> 
+			<HurryCostModifier>0</HurryCostModifier> 
+			<MinAreaSize>0</MinAreaSize> 
+			<ConquestProb>0</ConquestProb> 
+			<CitiesPrereq>0</CitiesPrereq> 
+			<LevelPrereq>0</LevelPrereq> 
+			<CultureRateModifier>0</CultureRateModifier> 
+			<GlobalCultureRateModifier>0</GlobalCultureRateModifier> 
+			<GreatPeopleRateModifier>0</GreatPeopleRateModifier> 
+			<GlobalGreatPeopleRateModifier>0</GlobalGreatPeopleRateModifier> 
+			<GreatGeneralRateModifier>0</GreatGeneralRateModifier> 
+			<GreatPersonExpendGold>0</GreatPersonExpendGold> 
+			<GoldenAgeModifier>0</GoldenAgeModifier> 
+			<UnitUpgradeCostMod>0</UnitUpgradeCostMod> 
+			<Experience>0</Experience> 
+			<GlobalExperience>0</GlobalExperience> 
+			<FoodKept>0</FoodKept> 
+			<Airlift>false</Airlift> 
+			<AirModifier>0</AirModifier> 
+			<NukeModifier>0</NukeModifier> 
+			<NukeExplosionRand>0</NukeExplosionRand> 
+			<HealRateChange>0</HealRateChange> 
+			<Happiness>0</Happiness> 
+			<UnmoddedHappiness>0</UnmoddedHappiness> 
+			<UnhappinessModifier>0</UnhappinessModifier> 
+			<HappinessPerCity>0</HappinessPerCity> 
+			<HappinessPerXPolicies>0</HappinessPerXPolicies> 
+			<CityCountUnhappinessMod>0</CityCountUnhappinessMod> 
+			<NoOccupiedUnhappiness>false</NoOccupiedUnhappiness> 
+			<WorkerSpeedModifier>0</WorkerSpeedModifier> 
+			<MilitaryProductionModifier>0</MilitaryProductionModifier> 
+			<SpaceProductionModifier>0</SpaceProductionModifier> 
+			<GlobalSpaceProductionModifier>0</GlobalSpaceProductionModifier> 
+			<BuildingProductionModifier>0</BuildingProductionModifier> 
+			<WonderProductionModifier>0</WonderProductionModifier> 
+			<CityConnectionTradeRouteModifier>0</CityConnectionTradeRouteModifier> 
+			<CapturePlunderModifier>0</CapturePlunderModifier> 
+			<PolicyCostModifier>0</PolicyCostModifier> 
+			<PlotCultureCostModifier>0</PlotCultureCostModifier> 
+			<GlobalPlotCultureCostModifier>0</GlobalPlotCultureCostModifier> 
+			<PlotBuyCostModifier>0</PlotBuyCostModifier> 
+			<GlobalPlotBuyCostModifier>0</GlobalPlotBuyCostModifier> 
+			<GlobalPopulationChange>0</GlobalPopulationChange> 
+			<TechShare>0</TechShare> 
+			<FreeTechs>0</FreeTechs> 
+			<FreePolicies>0</FreePolicies> 
+			<FreeGreatPeople>0</FreeGreatPeople> 
+			<MedianTechPercentChange>0</MedianTechPercentChange> 
+			<Gold>0</Gold> 
+			<AllowsRangeStrike>false</AllowsRangeStrike> 
+			<Espionage>false</Espionage> 
+			<AllowsFoodTradeRoutes>false</AllowsFoodTradeRoutes> 
+			<AllowsProductionTradeRoutes>false</AllowsProductionTradeRoutes> 
+			<Defense>0</Defense> 
+			<ExtraCityHitPoints>0</ExtraCityHitPoints> 
+			<GlobalDefenseMod>0</GlobalDefenseMod> 
+			<MinorFriendshipChange>0</MinorFriendshipChange> 
+			<VictoryPoints>0</VictoryPoints> 
+			<ExtraMissionarySpreads>0</ExtraMissionarySpreads> 
+			<ReligiousPressureModifier>0</ReligiousPressureModifier> 
+			<EspionageModifier>0</EspionageModifier> 
+			<GlobalEspionageModifier>0</GlobalEspionageModifier> 
+			<ExtraSpies>0</ExtraSpies> 
+			<SpyRankChange>0</SpyRankChange> 
+			<InstantSpyRankChange>0</InstantSpyRankChange> 
+			<TradeRouteRecipientBonus>0</TradeRouteRecipientBonus> 
+			<TradeRouteTargetBonus>0</TradeRouteTargetBonus> 
+			<NumTradeRouteBonus>0</NumTradeRouteBonus> 
+			<LandmarksTourismPercent>0</LandmarksTourismPercent> 
+			<InstantMilitaryIncrease>0</InstantMilitaryIncrease> 
+			<GreatWorksTourismModifier>0</GreatWorksTourismModifier> 
+			<XBuiltTriggersIdeologyChoice>0</XBuiltTriggersIdeologyChoice> 
+			<TradeRouteSeaDistanceModifier>0</TradeRouteSeaDistanceModifier> 
+			<TradeRouteSeaGoldBonus>0</TradeRouteSeaGoldBonus> 
+			<TradeRouteLandDistanceModifier>0</TradeRouteLandDistanceModifier> 
+			<TradeRouteLandGoldBonus>0</TradeRouteLandGoldBonus> 
+			<CityStateTradeRouteProductionModifier>0</CityStateTradeRouteProductionModifier> 
+			<GreatScientistBeakerModifier>0</GreatScientistBeakerModifier> 
+			<BuildingClass>BUILDINGCLASS_LUXB_SEAPRODUCTION</BuildingClass> 
+			<TechEnhancedTourism>0</TechEnhancedTourism> 
+			<SpecialistCount>0</SpecialistCount> 
+			<GreatWorkCount>-1</GreatWorkCount> 
+			<SpecialistExtraCulture>0</SpecialistExtraCulture> 
+			<GreatPeopleRateChange>0</GreatPeopleRateChange> 
+			<ExtraLeagueVotes>0</ExtraLeagueVotes> 
+			<CityWall>false</CityWall> 
+			<DisplayPosition>0</DisplayPosition> 
+			<PortraitIndex>19</PortraitIndex> 
+			<WonderSplashAnchor>R,T</WonderSplashAnchor> 
+			<IconAtlas>BW_ATLAS_1</IconAtlas> 
+			<ArtInfoCulturalVariation>false</ArtInfoCulturalVariation> 
+			<ArtInfoEraVariation>false</ArtInfoEraVariation> 
+			<ArtInfoRandomVariation>false</ArtInfoRandomVariation> 
+			<AddsFreshWater>0</AddsFreshWater> 
+			<PurchaseOnly>0</PurchaseOnly> 
+			<CityWorkingChange>0</CityWorkingChange> 
+			<GlobalCityWorkingChange>0</GlobalCityWorkingChange> 
+			<GreatWorkYieldType>YIELD_CULTURE</GreatWorkYieldType> 
+			<GlobalConversionModifier>0</GlobalConversionModifier> 
+			<ConversionModifier>0</ConversionModifier> 
+		</Row>
+		<Row> 
+			<ID>798</ID> 
 			<Type>BUILDING_CONQUEROR_ORDER</Type> 
 			<Description>Conqueror's Order</Description> 
 			<GoldMaintenance>0</GoldMaintenance> 
@@ -148155,7 +148347,7 @@
 			<ConversionModifier>0</ConversionModifier> 
 		</Row>
 		<Row> 
-			<ID>798</ID> 
+			<ID>799</ID> 
 			<Type>BUILDING_ETHIC_ALLIES</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_ALLIES</Description> 
 			<Help>TXT_KEY_BUILDING_ETHIC_ALLIES</Help> 
@@ -148291,7 +148483,7 @@
 			<ConversionModifier>0</ConversionModifier> 
 		</Row>
 		<Row> 
-			<ID>799</ID> 
+			<ID>800</ID> 
 			<Type>BUILDING_ETHIC_ALLIES_VOTES</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_ALLIES_VOTES</Description> 
 			<Help>TXT_KEY_BUILDING_ETHIC_ALLIES_VOTES</Help> 
@@ -148427,7 +148619,7 @@
 			<ConversionModifier>0</ConversionModifier> 
 		</Row>
 		<Row> 
-			<ID>800</ID> 
+			<ID>801</ID> 
 			<Type>BUILDING_ETHIC_BORDERS</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_BORDERS</Description> 
 			<Help>TXT_KEY_BUILDING_ETHIC_BORDERS</Help> 
@@ -148563,7 +148755,7 @@
 			<ConversionModifier>0</ConversionModifier> 
 		</Row>
 		<Row> 
-			<ID>801</ID> 
+			<ID>802</ID> 
 			<Type>BUILDING_ETHIC_LEAN</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_LEAN</Description> 
 			<Help>TXT_KEY_BUILDING_ETHIC_LEAN</Help> 
@@ -148699,7 +148891,7 @@
 			<ConversionModifier>0</ConversionModifier> 
 		</Row>
 		<Row> 
-			<ID>802</ID> 
+			<ID>803</ID> 
 			<Type>BUILDING_ETHIC_MOST_SCIENCE</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_MOST_SCIENCE</Description> 
 			<Help>TXT_KEY_BUILDING_ETHIC_MOST_SCIENCE</Help> 
@@ -148835,7 +149027,7 @@
 			<ConversionModifier>0</ConversionModifier> 
 		</Row>
 		<Row> 
-			<ID>803</ID> 
+			<ID>804</ID> 
 			<Type>BUILDING_ETHIC_MOST_CULTURE</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_MOST_CULTURE</Description> 
 			<Help>TXT_KEY_BUILDING_ETHIC_MOST_CULTURE</Help> 
@@ -148971,7 +149163,7 @@
 			<ConversionModifier>0</ConversionModifier> 
 		</Row>
 		<Row> 
-			<ID>804</ID> 
+			<ID>805</ID> 
 			<Type>BUILDING_ETHIC_MOST_GOLD</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_MOST_GOLD</Description> 
 			<Help>TXT_KEY_BUILDING_ETHIC_MOST_GOLD</Help> 
@@ -149107,7 +149299,7 @@
 			<ConversionModifier>0</ConversionModifier> 
 		</Row>
 		<Row> 
-			<ID>805</ID> 
+			<ID>806</ID> 
 			<Type>BUILDING_ETHIC_MOST_FAITH</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_MOST_FAITH</Description> 
 			<Help>TXT_KEY_BUILDING_ETHIC_MOST_FAITH</Help> 
@@ -149243,7 +149435,7 @@
 			<ConversionModifier>0</ConversionModifier> 
 		</Row>
 		<Row> 
-			<ID>806</ID> 
+			<ID>807</ID> 
 			<Type>BUILDING_ETHIC_MOST_HAPPY</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_MOST_HAPPY</Description> 
 			<Help>TXT_KEY_BUILDING_ETHIC_MOST_HAPPY</Help> 
@@ -149379,7 +149571,7 @@
 			<ConversionModifier>0</ConversionModifier> 
 		</Row>
 		<Row> 
-			<ID>807</ID> 
+			<ID>808</ID> 
 			<Type>BUILDING_ETHIC_MOST_TECHS</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_MOST_TECHS</Description> 
 			<Help>TXT_KEY_BUILDING_ETHIC_MOST_TECHS</Help> 
@@ -149515,7 +149707,7 @@
 			<ConversionModifier>0</ConversionModifier> 
 		</Row>
 		<Row> 
-			<ID>808</ID> 
+			<ID>809</ID> 
 			<Type>BUILDING_ETHIC_LUXURIES</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_LUXURIES</Description> 
 			<Help>TXT_KEY_BUILDING_ETHIC_LUXURIES</Help> 
@@ -149651,7 +149843,7 @@
 			<ConversionModifier>0</ConversionModifier> 
 		</Row>
 		<Row> 
-			<ID>809</ID> 
+			<ID>810</ID> 
 			<Type>BUILDING_ETHIC_WONDERS</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_WONDERS</Description> 
 			<Help>TXT_KEY_BUILDING_ETHIC_WONDERS</Help> 
@@ -149787,7 +149979,7 @@
 			<ConversionModifier>0</ConversionModifier> 
 		</Row>
 		<Row> 
-			<ID>810</ID> 
+			<ID>811</ID> 
 			<Type>BUILDING_ETHIC_RADIANCE</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_RADIANCE</Description> 
 			<Help>TXT_KEY_BUILDING_ETHIC_RADIANCE</Help> 
@@ -149923,7 +150115,7 @@
 			<ConversionModifier>0</ConversionModifier> 
 		</Row>
 		<Row> 
-			<ID>811</ID> 
+			<ID>812</ID> 
 			<Type>BUILDING_ETHIC_LONG_PEACE</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_LONG_PEACE</Description> 
 			<Help>TXT_KEY_BUILDING_ETHIC_LONG_PEACE</Help> 
@@ -150059,7 +150251,7 @@
 			<ConversionModifier>0</ConversionModifier> 
 		</Row>
 		<Row> 
-			<ID>812</ID> 
+			<ID>813</ID> 
 			<Type>BUILDING_ETHIC_NO_CONQUEST</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_NO_CONQUEST</Description> 
 			<Help>TXT_KEY_BUILDING_ETHIC_NO_CONQUEST</Help> 
@@ -150195,7 +150387,7 @@
 			<ConversionModifier>0</ConversionModifier> 
 		</Row>
 		<Row> 
-			<ID>813</ID> 
+			<ID>814</ID> 
 			<Type>BUILDING_ETHIC_CONQUEROR</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_CONQUEROR</Description> 
 			<Help>TXT_KEY_BUILDING_ETHIC_CONQUEROR</Help> 
@@ -150331,7 +150523,7 @@
 			<ConversionModifier>0</ConversionModifier> 
 		</Row>
 		<Row> 
-			<ID>814</ID> 
+			<ID>815</ID> 
 			<Type>BUILDING_ETHIC_PARIAH</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_PARIAH</Description> 
 			<Help>TXT_KEY_BUILDING_ETHIC_PARIAH</Help> 
@@ -150467,7 +150659,7 @@
 			<ConversionModifier>0</ConversionModifier> 
 		</Row>
 		<Row> 
-			<ID>815</ID> 
+			<ID>816</ID> 
 			<Type>BUILDING_ETHIC_WARMONGER</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_WARMONGER</Description> 
 			<Help>TXT_KEY_BUILDING_ETHIC_WARMONGER</Help> 
@@ -150603,7 +150795,7 @@
 			<ConversionModifier>0</ConversionModifier> 
 		</Row>
 		<Row> 
-			<ID>816</ID> 
+			<ID>817</ID> 
 			<Type>BUILDING_ETHIC_UNFRIENDLY</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_UNFRIENDLY</Description> 
 			<Help>TXT_KEY_BUILDING_ETHIC_UNFRIENDLY</Help> 
@@ -150739,7 +150931,7 @@
 			<ConversionModifier>0</ConversionModifier> 
 		</Row>
 		<Row> 
-			<ID>817</ID> 
+			<ID>818</ID> 
 			<Type>BUILDING_ETHIC_BACKWATER</Type> 
 			<Description>TXT_KEY_BUILDING_ETHIC_BACKWATER</Description> 
 			<Help>TXT_KEY_BUILDING_ETHIC_BACKWATER</Help> 
@@ -183067,7 +183259,7 @@
 		</Row>
 		<Row> 
 			<Name>HAPPINESS_PER_EXTRA_LUXURY</Name> 
-			<Value>4</Value> 
+			<Value>8</Value> 
 		</Row>
 		<Row> 
 			<Name>UNHAPPINESS_PER_POPULATION</Name> 
@@ -183823,7 +184015,7 @@
 		</Row>
 		<Row> 
 			<Name>MAX_BARBARIANS_FROM_CAMP_NEARBY</Name> 
-			<Value>1</Value> 
+			<Value>2</Value> 
 		</Row>
 		<Row> 
 			<Name>MAX_BARBARIANS_FROM_CAMP_NEARBY_RANGE</Name> 
@@ -184291,11 +184483,11 @@
 		</Row>
 		<Row> 
 			<Name>EXPERIENCE_ATTACKING_UNIT_MELEE</Name> 
-			<Value>5</Value> 
+			<Value>2</Value> 
 		</Row>
 		<Row> 
 			<Name>EXPERIENCE_DEFENDING_UNIT_MELEE</Name> 
-			<Value>4</Value> 
+			<Value>2</Value> 
 		</Row>
 		<Row> 
 			<Name>EXPERIENCE_ATTACKING_UNIT_AIR</Name> 
@@ -184327,7 +184519,7 @@
 		</Row>
 		<Row> 
 			<Name>EXPERIENCE_ATTACKING_CITY_MELEE</Name> 
-			<Value>6</Value> 
+			<Value>2</Value> 
 		</Row>
 		<Row> 
 			<Name>EXPERIENCE_ATTACKING_CITY_RANGED</Name> 
@@ -184367,7 +184559,7 @@
 		</Row>
 		<Row> 
 			<Name>MAX_EXPERIENCE_PER_COMBAT</Name> 
-			<Value>20</Value> 
+			<Value>4</Value> 
 		</Row>
 		<Row> 
 			<Name>CRAMPED_RANGE_FROM_CITY</Name> 
@@ -218880,6 +219072,128 @@
 			<CultureBombRadius>0</CultureBombRadius> 
 			<RequiresXAdjacentLand>-1</RequiresXAdjacentLand> 
 			<PortraitIndex>-1</PortraitIndex> 
+			<AddsFreshWater>0</AddsFreshWater> 
+			<MountainsMakesValid>0</MountainsMakesValid> 
+			<NoFollowup>0</NoFollowup> 
+			<MakesPassable>0</MakesPassable> 
+			<AllowsRebaseTo>0</AllowsRebaseTo> 
+			<AllowsAirliftFrom>0</AllowsAirliftFrom> 
+			<AllowsAirliftTo>0</AllowsAirliftTo> 
+			<AdditionalUnits>0</AdditionalUnits> 
+		</Row>
+		<Row> 
+			<ID>70</ID> 
+			<Type>IMPROVEMENT_DW_CLOUD</Type> 
+			<Description>TXT_KEY_DW_CLOUD</Description> 
+			<ArtDefineTag>ART_DEF_IMPROVEMENT_DW_CLOUD</ArtDefineTag> 
+			<SpecificCivRequired>false</SpecificCivRequired> 
+			<HillsMakesValid>false</HillsMakesValid> 
+			<FreshWaterMakesValid>false</FreshWaterMakesValid> 
+			<RiverSideMakesValid>false</RiverSideMakesValid> 
+			<NoFreshWater>false</NoFreshWater> 
+			<RequiresFlatlands>false</RequiresFlatlands> 
+			<RequiresFlatlandsOrFreshWater>false</RequiresFlatlandsOrFreshWater> 
+			<RequiresFeature>false</RequiresFeature> 
+			<RequiresImprovement>false</RequiresImprovement> 
+			<RemovesResource>false</RemovesResource> 
+			<PromptWhenComplete>false</PromptWhenComplete> 
+			<Coastal>false</Coastal> 
+			<Water>false</Water> 
+			<DestroyedWhenPillaged>false</DestroyedWhenPillaged> 
+			<DisplacePillager>false</DisplacePillager> 
+			<BuildableOnResources>false</BuildableOnResources> 
+			<BarbarianCamp>false</BarbarianCamp> 
+			<Goody>false</Goody> 
+			<Permanent>false</Permanent> 
+			<OutsideBorders>true</OutsideBorders> 
+			<InAdjacentFriendly>false</InAdjacentFriendly> 
+			<IgnoreOwnership>true</IgnoreOwnership> 
+			<OnlyCityStateTerritory>false</OnlyCityStateTerritory> 
+			<GraphicalOnly>true</GraphicalOnly> 
+			<CreatedByGreatPerson>false</CreatedByGreatPerson> 
+			<NoTwoAdjacent>false</NoTwoAdjacent> 
+			<AdjacentLuxury>false</AdjacentLuxury> 
+			<AllowsWalkWater>false</AllowsWalkWater> 
+			<CultureAdjacentSameType>0</CultureAdjacentSameType> 
+			<TilesPerGoody>0</TilesPerGoody> 
+			<GoodyRange>0</GoodyRange> 
+			<FeatureGrowth>0</FeatureGrowth> 
+			<UpgradeTime>0</UpgradeTime> 
+			<RiverSideUpgradeMod>0</RiverSideUpgradeMod> 
+			<CoastalLandUpgradeMod>0</CoastalLandUpgradeMod> 
+			<HillsUpgradeMod>0</HillsUpgradeMod> 
+			<FreshWaterUpgradeMod>0</FreshWaterUpgradeMod> 
+			<DefenseModifier>0</DefenseModifier> 
+			<NearbyEnemyDamage>0</NearbyEnemyDamage> 
+			<PillageGold>0</PillageGold> 
+			<ResourceExtractionMod>0</ResourceExtractionMod> 
+			<LuxuryCopiesSiphonedFromMinor>0</LuxuryCopiesSiphonedFromMinor> 
+			<GoldMaintenance>0</GoldMaintenance> 
+			<CultureBombRadius>0</CultureBombRadius> 
+			<RequiresXAdjacentLand>-1</RequiresXAdjacentLand> 
+			<PortraitIndex>0</PortraitIndex> 
+			<IconAtlas>TERRAIN_ATLAS</IconAtlas> 
+			<AddsFreshWater>0</AddsFreshWater> 
+			<MountainsMakesValid>0</MountainsMakesValid> 
+			<NoFollowup>0</NoFollowup> 
+			<MakesPassable>0</MakesPassable> 
+			<AllowsRebaseTo>0</AllowsRebaseTo> 
+			<AllowsAirliftFrom>0</AllowsAirliftFrom> 
+			<AllowsAirliftTo>0</AllowsAirliftTo> 
+			<AdditionalUnits>0</AdditionalUnits> 
+		</Row>
+		<Row> 
+			<ID>71</ID> 
+			<Type>IMPROVEMENT_DW_BIG</Type> 
+			<Description>TXT_KEY_DW_CLOUD</Description> 
+			<ArtDefineTag>ART_DEF_IMPROVEMENT_DW_BIG</ArtDefineTag> 
+			<SpecificCivRequired>false</SpecificCivRequired> 
+			<HillsMakesValid>false</HillsMakesValid> 
+			<FreshWaterMakesValid>false</FreshWaterMakesValid> 
+			<RiverSideMakesValid>false</RiverSideMakesValid> 
+			<NoFreshWater>false</NoFreshWater> 
+			<RequiresFlatlands>false</RequiresFlatlands> 
+			<RequiresFlatlandsOrFreshWater>false</RequiresFlatlandsOrFreshWater> 
+			<RequiresFeature>false</RequiresFeature> 
+			<RequiresImprovement>false</RequiresImprovement> 
+			<RemovesResource>false</RemovesResource> 
+			<PromptWhenComplete>false</PromptWhenComplete> 
+			<Coastal>false</Coastal> 
+			<Water>false</Water> 
+			<DestroyedWhenPillaged>false</DestroyedWhenPillaged> 
+			<DisplacePillager>false</DisplacePillager> 
+			<BuildableOnResources>false</BuildableOnResources> 
+			<BarbarianCamp>false</BarbarianCamp> 
+			<Goody>false</Goody> 
+			<Permanent>false</Permanent> 
+			<OutsideBorders>true</OutsideBorders> 
+			<InAdjacentFriendly>false</InAdjacentFriendly> 
+			<IgnoreOwnership>true</IgnoreOwnership> 
+			<OnlyCityStateTerritory>false</OnlyCityStateTerritory> 
+			<GraphicalOnly>true</GraphicalOnly> 
+			<CreatedByGreatPerson>false</CreatedByGreatPerson> 
+			<NoTwoAdjacent>false</NoTwoAdjacent> 
+			<AdjacentLuxury>false</AdjacentLuxury> 
+			<AllowsWalkWater>false</AllowsWalkWater> 
+			<CultureAdjacentSameType>0</CultureAdjacentSameType> 
+			<TilesPerGoody>0</TilesPerGoody> 
+			<GoodyRange>0</GoodyRange> 
+			<FeatureGrowth>0</FeatureGrowth> 
+			<UpgradeTime>0</UpgradeTime> 
+			<RiverSideUpgradeMod>0</RiverSideUpgradeMod> 
+			<CoastalLandUpgradeMod>0</CoastalLandUpgradeMod> 
+			<HillsUpgradeMod>0</HillsUpgradeMod> 
+			<FreshWaterUpgradeMod>0</FreshWaterUpgradeMod> 
+			<DefenseModifier>0</DefenseModifier> 
+			<NearbyEnemyDamage>0</NearbyEnemyDamage> 
+			<PillageGold>0</PillageGold> 
+			<ResourceExtractionMod>0</ResourceExtractionMod> 
+			<LuxuryCopiesSiphonedFromMinor>0</LuxuryCopiesSiphonedFromMinor> 
+			<GoldMaintenance>0</GoldMaintenance> 
+			<CultureBombRadius>0</CultureBombRadius> 
+			<RequiresXAdjacentLand>-1</RequiresXAdjacentLand> 
+			<PortraitIndex>0</PortraitIndex> 
+			<IconAtlas>TERRAIN_ATLAS</IconAtlas> 
 			<AddsFreshWater>0</AddsFreshWater> 
 			<MountainsMakesValid>0</MountainsMakesValid> 
 			<NoFollowup>0</NoFollowup> 
@@ -282522,7 +282836,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_WHALE</ArtDefineTag> 
 			<TechCityTrade>TECH_FISHERY</TechCityTrade> 
-			<Happiness>4</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -282562,7 +282876,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_PEARLS</ArtDefineTag> 
 			<TechCityTrade>TECH_FISHERY</TechCityTrade> 
-			<Happiness>12</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -282643,7 +282957,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_SILVER</ArtDefineTag> 
 			<TechCityTrade>TECH_BRONZE_WORKING</TechCityTrade> 
-			<Happiness>12</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -282684,7 +282998,7 @@
 			<ArtDefineTag>ART_DEF_RESOURCE_GEMS</ArtDefineTag> 
 			<AltArtDefineTag>ART_DEF_RESOURCE_GEMS</AltArtDefineTag> 
 			<TechCityTrade>TECH_BRONZE_WORKING</TechCityTrade> 
-			<Happiness>12</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -282807,7 +283121,7 @@
 			<ArtDefineTag>ART_DEF_RESOURCE_FURS</ArtDefineTag> 
 			<AltArtDefineTag>ART_DEF_RESOURCE_FURS_HILL</AltArtDefineTag> 
 			<TechCityTrade>TECH_HUNTING</TechCityTrade> 
-			<Happiness>12</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -282847,7 +283161,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_DYE</ArtDefineTag> 
 			<TechCityTrade>TECH_CALENDAR</TechCityTrade> 
-			<Happiness>12</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -282967,7 +283281,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_SUGAR</ArtDefineTag> 
 			<TechCityTrade>TECH_CALENDAR</TechCityTrade> 
-			<Happiness>12</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -283007,7 +283321,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_COTTON</ArtDefineTag> 
 			<TechCityTrade>TECH_CALENDAR</TechCityTrade> 
-			<Happiness>12</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -283047,7 +283361,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_WINE</ArtDefineTag> 
 			<TechCityTrade>TECH_CALENDAR</TechCityTrade> 
-			<Happiness>12</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -283087,7 +283401,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_INCENSE</ArtDefineTag> 
 			<TechCityTrade>TECH_CALENDAR</TechCityTrade> 
-			<Happiness>12</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -283207,7 +283521,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_COPPER</ArtDefineTag> 
 			<TechCityTrade>TECH_BRONZE_WORKING</TechCityTrade> 
-			<Happiness>12</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -283247,7 +283561,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_SALT</ArtDefineTag> 
 			<TechCityTrade>TECH_BRONZE_WORKING</TechCityTrade> 
-			<Happiness>12</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -283287,7 +283601,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_CRAB</ArtDefineTag> 
 			<TechCityTrade>TECH_FISHERY</TechCityTrade> 
-			<Happiness>12</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -283327,7 +283641,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_TRUFFLES</ArtDefineTag> 
 			<TechCityTrade>TECH_HUNTING</TechCityTrade> 
-			<Happiness>12</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -283367,7 +283681,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_CITRUS</ArtDefineTag> 
 			<TechCityTrade>TECH_CALENDAR</TechCityTrade> 
-			<Happiness>12</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -283449,7 +283763,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_FUR</ArtDefineTag> 
 			<CivilizationType>CIVILIZATION_INDONESIA</CivilizationType> 
-			<Happiness>4</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -283490,7 +283804,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_FUR</ArtDefineTag> 
 			<CivilizationType>CIVILIZATION_INDONESIA</CivilizationType> 
-			<Happiness>4</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -283531,7 +283845,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_FUR</ArtDefineTag> 
 			<CivilizationType>CIVILIZATION_INDONESIA</CivilizationType> 
-			<Happiness>4</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -283936,7 +284250,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_TEA</ArtDefineTag> 
 			<TechCityTrade>TECH_CALENDAR</TechCityTrade> 
-			<Happiness>12</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -283976,7 +284290,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_TOBACCO</ArtDefineTag> 
 			<TechCityTrade>TECH_CALENDAR</TechCityTrade> 
-			<Happiness>12</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -284016,7 +284330,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_AMBER</ArtDefineTag> 
 			<TechCityTrade>TECH_BRONZE_WORKING</TechCityTrade> 
-			<Happiness>12</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -284056,7 +284370,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_JADE</ArtDefineTag> 
 			<TechCityTrade>TECH_BRONZE_WORKING</TechCityTrade> 
-			<Happiness>12</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -284096,7 +284410,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_OLIVE</ArtDefineTag> 
 			<TechCityTrade>TECH_CALENDAR</TechCityTrade> 
-			<Happiness>12</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -284176,7 +284490,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_CORAL</ArtDefineTag> 
 			<TechCityTrade>TECH_FISHERY</TechCityTrade> 
-			<Happiness>12</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -284216,7 +284530,7 @@
 			<ResourceClassType>RESOURCECLASS_LUXURY</ResourceClassType> 
 			<ArtDefineTag>ART_DEF_RESOURCE_LAPIS</ArtDefineTag> 
 			<TechCityTrade>TECH_BRONZE_WORKING</TechCityTrade> 
-			<Happiness>12</Happiness> 
+			<Happiness>16</Happiness> 
 			<WonderProductionMod>0</WonderProductionMod> 
 			<StartingResourceQuantity>0</StartingResourceQuantity> 
 			<AITradeModifier>0</AITradeModifier> 
@@ -361455,6 +361769,302 @@
 			<HeavyCharge>false</HeavyCharge> 
 			<PediaType>PEDIA_ATTRIBUTES</PediaType> 
 			<PediaEntry>TXT_KEY_PROMOTION_CONQUEROR_SIEGE</PediaEntry> 
+			<IgnoreTerrainDamage>0</IgnoreTerrainDamage> 
+			<IgnoreFeatureDamage>0</IgnoreFeatureDamage> 
+			<ExtraTerrainDamage>0</ExtraTerrainDamage> 
+			<ExtraFeatureDamage>0</ExtraFeatureDamage> 
+			<AuraRangeChange>0</AuraRangeChange> 
+			<AuraEffectChange>0</AuraEffectChange> 
+			<CanCrossIce>0</CanCrossIce> 
+			<CanCrossMountains>0</CanCrossMountains> 
+			<CanCrossOceans>0</CanCrossOceans> 
+			<EmbarkedDeepWater>0</EmbarkedDeepWater> 
+			<GGFromBarbarians>0</GGFromBarbarians> 
+			<NearbyImprovementCombatBonus>0</NearbyImprovementCombatBonus> 
+			<NearbyImprovementBonusRange>0</NearbyImprovementBonusRange> 
+			<CombatBonusImprovement>-1</CombatBonusImprovement> 
+			<ReconChange>0</ReconChange> 
+			<MaxHitPointsChange>0</MaxHitPointsChange> 
+			<MaxHitPointsModifier>0</MaxHitPointsModifier> 
+			<NoSupply>0</NoSupply> 
+		</Row>
+		<Row> 
+			<ID>573</ID> 
+			<Type>PROMOTION_DW_CLOUD</Type> 
+			<Description>TXT_KEY_PROMOTION_DW_CLOUD</Description> 
+			<Help>TXT_KEY_PROMOTION_DW_CLOUD_HELP</Help> 
+			<PortraitIndex>59</PortraitIndex> 
+			<IconAtlas>ABILITY_ATLAS</IconAtlas> 
+			<HotKeyPriority>0</HotKeyPriority> 
+			<HotKeyPriorityAlt>0</HotKeyPriorityAlt> 
+			<OrderPriority>0</OrderPriority> 
+			<AltDown>false</AltDown> 
+			<AltDownAlt>false</AltDownAlt> 
+			<ShiftDown>false</ShiftDown> 
+			<ShiftDownAlt>false</ShiftDownAlt> 
+			<CtrlDown>false</CtrlDown> 
+			<CtrlDownAlt>false</CtrlDownAlt> 
+			<Sound>AS2D_IF_LEVELUP</Sound> 
+			<CannotBeChosen>true</CannotBeChosen> 
+			<LostWithUpgrade>false</LostWithUpgrade> 
+			<NotWithUpgrade>false</NotWithUpgrade> 
+			<InstaHeal>false</InstaHeal> 
+			<Leader>false</Leader> 
+			<Blitz>false</Blitz> 
+			<Amphib>false</Amphib> 
+			<River>false</River> 
+			<EnemyRoute>false</EnemyRoute> 
+			<RivalTerritory>false</RivalTerritory> 
+			<MustSetUpToRangedAttack>false</MustSetUpToRangedAttack> 
+			<RangedSupportFire>false</RangedSupportFire> 
+			<CanMoveAfterAttacking>false</CanMoveAfterAttacking> 
+			<AlwaysHeal>false</AlwaysHeal> 
+			<HealOutsideFriendly>false</HealOutsideFriendly> 
+			<HillsDoubleMove>false</HillsDoubleMove> 
+			<RoughTerrainEndsTurn>false</RoughTerrainEndsTurn> 
+			<IgnoreTerrainCost>false</IgnoreTerrainCost> 
+			<HoveringUnit>false</HoveringUnit> 
+			<FlatMovementCost>false</FlatMovementCost> 
+			<CanMoveImpassable>false</CanMoveImpassable> 
+			<NoCapture>false</NoCapture> 
+			<OnlyDefensive>false</OnlyDefensive> 
+			<NoDefensiveBonus>false</NoDefensiveBonus> 
+			<NukeImmune>false</NukeImmune> 
+			<HiddenNationality>false</HiddenNationality> 
+			<AlwaysHostile>false</AlwaysHostile> 
+			<NoRevealMap>false</NoRevealMap> 
+			<Recon>false</Recon> 
+			<CanMoveAllTerrain>false</CanMoveAllTerrain> 
+			<FreePillageMoves>false</FreePillageMoves> 
+			<AirSweepCapable>false</AirSweepCapable> 
+			<AllowsEmbarkation>false</AllowsEmbarkation> 
+			<EmbarkedAllWater>false</EmbarkedAllWater> 
+			<HealIfDestroyExcludesBarbarians>false</HealIfDestroyExcludesBarbarians> 
+			<RangeAttackIgnoreLOS>false</RangeAttackIgnoreLOS> 
+			<CityAttackOnly>false</CityAttackOnly> 
+			<CaptureDefeatedEnemy>false</CaptureDefeatedEnemy> 
+			<HealOnPillage>false</HealOnPillage> 
+			<IgnoreGreatGeneralBenefit>false</IgnoreGreatGeneralBenefit> 
+			<IgnoreZOC>false</IgnoreZOC> 
+			<HasPostCombatPromotions>false</HasPostCombatPromotions> 
+			<PostCombatPromotionsExclusive>false</PostCombatPromotionsExclusive> 
+			<RangedAttackModifier>0</RangedAttackModifier> 
+			<InterceptionCombatModifier>0</InterceptionCombatModifier> 
+			<InterceptionDefenseDamageModifier>0</InterceptionDefenseDamageModifier> 
+			<AirSweepCombatModifier>0</AirSweepCombatModifier> 
+			<ExtraAttacks>0</ExtraAttacks> 
+			<ExtraNavalMovement>0</ExtraNavalMovement> 
+			<VisibilityChange>0</VisibilityChange> 
+			<MovesChange>-1</MovesChange> 
+			<MoveDiscountChange>0</MoveDiscountChange> 
+			<RangeChange>0</RangeChange> 
+			<InterceptChanceChange>0</InterceptChanceChange> 
+			<NumInterceptionChange>0</NumInterceptionChange> 
+			<EvasionChange>0</EvasionChange> 
+			<CargoChange>0</CargoChange> 
+			<EnemyHealChange>0</EnemyHealChange> 
+			<NeutralHealChange>0</NeutralHealChange> 
+			<FriendlyHealChange>0</FriendlyHealChange> 
+			<SameTileHealChange>0</SameTileHealChange> 
+			<AdjacentTileHealChange>0</AdjacentTileHealChange> 
+			<EnemyDamageChance>0</EnemyDamageChance> 
+			<NeutralDamageChance>0</NeutralDamageChance> 
+			<EnemyDamage>0</EnemyDamage> 
+			<NeutralDamage>0</NeutralDamage> 
+			<CombatPercent>-20</CombatPercent> 
+			<CityAttack>0</CityAttack> 
+			<CityDefense>0</CityDefense> 
+			<RangedDefenseMod>0</RangedDefenseMod> 
+			<HillsAttack>0</HillsAttack> 
+			<HillsDefense>0</HillsDefense> 
+			<OpenAttack>0</OpenAttack> 
+			<OpenRangedAttackMod>0</OpenRangedAttackMod> 
+			<OpenDefense>0</OpenDefense> 
+			<RoughAttack>0</RoughAttack> 
+			<RoughRangedAttackMod>0</RoughRangedAttackMod> 
+			<RoughDefense>0</RoughDefense> 
+			<AttackFortifiedMod>0</AttackFortifiedMod> 
+			<AttackWoundedMod>0</AttackWoundedMod> 
+			<FlankAttackModifier>0</FlankAttackModifier> 
+			<NearbyEnemyCombatMod>0</NearbyEnemyCombatMod> 
+			<NearbyEnemyCombatRange>0</NearbyEnemyCombatRange> 
+			<UpgradeDiscount>0</UpgradeDiscount> 
+			<ExperiencePercent>0</ExperiencePercent> 
+			<AdjacentMod>0</AdjacentMod> 
+			<AttackMod>0</AttackMod> 
+			<DefenseMod>0</DefenseMod> 
+			<DropRange>0</DropRange> 
+			<GreatGeneral>false</GreatGeneral> 
+			<GreatAdmiral>false</GreatAdmiral> 
+			<GreatGeneralModifier>0</GreatGeneralModifier> 
+			<GreatGeneralReceivesMovement>false</GreatGeneralReceivesMovement> 
+			<GreatGeneralCombatModifier>0</GreatGeneralCombatModifier> 
+			<FriendlyLandsModifier>0</FriendlyLandsModifier> 
+			<FriendlyLandsAttackModifier>0</FriendlyLandsAttackModifier> 
+			<OutsideFriendlyLandsModifier>0</OutsideFriendlyLandsModifier> 
+			<HPHealedIfDestroyEnemy>0</HPHealedIfDestroyEnemy> 
+			<ExtraWithdrawal>0</ExtraWithdrawal> 
+			<EmbarkExtraVisibility>0</EmbarkExtraVisibility> 
+			<EmbarkDefenseModifier>0</EmbarkDefenseModifier> 
+			<CapitalDefenseModifier>0</CapitalDefenseModifier> 
+			<CapitalDefenseFalloff>0</CapitalDefenseFalloff> 
+			<CityAttackPlunderModifier>0</CityAttackPlunderModifier> 
+			<ReligiousStrengthLossRivalTerritory>0</ReligiousStrengthLossRivalTerritory> 
+			<TradeMissionInfluenceModifier>0</TradeMissionInfluenceModifier> 
+			<TradeMissionGoldModifier>0</TradeMissionGoldModifier> 
+			<GoldenAgeValueFromKills>0</GoldenAgeValueFromKills> 
+			<Sapper>false</Sapper> 
+			<HeavyCharge>false</HeavyCharge> 
+			<PediaType>PEDIA_ATTRIBUTES</PediaType> 
+			<PediaEntry>TXT_KEY_PROMOTION_DW_CLOUD</PediaEntry> 
+			<IgnoreTerrainDamage>0</IgnoreTerrainDamage> 
+			<IgnoreFeatureDamage>0</IgnoreFeatureDamage> 
+			<ExtraTerrainDamage>0</ExtraTerrainDamage> 
+			<ExtraFeatureDamage>0</ExtraFeatureDamage> 
+			<AuraRangeChange>0</AuraRangeChange> 
+			<AuraEffectChange>0</AuraEffectChange> 
+			<CanCrossIce>0</CanCrossIce> 
+			<CanCrossMountains>0</CanCrossMountains> 
+			<CanCrossOceans>0</CanCrossOceans> 
+			<EmbarkedDeepWater>0</EmbarkedDeepWater> 
+			<GGFromBarbarians>0</GGFromBarbarians> 
+			<NearbyImprovementCombatBonus>0</NearbyImprovementCombatBonus> 
+			<NearbyImprovementBonusRange>0</NearbyImprovementBonusRange> 
+			<CombatBonusImprovement>-1</CombatBonusImprovement> 
+			<ReconChange>0</ReconChange> 
+			<MaxHitPointsChange>0</MaxHitPointsChange> 
+			<MaxHitPointsModifier>0</MaxHitPointsModifier> 
+			<NoSupply>0</NoSupply> 
+		</Row>
+		<Row> 
+			<ID>574</ID> 
+			<Type>PROMOTION_DW_RANGE</Type> 
+			<Description>TXT_KEY_PROMOTION_DW_RANGE</Description> 
+			<Help>TXT_KEY_PROMOTION_DW_RANGE_HELP</Help> 
+			<PortraitIndex>59</PortraitIndex> 
+			<IconAtlas>ABILITY_ATLAS</IconAtlas> 
+			<HotKeyPriority>0</HotKeyPriority> 
+			<HotKeyPriorityAlt>0</HotKeyPriorityAlt> 
+			<OrderPriority>0</OrderPriority> 
+			<AltDown>false</AltDown> 
+			<AltDownAlt>false</AltDownAlt> 
+			<ShiftDown>false</ShiftDown> 
+			<ShiftDownAlt>false</ShiftDownAlt> 
+			<CtrlDown>false</CtrlDown> 
+			<CtrlDownAlt>false</CtrlDownAlt> 
+			<Sound>AS2D_IF_LEVELUP</Sound> 
+			<CannotBeChosen>true</CannotBeChosen> 
+			<LostWithUpgrade>false</LostWithUpgrade> 
+			<NotWithUpgrade>false</NotWithUpgrade> 
+			<InstaHeal>false</InstaHeal> 
+			<Leader>false</Leader> 
+			<Blitz>false</Blitz> 
+			<Amphib>false</Amphib> 
+			<River>false</River> 
+			<EnemyRoute>false</EnemyRoute> 
+			<RivalTerritory>false</RivalTerritory> 
+			<MustSetUpToRangedAttack>false</MustSetUpToRangedAttack> 
+			<RangedSupportFire>false</RangedSupportFire> 
+			<CanMoveAfterAttacking>false</CanMoveAfterAttacking> 
+			<AlwaysHeal>false</AlwaysHeal> 
+			<HealOutsideFriendly>false</HealOutsideFriendly> 
+			<HillsDoubleMove>false</HillsDoubleMove> 
+			<RoughTerrainEndsTurn>false</RoughTerrainEndsTurn> 
+			<IgnoreTerrainCost>false</IgnoreTerrainCost> 
+			<HoveringUnit>false</HoveringUnit> 
+			<FlatMovementCost>false</FlatMovementCost> 
+			<CanMoveImpassable>false</CanMoveImpassable> 
+			<NoCapture>false</NoCapture> 
+			<OnlyDefensive>false</OnlyDefensive> 
+			<NoDefensiveBonus>false</NoDefensiveBonus> 
+			<NukeImmune>false</NukeImmune> 
+			<HiddenNationality>false</HiddenNationality> 
+			<AlwaysHostile>false</AlwaysHostile> 
+			<NoRevealMap>false</NoRevealMap> 
+			<Recon>false</Recon> 
+			<CanMoveAllTerrain>false</CanMoveAllTerrain> 
+			<FreePillageMoves>false</FreePillageMoves> 
+			<AirSweepCapable>false</AirSweepCapable> 
+			<AllowsEmbarkation>false</AllowsEmbarkation> 
+			<EmbarkedAllWater>false</EmbarkedAllWater> 
+			<HealIfDestroyExcludesBarbarians>false</HealIfDestroyExcludesBarbarians> 
+			<RangeAttackIgnoreLOS>false</RangeAttackIgnoreLOS> 
+			<CityAttackOnly>false</CityAttackOnly> 
+			<CaptureDefeatedEnemy>false</CaptureDefeatedEnemy> 
+			<HealOnPillage>false</HealOnPillage> 
+			<IgnoreGreatGeneralBenefit>false</IgnoreGreatGeneralBenefit> 
+			<IgnoreZOC>false</IgnoreZOC> 
+			<HasPostCombatPromotions>false</HasPostCombatPromotions> 
+			<PostCombatPromotionsExclusive>false</PostCombatPromotionsExclusive> 
+			<RangedAttackModifier>0</RangedAttackModifier> 
+			<InterceptionCombatModifier>0</InterceptionCombatModifier> 
+			<InterceptionDefenseDamageModifier>0</InterceptionDefenseDamageModifier> 
+			<AirSweepCombatModifier>0</AirSweepCombatModifier> 
+			<ExtraAttacks>0</ExtraAttacks> 
+			<ExtraNavalMovement>0</ExtraNavalMovement> 
+			<VisibilityChange>0</VisibilityChange> 
+			<MovesChange>0</MovesChange> 
+			<MoveDiscountChange>0</MoveDiscountChange> 
+			<RangeChange>-1</RangeChange> 
+			<InterceptChanceChange>0</InterceptChanceChange> 
+			<NumInterceptionChange>0</NumInterceptionChange> 
+			<EvasionChange>0</EvasionChange> 
+			<CargoChange>0</CargoChange> 
+			<EnemyHealChange>0</EnemyHealChange> 
+			<NeutralHealChange>0</NeutralHealChange> 
+			<FriendlyHealChange>0</FriendlyHealChange> 
+			<SameTileHealChange>0</SameTileHealChange> 
+			<AdjacentTileHealChange>0</AdjacentTileHealChange> 
+			<EnemyDamageChance>0</EnemyDamageChance> 
+			<NeutralDamageChance>0</NeutralDamageChance> 
+			<EnemyDamage>0</EnemyDamage> 
+			<NeutralDamage>0</NeutralDamage> 
+			<CombatPercent>0</CombatPercent> 
+			<CityAttack>0</CityAttack> 
+			<CityDefense>0</CityDefense> 
+			<RangedDefenseMod>0</RangedDefenseMod> 
+			<HillsAttack>0</HillsAttack> 
+			<HillsDefense>0</HillsDefense> 
+			<OpenAttack>0</OpenAttack> 
+			<OpenRangedAttackMod>0</OpenRangedAttackMod> 
+			<OpenDefense>0</OpenDefense> 
+			<RoughAttack>0</RoughAttack> 
+			<RoughRangedAttackMod>0</RoughRangedAttackMod> 
+			<RoughDefense>0</RoughDefense> 
+			<AttackFortifiedMod>0</AttackFortifiedMod> 
+			<AttackWoundedMod>0</AttackWoundedMod> 
+			<FlankAttackModifier>0</FlankAttackModifier> 
+			<NearbyEnemyCombatMod>0</NearbyEnemyCombatMod> 
+			<NearbyEnemyCombatRange>0</NearbyEnemyCombatRange> 
+			<UpgradeDiscount>0</UpgradeDiscount> 
+			<ExperiencePercent>0</ExperiencePercent> 
+			<AdjacentMod>0</AdjacentMod> 
+			<AttackMod>0</AttackMod> 
+			<DefenseMod>0</DefenseMod> 
+			<DropRange>0</DropRange> 
+			<GreatGeneral>false</GreatGeneral> 
+			<GreatAdmiral>false</GreatAdmiral> 
+			<GreatGeneralModifier>0</GreatGeneralModifier> 
+			<GreatGeneralReceivesMovement>false</GreatGeneralReceivesMovement> 
+			<GreatGeneralCombatModifier>0</GreatGeneralCombatModifier> 
+			<FriendlyLandsModifier>0</FriendlyLandsModifier> 
+			<FriendlyLandsAttackModifier>0</FriendlyLandsAttackModifier> 
+			<OutsideFriendlyLandsModifier>0</OutsideFriendlyLandsModifier> 
+			<HPHealedIfDestroyEnemy>0</HPHealedIfDestroyEnemy> 
+			<ExtraWithdrawal>0</ExtraWithdrawal> 
+			<EmbarkExtraVisibility>0</EmbarkExtraVisibility> 
+			<EmbarkDefenseModifier>0</EmbarkDefenseModifier> 
+			<CapitalDefenseModifier>0</CapitalDefenseModifier> 
+			<CapitalDefenseFalloff>0</CapitalDefenseFalloff> 
+			<CityAttackPlunderModifier>0</CityAttackPlunderModifier> 
+			<ReligiousStrengthLossRivalTerritory>0</ReligiousStrengthLossRivalTerritory> 
+			<TradeMissionInfluenceModifier>0</TradeMissionInfluenceModifier> 
+			<TradeMissionGoldModifier>0</TradeMissionGoldModifier> 
+			<GoldenAgeValueFromKills>0</GoldenAgeValueFromKills> 
+			<Sapper>false</Sapper> 
+			<HeavyCharge>false</HeavyCharge> 
+			<PediaType>PEDIA_ATTRIBUTES</PediaType> 
+			<PediaEntry>TXT_KEY_PROMOTION_DW_RANGE</PediaEntry> 
 			<IgnoreTerrainDamage>0</IgnoreTerrainDamage> 
 			<IgnoreFeatureDamage>0</IgnoreFeatureDamage> 
 			<ExtraTerrainDamage>0</ExtraTerrainDamage> 

@@ -4,9 +4,9 @@
 -------------------------------------------------
 
 -- Settings (times are in seconds)
-local SLIDE_IN_TIME  = 0.5;
-local HOLD_TIME      = 6.0;
-local SLIDE_OUT_TIME = 0.5;
+local SLIDE_IN_TIME  = 1.0;
+local HOLD_TIME      = 7.5;
+local SLIDE_OUT_TIME = 1.0;
 
 local PANEL_WIDTH = 334;	-- must match the Grid width in the XML
 local REST_X      = -30;	-- resting X: negative keeps that many pixels off screen

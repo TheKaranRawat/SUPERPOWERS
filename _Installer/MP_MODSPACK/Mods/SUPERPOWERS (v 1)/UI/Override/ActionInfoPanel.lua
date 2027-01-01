@@ -1860,4 +1860,8 @@ function()
 --print("enter leader mode", 1 )
 end)
 Controls.DarkBorders:ChangeParent( LookUpControl( "/Ingame/WorldViewControls" ) )
+
+-- leader speech bubbles on the ribbon
+include "LeaderComments"
+if LeaderComments then LeaderComments.Start( g_majorControlTable ) end
 end)

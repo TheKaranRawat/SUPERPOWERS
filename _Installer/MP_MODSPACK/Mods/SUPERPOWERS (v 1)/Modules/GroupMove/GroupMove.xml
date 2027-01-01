@@ -2,4 +2,115 @@
 <Context>
   <!-- Translucent selection rectangle, moved/resized from Lua during a drag -->
   <Box ID="SelBox" Anchor="L,T" Size="1,1" Color="170,170,170,70" Hidden="1" ConsumeMouse="0"/>
+
+  <!-- Control group icons: left of the minimap buttons, group 1 leftmost. Change Offset to move them. -->
+  <Stack ID="GroupStack" Anchor="R,B" Offset="350,35" StackGrowth="Left" Padding="-8"/>
+
+  <!-- One icon per group, built from Lua. Layers match UnitFlagManager.xml -->
+  <Instance Name="GroupIcon">
+    <Button ID="Button" Anchor="R,B" Size="48,48">
+      <Image ID="FlagShadow" Anchor="C,C" Size="64,64" TextureOffset="192,64" Texture="UnitFlagBase.dds"/>
+      <Image ID="FlagBaseOutline" Anchor="C,C" Size="64,64" Texture="UnitFlagBase.dds"/>
+      <Image ID="FlagBase" Anchor="C,C" Size="64,64" TextureOffset="192,0" Texture="UnitFlagBase.dds"/>
+      <Image ID="LightEffect" Anchor="C,C" Size="64,64" TextureOffset="128,0" Texture="UnitFlagBase.dds"/>
+      <Image ID="IconShadow" Anchor="C,C" Offset="-1,0" Size="32,32" Texture="UnitFlagAtlasWhite.dds" Color="0,0,0,128"/>
+      <Image ID="Icon" Anchor="C,C" Offset="0,-1" Size="32,32" Texture="UnitFlagAtlasWhite.dds"/>
+      <Label ID="Slot" Anchor="L,T" Offset="5,2" Font="Worldstar20" FontStyle="Stroke" Color0="255,215,90,255" Color1="0,0,0,255"/>
+      <Label ID="Count" Anchor="R,B" Offset="9,3" Font="TwCenMT14" FontStyle="Stroke" Color0="255,255,255,255" Color1="0,0,0,255"/>
+    </Button>
+  </Instance>
+
+  <!-- Tooltip of a group icon: name plus one small icon per unit -->
+  <ToolTipType Name="GroupTip">
+    <Grid ID="Box" Offset="8,0" Size="60,60" Style="GridBlack8">
+      <Label ID="Title" Anchor="L,T" Offset="8,6" Font="TwCenMT16" ColorSet="Beige_Black_Alpha" FontStyle="Shadow"/>
+      <Container ID="Icons" Anchor="L,T" Offset="8,28" Size="32,32"/>
+    </Grid>
+  </ToolTipType>
+
+  <!-- One unit type in a tooltip or group box: a small unit flag with a count -->
+  <Instance Name="SmallUnit">
+    <Box ID="Slot" Anchor="L,T" Size="42,42" Color="0,0,0,0">
+      <Image ID="FlagShadow" Anchor="C,C" Size="64,64" TextureOffset="192,64" Texture="UnitFlagBase.dds"/>
+      <Image ID="FlagBaseOutline" Anchor="C,C" Size="64,64" Texture="UnitFlagBase.dds"/>
+      <Image ID="FlagBase" Anchor="C,C" Size="64,64" TextureOffset="192,0" Texture="UnitFlagBase.dds"/>
+      <Image ID="LightEffect" Anchor="C,C" Size="64,64" TextureOffset="128,0" Texture="UnitFlagBase.dds"/>
+      <Image ID="IconShadow" Anchor="C,C" Offset="-1,0" Size="32,32" Texture="UnitFlagAtlasWhite.dds" Color="0,0,0,128"/>
+      <Image ID="Icon" Anchor="C,C" Offset="0,-1" Size="32,32" Texture="UnitFlagAtlasWhite.dds"/>
+      <Label ID="Count" Anchor="R,B" Offset="1,0" Font="TwCenMT14" FontStyle="Stroke" Color0="255,255,255,255" Color1="0,0,0,255"/>
+    </Box>
+  </Instance>
+
+  <!-- Shown while dragging out a new formation -->
+  <Label ID="CreateHint" Anchor="C,C" Font="TwCenMT24" FontStyle="Stroke" Color0="255,255,255,255" Color1="0,0,0,255" String="Drag mouse to select units" Hidden="1"/>
+
+  <!-- Unit Formation popup -->
+  <Container ID="Formation" Anchor="C,C" Size="Full,Full" Hidden="1">
+    <Box Anchor="C,C" Size="Full,Full" Color="0,0,0,120" ConsumeMouse="1"/>
+    <Grid Anchor="C,C" Size="836,560" Style="Grid9DetailFive140" ConsumeMouse="1">
+      <Label Anchor="C,T" Offset="0,16" Font="InstrumentSerif24Italic" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="Military Formations"/>
+      <Label ID="FormationEmpty" Anchor="C,C" Font="TwCenMT18" String="No groups yet. Select units and press Ctrl+1 to 9."/>
+      <ScrollPanel ID="FormationScroll" Anchor="C,T" Offset="-8,68" Size="756,424" Vertical="1">
+        <ScrollBar Style="VertSlider" Length="388" Anchor="R,C" AnchorSide="O,I"/>
+        <UpButton Style="ScrollBarUp" Anchor="R,T" AnchorSide="O,I"/>
+        <DownButton Style="ScrollBarDown" Anchor="R,B" AnchorSide="O,I"/>
+        <Container ID="FormationGrid" Anchor="L,T" Size="756,100"/>
+      </ScrollPanel>
+      <GridButton ID="CreateFormation" Anchor="C,B" Offset="0,26" Size="220,32" Style="BaseButton">
+        <Label Anchor="C,C" Font="TwCenMT18" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="Create Formation"/>
+      </GridButton>
+      <Button Anchor="L,T" Offset="20,11" Size="32,32" Texture="HelpButton_32.dds" StateOffsetIncrement="0,0" ToolTip="Hold Ctrl+LMB and drag to select units[NEWLINE]Press Ctrl+Number (Ctrl+1 for example) to assign it to a group[NEWLINE]Groups can be selected by pressing the number[NEWLINE]Selected groups will move together as a formation"/>
+      <Button ID="FormationClose" Anchor="R,T" Offset="20,15" Size="24,24" ToolTip="Close">
+        <Label Anchor="C,C" Font="Worldstar20" FontStyle="Stroke" Color0="225,55,45,255" Color1="0,0,0,255" String="X"/>
+      </Button>
+    </Grid>
+
+    <!-- Icon chooser, shown over the panel -->
+    <Grid ID="Picker" Anchor="C,C" Size="500,460" Style="Grid9DetailSix140" ConsumeMouse="1" Hidden="1">
+      <ScrollPanel ID="PickerScroll" Anchor="C,T" Offset="-8,60" Size="420,330" Vertical="1">
+        <ScrollBar Style="VertSlider" Length="294" Anchor="R,C" AnchorSide="O,I"/>
+        <UpButton Style="ScrollBarUp" Anchor="R,T" AnchorSide="O,I"/>
+        <DownButton Style="ScrollBarDown" Anchor="R,B" AnchorSide="O,I"/>
+        <Container ID="PickerGrid" Anchor="L,T" Size="420,42"/>
+      </ScrollPanel>
+      <GridButton ID="PickerAuto" Anchor="C,B" Offset="-90,18" Size="160,32" Style="BaseButton">
+        <Label Anchor="C,C" Font="TwCenMT18" String="Automatic"/>
+      </GridButton>
+      <GridButton ID="PickerBack" Anchor="C,B" Offset="90,18" Size="160,32" Style="BaseButton">
+        <Label Anchor="C,C" Font="TwCenMT18" String="Back"/>
+      </GridButton>
+    </Grid>
+  </Container>
+
+  <Instance Name="FormationRow">
+    <Box ID="Row" Anchor="L,T" Size="374,130" Color="0,0,0,120">
+      <Button ID="Flag" Anchor="L,T" Offset="6,6" Size="48,48" ToolTip="Change the group icon">
+        <Image ID="FlagShadow" Anchor="C,C" Size="64,64" TextureOffset="192,64" Texture="UnitFlagBase.dds"/>
+        <Image ID="FlagBaseOutline" Anchor="C,C" Size="64,64" Texture="UnitFlagBase.dds"/>
+        <Image ID="FlagBase" Anchor="C,C" Size="64,64" TextureOffset="192,0" Texture="UnitFlagBase.dds"/>
+        <Image ID="LightEffect" Anchor="C,C" Size="64,64" TextureOffset="128,0" Texture="UnitFlagBase.dds"/>
+        <Image ID="IconShadow" Anchor="C,C" Offset="-1,0" Size="32,32" Texture="UnitFlagAtlasWhite.dds" Color="0,0,0,128"/>
+        <Image ID="Icon" Anchor="C,C" Offset="0,-1" Size="32,32" Texture="UnitFlagAtlasWhite.dds"/>
+        <Label ID="Num" Anchor="L,T" Offset="6,3" Font="Worldstar20" FontStyle="Stroke" Color0="255,215,90,255" Color1="0,0,0,255"/>
+      </Button>
+      <Box Anchor="L,T" Offset="60,14" Size="306,28" Color="0,0,0,160">
+        <EditBox ID="Name" Anchor="L,C" Offset="6,0" Size="294,24" EditMode="1" MaxLength="40" Font="Worldstar20" FontStyle="Shadow" Color0="Beige" Color1="0.0.0.160"/>
+      </Box>
+      <Box Anchor="L,T" Offset="60,46" Size="306,20" Color="0,0,0,110">
+        <EditBox ID="Motto" Anchor="L,C" Offset="6,0" Size="294,18" EditMode="1" MaxLength="60" Font="InstrumentItalic14" FontStyle="SoftShadow" Color0="Beige" Color1="0.0.0.160" ToolTip="Edit the motto"/>
+      </Box>
+      <Container ID="Units" Anchor="L,T" Offset="12,72" Size="350,42"/>
+      <Label ID="Stats" Anchor="L,B" Offset="12,8" Font="TwCenMT16" ColorSet="Beige_Black_Alpha" FontStyle="Shadow"/>
+      <Button ID="Location" Anchor="L,B" Offset="220,8" Size="140,20" ToolTip="Go to this group">
+        <Label ID="LocationText" Anchor="L,B" Font="TwCenMT16" FontStyle="Shadow" TruncateWidth="150"/>
+      </Button>
+    </Box>
+  </Instance>
+
+  <Instance Name="PickIcon">
+    <Button ID="Button" Anchor="L,T" Size="40,40">
+      <Box Anchor="C,C" Size="40,40" Color="40,50,60,255"/>
+      <Image ID="Icon" Anchor="C,C" Size="32,32" Texture="UnitFlagAtlasWhite.dds"/>
+    </Button>
+  </Instance>
 </Context>

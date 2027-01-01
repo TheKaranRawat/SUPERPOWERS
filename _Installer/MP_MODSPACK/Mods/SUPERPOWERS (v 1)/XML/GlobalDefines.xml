@@ -223,7 +223,7 @@
 			<Where Name="NONCOMBAT_UNIT_RANGED_DAMAGE" />
 		</Update>
 		<Update>
-			<Set Value="4"/>
+			<Set Value="8"/>
 			<Where Name="HAPPINESS_PER_EXTRA_LUXURY" />
 		</Update>
 		
@@ -730,11 +730,11 @@
 		<!--Experience & Promotion Defines-->
 		
 		<Update>
-			<Set Value="5"/>
+			<Set Value="2"/>
 			<Where Name="EXPERIENCE_ATTACKING_UNIT_MELEE" />
 		</Update>
 		<Update>
-			<Set Value="4"/>
+			<Set Value="2"/>
 			<Where Name="EXPERIENCE_DEFENDING_UNIT_MELEE" />
 		</Update>
 		<Update>
@@ -746,7 +746,7 @@
 			<Where Name="EXPERIENCE_ATTACKING_CITY_AIR" />
 		</Update>
 		<Update>
-			<Set Value="6"/>
+			<Set Value="2"/>
 			<Where Name="EXPERIENCE_ATTACKING_CITY_MELEE" />
 		</Update>
 		<Update>
@@ -766,12 +766,12 @@
 			<Where Name="UNIT_DEATH_XP_GREAT_GENERAL_LOSS" />
 		</Update>
 		<Update>
-			<Set Value="20"/>
+			<Set Value="4"/>
 			<Where Name="MAX_EXPERIENCE_PER_COMBAT" />
 		</Update>
 
 		<Update>
-			<Set Value="1"/>
+			<Set Value="2"/>
 			<Where Name="MAX_BARBARIANS_FROM_CAMP_NEARBY" />
 		</Update>
 

@@ -35,6 +35,12 @@
         <Label Anchor="C,C" Font="TwCenMT16" String="TXT_KEY_SWEEP_TIP"/>
     </Box>
 
+    <Grid ID="WeatherTip" Anchor="L,T" Size="214,66" Style="GridBlack8" Hidden="1">
+        <Image ID="WeatherIcon" Anchor="L,T" Offset="8,8" Size="16,16" Hidden="1"/>
+        <Label Anchor="L,T" Offset="28,9" Font="TwCenMT14" ColorSet="Beige_Black_Alpha" String="Adverse weather in this region"/>
+        <Label Anchor="L,T" Offset="8,26" Font="TwCenMT14" ColorSet="Beige_Black_Alpha" String="reduces movement, strength[NEWLINE]and range"/>
+    </Grid>
+
     <Label ID="AttackReadyIcon" Anchor="L,T" Font="TwCenMT22" String="[ICON_RANGE_STRENGTH]" Hidden="1"/>
 
 </Context>

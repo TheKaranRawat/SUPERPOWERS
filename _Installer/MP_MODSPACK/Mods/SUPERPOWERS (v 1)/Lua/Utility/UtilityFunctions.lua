@@ -549,3 +549,12 @@ function RemoveConflictFeatures(plot)
 end
 
 print("UtilityFunctions Check Pass!")
+
+
+-- Tells the ParticleKeep plugin when your turn ends and starts.
+Events.ActivePlayerTurnEnd.Add(function()
+    print("PARTICLEKEEP_END " .. Game.GetGameTurn())
+end)
+Events.ActivePlayerTurnStart.Add(function()
+    print("PARTICLEKEEP_TURN " .. Game.GetGameTurn())
+end)

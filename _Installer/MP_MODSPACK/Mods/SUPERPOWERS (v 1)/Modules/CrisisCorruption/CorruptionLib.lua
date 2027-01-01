@@ -21,6 +21,7 @@ L.FREE_CITIES_BY_MAP = {
 }
 
 L.PER_CITY          = 10     -- corruption per city beyond the free ones
+L.PER_PUPPET        = 5      -- same, for puppeted cities (integer >= 0). Free slots go to non-puppets first.
 L.STEP              = 5     -- corruption is rounded DOWN to multiples of this (min 1)
 L.MAX               = 100   -- corruption ceiling (min 1)
 
@@ -101,6 +102,34 @@ L.CIV_BONUSES = {
 	{ Type = "CIVILIZATION_MONGOL", FlatReduction = 30 },
 }
 
+
+------------------------------------------------------------------
+-- CONFIG SAFETY: a typo (missing, text, negative or fractional value) falls back to a safe integer.
+------------------------------------------------------------------
+local function Int(v, default, lo)
+	if type(v) ~= "number" or v ~= v or v >= 1000000 then return default end
+	return math.max(lo or 0, math.floor(v))
+end
+
+L.FREE_CITIES       = Int(L.FREE_CITIES, 4)
+L.PER_CITY          = Int(L.PER_CITY, 10)
+L.PER_PUPPET        = Int(L.PER_PUPPET, 5)
+L.STEP              = Int(L.STEP, 5, 1)
+L.MAX               = Int(L.MAX, 100, 1)
+L.MAX_YIELD_PENALTY = math.min(63, Int(L.MAX_YIELD_PENALTY, 50))
+L.MAX_HAPPY_PENALTY = math.min(7, Int(L.MAX_HAPPY_PENALTY, 5))
+L.MAX_REDUCTION     = Int(L.MAX_REDUCTION, 100)
+L.MAX_INCREASE      = Int(L.MAX_INCREASE, 100)
+L.REVOLT_THRESHOLD  = Int(L.REVOLT_THRESHOLD, 0)
+
+for i, e in ipairs(L.FREE_CITIES_BY_MAP) do e.Cities = Int(e.Cities, L.FREE_CITIES) end
+for _, list in ipairs({ L.REDUCTION_TECHS, L.REDUCTION_BUILDINGS, L.REDUCTION_POLICIES, L.INCREASE_BUILDINGS }) do
+	for i, e in ipairs(list) do
+		e.Type = tostring(e.Type)
+		e.Amount = Int(e.Amount, 0)
+		if e.Cap ~= nil then e.Cap = Int(e.Cap, 0) end
+	end
+end
 
 ------------------------------------------------------------------
 -- PLAYER FILTERING
@@ -310,12 +339,25 @@ function L.GetIncrease(player)
 	return total
 end
 
+-- Corruption from city count. Non-puppets use up the free slots first; leftovers cover puppets.
+-- Returns total, non-puppets charged, puppet count, puppets charged.
+function L.GetCityCorruption(player)
+	local full, puppets = 0, 0
+	for city in player:Cities() do
+		if city:IsPuppet() then puppets = puppets + 1 else full = full + 1 end
+	end
+	local free = L.GetFreeCities(player)
+	local fullCounted = math.max(0, full - free)
+	local puppetsCounted = math.max(0, puppets - math.max(0, free - full))
+	local total = fullCounted * L.PER_CITY + puppetsCounted * math.max(0, math.floor(L.PER_PUPPET))
+	return total, fullCounted, puppets, puppetsCounted
+end
+
 -- Returns corruption (0..MAX, multiple of STEP), city count, total reduction,
 -- base (city corruption + building increase), increase (building part of base).
 function L.GetCorruptionForPlayer(player)
 	local cities = player:GetNumCities()
-	local cityBase = (cities - L.GetFreeCities(player)) * L.PER_CITY
-	if cityBase < 0 then cityBase = 0 end
+	local cityBase = L.GetCityCorruption(player)
 	local increase = L.GetIncrease(player)
 	local base = cityBase + increase
 	local reduction = L.GetReduction(player)
@@ -345,17 +387,32 @@ function L.GetHappinessPenalty(corruption)
 end
 
 -- UI only. Builds the full hover tooltip: sources, reductions, current effects.
-function L.BuildTooltip(player)
+-- UI only. UI.ShiftKeyDown may return a number, and 0 counts as true in Lua, so test it explicitly.
+function L.IsShiftHeld()
+	if UI ~= nil and UI.ShiftKeyDown ~= nil then
+		local down = UI.ShiftKeyDown()
+		return down == true or (type(down) == "number" and down ~= 0)
+	end
+	return UIManager ~= nil and UIManager:GetShift() == true
+end
+
+-- Inactive entries are listed only while Shift is held (or when showAll is true).
+function L.BuildTooltip(player, showAll)
+	if showAll == nil then showAll = L.IsShiftHeld() end
 	local T = Locale.ConvertTextKey
 	local corruption, cities, reduction, base, increase = L.GetCorruptionForPlayer(player)
 	local _, details, capped = L.GetReductionDetails(player, true)
 	local _, incDetails = L.GetIncreaseDetails(player, true)
-	local cityBase = base - increase
 	local lines = {}
 	local function add(s) lines[#lines + 1] = s end
 	local function head(key) add("[COLOR_YELLOW]" .. T(key) .. "[ENDCOLOR]") end
+	-- One color tag per line: Civ 5 color tags do not nest reliably.
+	local function red(s) add("[COLOR_NEGATIVE_TEXT]" .. s .. "[ENDCOLOR]") end
+	local function green(s) add("[COLOR_POSITIVE_TEXT]" .. s .. "[ENDCOLOR]") end
 
-	add(T("TXT_KEY_CORRUPTION_TT_HEADER", corruption, L.MAX))
+	-- The gsub drops the "(max 100%)" part of the header text.
+	local header = T("TXT_KEY_CORRUPTION_TT_HEADER", corruption, L.MAX):gsub("%s*%b()", "")
+	add("[ICON_STABILITY] " .. header)
 	add("")
 
 	-- Civilization bonus (only shown if this civ has an entry in CIV_BONUSES)
@@ -379,49 +436,63 @@ function L.BuildTooltip(player)
 		add("")
 	end
 
-	-- Sources
-	head("TXT_KEY_CORRUPTION_TT_SOURCES")
+	-- Sources (red)
+	red(T("TXT_KEY_CORRUPTION_TT_SOURCES"))
 	local free = L.GetFreeCities(player)
-	local counted = cities - free
-	if counted < 0 then counted = 0 end
-	add("[ICON_BULLET] " .. T("TXT_KEY_CORRUPTION_TT_CITIES", cities, free, counted, L.PER_CITY)
-		.. " [COLOR_NEGATIVE_TEXT]+" .. cityBase .. "[ENDCOLOR]")
-	-- Buildings that add corruption (built ones in red, unbuilt ones listed so the player can plan)
+	local _, counted, puppets, puppetsCounted = L.GetCityCorruption(player)
+	local perPuppet = math.max(0, math.floor(L.PER_PUPPET))
+	red("[ICON_CITY_STATE] " .. T("TXT_KEY_CORRUPTION_TT_CITIES", cities, free, counted, L.PER_CITY)
+		.. " +" .. (counted * L.PER_CITY))
+	if puppets > 0 or showAll then
+		red("[ICON_PUPPET] " .. "Puppeted cities: " .. puppets .. " (" .. puppetsCounted .. " x " .. perPuppet .. ")"
+			.. " +" .. (puppetsCounted * perPuppet))
+	end
 	for i, d in ipairs(incDetails) do
 		if d.Count > 0 then
 			local name = d.Name
 			if d.PerCity then name = name .. " x" .. d.Count end
-			local line = "[ICON_BULLET] " .. name .. ": [COLOR_NEGATIVE_TEXT]+" .. d.Amount .. "[ENDCOLOR]"
+			local line = "[ICON_BULLET] " .. name .. ": +" .. d.Amount
 			if d.Cap ~= nil and d.Amount >= d.Cap then line = line .. " " .. T("TXT_KEY_CORRUPTION_TT_MAXED") end
-			add(line)
-		else
+			red(line)
+		elseif showAll then
 			local per = d.PerCity and T("TXT_KEY_CORRUPTION_TT_PER_CITY") or ""
-			add("[ICON_BULLET] " .. d.Name .. ": +" .. d.Unit .. per .. " (" .. T("TXT_KEY_CORRUPTION_TT_INACTIVE") .. ")")
+			red("[ICON_BULLET] " .. d.Name .. ": +" .. d.Unit .. per)
 		end
 	end
 	add("")
 
-	-- Reductions (owned ones in green, not-yet-available ones listed so the player can plan)
-	head("TXT_KEY_CORRUPTION_TT_REDUCTIONS")
-	if #details == 0 then
-		add("[ICON_BULLET] " .. T("TXT_KEY_CORRUPTION_TT_NONE"))
-	end
+	-- Reductions (green)
+	green(T("TXT_KEY_CORRUPTION_TT_REDUCTIONS"))
+	local shown = 0
 	for i, d in ipairs(details) do
-		if d.Count > 0 then
-			local name = d.Name
-			if d.PerCity then name = name .. " x" .. d.Count end
-			local line = "[ICON_BULLET] " .. name .. ": [COLOR_POSITIVE_TEXT]-" .. d.Amount .. "[ENDCOLOR]"
-			if d.Cap ~= nil and d.Amount >= d.Cap then line = line .. " " .. T("TXT_KEY_CORRUPTION_TT_MAXED") end
-			add(line)
-		else
-			local per = d.PerCity and T("TXT_KEY_CORRUPTION_TT_PER_CITY") or ""
-			add("[ICON_BULLET] " .. d.Name .. ": -" .. d.Unit .. per .. " (" .. T("TXT_KEY_CORRUPTION_TT_INACTIVE") .. ")")
+		if d.Count > 0 or showAll then
+			shown = shown + 1
+			local icon = "[ICON_BULLET]"
+			if d.Kind == "TECH" then
+				icon = "[ICON_RESEARCH]"
+			elseif d.Kind == "BUILDING" and not d.PerCity then
+				icon = "[ICON_WONDER]"
+			end
+			local line
+			if d.Count > 0 then
+				local name = d.Name
+				if d.PerCity then name = name .. " x" .. d.Count end
+				line = icon .. " " .. name .. ": -" .. d.Amount
+				if d.Cap ~= nil and d.Amount >= d.Cap then line = line .. " " .. T("TXT_KEY_CORRUPTION_TT_MAXED") end
+			else
+				local per = d.PerCity and T("TXT_KEY_CORRUPTION_TT_PER_CITY") or ""
+				line = icon .. " " .. d.Name .. ": -" .. d.Unit .. per
+			end
+			green(line)
 		end
+	end
+	if shown == 0 then
+		green("[ICON_BULLET] " .. T("TXT_KEY_CORRUPTION_TT_NONE"))
 	end
 	if reduction > 0 then
 		local line = T("TXT_KEY_CORRUPTION_TT_TOTAL_REDUCTION", reduction)
 		if capped then line = line .. " " .. T("TXT_KEY_CORRUPTION_TT_MAXED") end
-		add(line)
+		green(line)
 	end
 	add("")
 
@@ -453,5 +524,19 @@ function L.BuildTooltip(player)
 		end
 	end
 
+	if not showAll then
+		add("")
+		add("Hold Shift to see All Reductions")
+	end
+
 	return table.concat(lines, "[NEWLINE]")
+end
+
+-- A tooltip error is logged instead of breaking the top panel.
+local BuildTooltipUnsafe = L.BuildTooltip
+function L.BuildTooltip(player, showAll)
+	local ok, result = pcall(BuildTooltipUnsafe, player, showAll)
+	if ok then return result end
+	print("Corruption: tooltip error: " .. tostring(result))
+	return "Corruption: tooltip error (see Lua.log)"
 end

@@ -156,3 +156,8 @@ INSERT INTO Language_en_US (Tag, Text) VALUES ('TXT_KEY_LUXB_RANGEDATTACK_10', '
 INSERT INTO UnitPromotions (Type, Description, Help, Sound, CannotBeChosen, LostWithUpgrade, PortraitIndex, IconAtlas, PediaType, PediaEntry, RangedAttackModifier)
     VALUES ('PROMOTION_LUXB_RANGEDATTACK_15', 'TXT_KEY_LUXB_RANGEDATTACK_15', 'TXT_KEY_LUXB_RANGEDATTACK_15', 'AS2D_IF_LEVELUP', 1, 0, 59, 'ABILITY_ATLAS', 'PEDIA_ATTRIBUTES', 'TXT_KEY_LUXB_RANGEDATTACK_15', 15);
 INSERT INTO Language_en_US (Tag, Text) VALUES ('TXT_KEY_LUXB_RANGEDATTACK_15', 'Luxuries: +15% ranged attack');
+
+INSERT INTO BuildingClasses (Type, DefaultBuilding, Description) VALUES ('BUILDINGCLASS_LUXB_SEAPRODUCTION', 'BUILDING_LUXB_SEAPRODUCTION', 'TXT_KEY_LUXB');
+INSERT INTO Buildings (Type, BuildingClass, Description, Cost, FaithCost, GreatWorkCount, NeverCapture, NukeImmune, ConquestProb, PortraitIndex, IconAtlas)
+    VALUES ('BUILDING_LUXB_SEAPRODUCTION', 'BUILDINGCLASS_LUXB_SEAPRODUCTION', 'TXT_KEY_LUXB', -1, -1, -1, 1, 1, 0, 19, 'BW_ATLAS_1');
+INSERT INTO Building_SeaPlotYieldChanges (BuildingType, YieldType, Yield) VALUES ('BUILDING_LUXB_SEAPRODUCTION', 'YIELD_PRODUCTION', 1);

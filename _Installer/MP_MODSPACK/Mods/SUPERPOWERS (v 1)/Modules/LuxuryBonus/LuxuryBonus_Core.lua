@@ -58,6 +58,11 @@ LuxuryBonusConfig.Resources = {
     { type = "RESOURCE_TOBACCO", bonus = "CITYPRODUCTION", percent = 2 },
     { type = "RESOURCE_TRUFFLES", bonus = "RANGEDATTACK", percent = 5 },
     { type = "RESOURCE_WINE", bonus = "ATTACK", percent = 5 },
+    { type = "RESOURCE_WHALE", bonus = "SEAPRODUCTION", percent = 1 },
+    -- Indonesia's unique luxuries
+    { type = "RESOURCE_CLOVES", bonus = "FAITH", percent = 1 },
+    { type = "RESOURCE_NUTMEG", bonus = "SCIENCE", percent = 2 },
+    { type = "RESOURCE_PEPPER", bonus = "GOLD", percent = 2 },
 }
 
 -- max = empire-wide cap in percent. "unit" bonuses cannot exceed 31.
@@ -95,6 +100,7 @@ LuxuryBonusTypes = {
     { key = "RANGEDATTACK", name = "ranged attack", max = 15, unit = true },
     { key = "SEAFOOD", name = "Food on sea tiles", max = 1, suffix = "", perCity = true, tile = true },
     { key = "CITYDEFENSE", name = "city defense", max = 50 },
+    { key = "SEAPRODUCTION", name = "Production on sea tiles", max = 1, suffix = "", perCity = true, tile = true },
 }
 
 ---------------- LOGIC ----------------
@@ -211,7 +217,7 @@ local SHORT = {
     SEAGOLD = "Sea Gold", RIVERPRODUCTION = "River Prod", FORESTGOLD = "Forest Gold",
     CSINFLUENCE = "CS Influence", WETLANDPRODUCTION = "Flood Plain Prod", COMBAT = "Combat",
     DEFENSE = "Defense", ATTACK = "Attack", RANGEDATTACK = "Ranged Atk", SEAFOOD = "Sea Food",
-    CITYDEFENSE = "City Defense",
+    CITYDEFENSE = "City Defense", SEAPRODUCTION = "Sea Prod",
 }
 
 -- Trade screen: copies the player has of one luxury, and its rate.

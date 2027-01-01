@@ -74,7 +74,9 @@
 				<Stack Anchor="L,T" Offset="18,0" StackGrowth="Bottom" Padding="0" ID="UsPocketStack" Hidden="1">
 					<Button Style="TradeItemButton" Anchor="L,C" String="TXT_KEY_DIPLO_GOLD" ID="UsPocketGold"/>
 					<Button Style="TradeItemButton" Anchor="L,C" String="TXT_KEY_DIPLO_GOLD_PER_TURN" ID="UsPocketGoldPerTurn"/>
-					<Button Style="TradeItemButton" Anchor="L,C" String="TXT_KEY_DIPLO_LUXURY_RESOURCES" ID="UsPocketLuxury"/>
+					<Button Style="TradeItemButton" Anchor="L,C" String="TXT_KEY_DIPLO_LUXURY_RESOURCES" ID="UsPocketLuxury">
+						<Image Anchor="L,C" Offset="150,0" Size="32,32" Texture="tooltip_32.dds" ID="UsPocketLuxuryInfo" ToolTip="Luxury Resources gives 16[ICON_HAPPINESS_1][NEWLINE]Extra Copies of a Luxury gives 8[ICON_HAPPINESS_1][NEWLINE]Trading your last luxury gives no [ICON_HAPPINESS_4][NEWLINE]Having multiple copies of a luxury gives a bonus"/>
+					</Button>
 					<Stack Anchor="L,T" Offset="0,0" Size="128,0" StackGrowth="Bottom" Padding="0" Hidden="0" ID="UsPocketLuxuryStack"/>
 					<Button Style="TradeItemButton" Anchor="L,C" String="TXT_KEY_DIPLO_STRATEGIC_RESOURCES" ID="UsPocketStrategic"/>
 					<Stack Anchor="L,T" Offset="30,0" Size="128,0" StackGrowth="Bottom" Padding="0" Hidden="0" ID="UsPocketStrategicStack"/>
@@ -118,7 +120,9 @@
 				<Stack Anchor="L,T" Offset="0,0" StackGrowth="Bottom" Padding="0" ID="ThemPocketStack">
 					<Button Style="TradeItemButton" Anchor="L,C" String="TXT_KEY_DIPLO_GOLD" ID="ThemPocketGold"/>
 					<Button Style="TradeItemButton" Anchor="L,C" String="TXT_KEY_DIPLO_GOLD_PER_TURN" ID="ThemPocketGoldPerTurn"/>
-					<Button Style="TradeItemButton" Anchor="L,C" String="TXT_KEY_DIPLO_LUXURY_RESOURCES" ID="ThemPocketLuxury"/>
+					<Button Style="TradeItemButton" Anchor="L,C" String="TXT_KEY_DIPLO_LUXURY_RESOURCES" ID="ThemPocketLuxury">
+						<Image Anchor="L,C" Offset="150,0" Size="32,32" Texture="tooltip_32.dds" ID="ThemPocketLuxuryInfo" ToolTip="Luxury Resources gives 16[ICON_HAPPINESS_1][NEWLINE]Extra Copies of a Luxury gives 8[ICON_HAPPINESS_1][NEWLINE]Trading your last luxury gives no [ICON_HAPPINESS_4][NEWLINE]Having multiple copies of a luxury gives a bonus"/>
+					</Button>
 					<Stack Anchor="L,T" Offset="0,0" Size="128,0" StackGrowth="Bottom" Padding="0" Hidden="0" ID="ThemPocketLuxuryStack">
                     </Stack>
 					<Button Style="TradeItemButton" Anchor="L,C" String="TXT_KEY_DIPLO_STRATEGIC_RESOURCES" ID="ThemPocketStrategic"/>

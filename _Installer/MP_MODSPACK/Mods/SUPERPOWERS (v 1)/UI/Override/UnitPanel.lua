@@ -3,6 +3,7 @@
 -------------------------------------------------
 include( "IconSupport" );
 include( "InstanceManager" );
+include( "UnitFlagQuotes" );
 
 local bIsBNW = ContentManager.IsActive("6DA07636-4123-4018-B643-6575B4EC336B", ContentType.GAMEPLAY)
 if bIsBNW == true then
@@ -60,10 +61,25 @@ local FADE_OUT_TIME = 0.20;
 local SWITCH_FADE_TIME = 0.20;	-- fade when selecting another unit/city (0 = off)
 local SWITCH_FADE_FROM = 0.15;	-- opacity it restarts from (0 = fully invisible, 1 = no dip)
 
+-- QUOTE SETTINGS
+local QUOTE_ENABLED = true;		-- the unit's quote below its stats
+local QUOTE_WIDTH   = 260;		-- widest line, in pixels
+
 local g_fAlpha = 0;
 local g_fTargetAlpha = 0;
 local g_bSwitching = false;
 local g_sLastTarget = nil;
+
+-- The group badge, name and motto fade out under the enemy unit panel
+local g_bEnemyPanelShown = false;
+local g_bBadgeHidden = true;		-- what GroupMove last asked for
+local g_fBadgeAlpha = 1;
+
+local function ApplyBadgeAlpha()
+	for _, sName in ipairs( { "GroupBadge", "GroupBadgeName", "GroupBadgeMotto" } ) do
+		if Controls[sName] then Controls[sName]:SetAlpha( g_fBadgeAlpha ); end
+	end
+end
 
 local function ApplyAlpha()
 	for _, sName in ipairs( { "FadeA", "FadeB", "FadeRight", "FadeHealth" } ) do
@@ -80,11 +96,21 @@ local function OnFadeUpdate( fDTime )
 	end
 	ApplyAlpha();
 
+	local fBadgeTarget = g_bEnemyPanelShown and 0 or 1;
+	if fBadgeTarget > g_fBadgeAlpha then
+		g_fBadgeAlpha = math.min( fBadgeTarget, g_fBadgeAlpha + fDTime / math.max( FADE_IN_TIME, 0.01 ) );
+	else
+		g_fBadgeAlpha = math.max( fBadgeTarget, g_fBadgeAlpha - fDTime / math.max( FADE_OUT_TIME, 0.01 ) );
+	end
+	ApplyBadgeAlpha();
+
 	if g_fAlpha == g_fTargetAlpha then
-		ContextPtr:ClearUpdate();
 		g_bSwitching = false;
 		if g_fTargetAlpha == 0 then
+			ContextPtr:ClearUpdate();
 			ContextPtr:SetHide( true );
+		elseif g_fBadgeAlpha == fBadgeTarget then
+			ContextPtr:ClearUpdate();
 		end
 	end
 end
@@ -455,7 +481,7 @@ function UpdateUnitActions( unit )
             
 			--move some actions to the secondary menu
             --elseif( action.OrderPriority > 100 ) then
-			elseif( action.Type == "COMMAND_STOP_AUTOMATION" ) then
+			elseif( action.Type == "COMMAND_STOP_AUTOMATION" or action.Type == "COMMAND_CANCEL" ) then
                 instance = g_AutomationIM:GetInstance();
                 numPrimaryActions = numPrimaryActions + 1;
 
@@ -487,6 +513,10 @@ function UpdateUnitActions( unit )
            
         end
     end
+
+	-- stack the slot buttons so two never overlap
+	Controls.AutomationSlot:CalculateSize();
+	Controls.AutomationSlot:ReprocessAnchoring();
 
 --
 -- MODS START
@@ -786,8 +816,7 @@ function UpdateUnitPortrait( unit )
 		end
 		Controls.XPFrame:SetHide( false );
 	else
- 		--Controls.XPFrame:SetHide( true );
-		Controls.XPFrame:SetHide( false );
+ 		Controls.XPFrame:SetHide( true );
    end
 	
 	
@@ -1239,6 +1268,81 @@ local function ResetActionPanels()
 end
 
 --------------------------------------------------------------------------------
+-- Unit quote: one line, preferring one that fits without being cut
+--------------------------------------------------------------------------------
+local function UpdateUnitQuote( unit )
+	local label = Controls.UnitQuote;
+	if not label then return; end		-- layout without the quote line
+
+	local function Fits( text )
+		label:SetText( '"' .. text .. '"' );
+		return label:GetSizeVal() <= QUOTE_WIDTH;
+	end
+
+	local quote;
+	if unit and QUOTE_ENABLED and UnitVoice then
+		local ok, result = pcall( UnitVoice.GetQuote, unit, Game.GetActivePlayer(), true, Fits );
+		if ok then
+			quote = result;
+		else
+			print( "UnitVoice.GetQuote failed:", result );
+		end
+	end
+	if not quote then
+		label:SetHide( true );
+		return;
+	end
+
+	if Fits( quote ) then
+		label:SetToolTipString( nil );
+	else
+		-- no line is short enough: cut at a word, full text on hover
+		local short = quote;
+		while not Fits( short .. "..." ) and short:find( "%s" ) do
+			short = short:match( "^(.*)%s+%S*$" );
+		end
+		label:SetToolTipString( quote );
+	end
+	label:SetHide( false );
+end
+
+--------------------------------------------------------------------------------
+-- Control group badge: GroupMove.lua draws into these controls and does the work
+--------------------------------------------------------------------------------
+local g_groupBadge = { Name = Controls.GroupBadgeName, Motto = Controls.GroupBadgeMotto }
+g_groupBadge.Button = { SetHide = function( _, bHide )
+	g_bBadgeHidden = bHide;
+	Controls.GroupBadge:SetHide( bHide );
+	-- no clicks or tooltip while faded out
+	Controls.GroupBadgeHit:SetHide( bHide or g_bEnemyPanelShown );
+end }
+for _, sName in ipairs( { "FlagShadow", "FlagBaseOutline", "FlagBase", "LightEffect", "IconShadow", "Icon", "Slot" } ) do
+	g_groupBadge[sName] = Controls["GroupBadge" .. sName];
+end
+
+Controls.GroupBadgeHit:SetToolTipString( "Left-Click to add units to group[NEWLINE]Right-Click to remove unit from the group" );
+Controls.GroupBadgeHit:RegisterCallback( Mouse.eLClick, function() LuaEvents.GroupMove_BadgeAdd(); end );
+Controls.GroupBadgeHit:RegisterCallback( Mouse.eRClick, function() LuaEvents.GroupMove_BadgeRemove(); end );
+Controls.GroupBadgeHit:RegisterCallback( Mouse.eMouseEnter, function() LuaEvents.GroupMove_BadgeHover( true ); end );
+Controls.GroupBadgeHit:RegisterCallback( Mouse.eMouseExit, function() LuaEvents.GroupMove_BadgeHover( false ); end );
+
+local function UpdateGroupBadge()
+	-- sit above the worker panel when that is open
+	local iY = 219;
+	if not Controls.WorkerActionPanel:IsHidden() then
+		iY = 202 + Controls.WorkerActionPanel:GetSizeY();
+	end
+	Controls.GroupBadge:SetOffsetVal( 151, iY );
+	-- the mouse target is only the part showing above the panel
+	local iHitY = Controls.WorkerActionPanel:IsHidden() and 229 or iY;
+	Controls.GroupBadgeHit:SetOffsetVal( 161, iHitY );
+	Controls.GroupBadgeHit:SetSizeVal( 48, iY + 48 - iHitY );
+	Controls.GroupBadgeName:SetOffsetVal( 196, iY + 22 );
+	Controls.GroupBadgeMotto:SetOffsetVal( 204, iY + 9 );
+	LuaEvents.GroupMove_BadgeRequest( g_groupBadge );
+end
+
+--------------------------------------------------------------------------------
 -- InfoPane is now dirty.
 --------------------------------------------------------------------------------
 function OnInfoPaneDirty()
@@ -1278,6 +1382,7 @@ function OnInfoPaneDirty()
         UpdateUnitPromotions(unit);
         UpdateUnitStats(unit);
         UpdateUnitHealthBar(unit);
+        UpdateUnitQuote(unit);
         local playerKey = unit:GetOwner();
         MarkTarget( "unit" .. playerKey .. ":" .. unit:GetID() );
         SetPanelShown( true );
@@ -1288,6 +1393,7 @@ function OnInfoPaneDirty()
 	
 			ResetActionPanels();
 			UpdateCityPortrait(city);
+			UpdateUnitQuote(nil);
 			MarkTarget( "city" .. city:GetOwner() .. ":" .. city:GetID() );
 		    SetPanelShown( true );
     	else
@@ -1295,6 +1401,8 @@ function OnInfoPaneDirty()
     	end
     
     end
+    
+    UpdateGroupBadge();
     
 end
 Events.SerialEventUnitInfoDirty.Add(OnInfoPaneDirty);
@@ -2147,6 +2255,22 @@ function OnEnemyPanelHide( bIsEnemyPanelHide )
     if( g_bWorkerActionPanelOpen ) then
         Controls.WorkerActionPanel:SetHide( not bIsEnemyPanelHide );
     end
+
+	g_bEnemyPanelShown = not bIsEnemyPanelHide;
+	if g_bEnemyPanelShown then
+		Controls.GroupBadgeHit:SetHide( true );
+		LuaEvents.GroupMove_BadgeHover( false );
+	else
+		Controls.GroupBadgeHit:SetHide( g_bBadgeHidden );
+		UpdateGroupBadge();		-- the worker panel may be back, so reposition
+	end
+
+	if not FADE_ENABLED or ContextPtr:IsHidden() then
+		g_fBadgeAlpha = g_bEnemyPanelShown and 0 or 1;
+		ApplyBadgeAlpha();
+	else
+		ContextPtr:SetUpdate( OnFadeUpdate );
+	end
 end
 LuaEvents.EnemyPanelHide.Add( OnEnemyPanelHide );
 

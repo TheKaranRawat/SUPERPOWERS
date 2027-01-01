@@ -7,6 +7,7 @@
 -------------------------------------------------
 -- CONFIGURATION
 -------------------------------------------------
+local POPUP_ENABLED    = false;  -- Set to false to stop this popup from appearing at all
 local POPUP_HEIGHT     = 160;  -- Height of the popup in pixels (configurable)
 local POPUP_WIDTH      = 460;  -- Width of the popup in pixels
 local POPUP_TOP_MARGIN = 160;   -- Gap between the top of the screen and the popup (clears the top bar)
@@ -107,6 +108,12 @@ end
 function OnPopup( popupInfo )
 
 	if( popupInfo.Type ~= ButtonPopupTypes.BUTTONPOPUP_GOLDEN_AGE_REWARD ) then
+		return;
+	end
+
+	if not POPUP_ENABLED then
+		-- Never queued, so report it as processed here (ShowHideHandler will not run)
+		Events.SerialEventGameMessagePopupProcessed.CallImmediate(ButtonPopupTypes.BUTTONPOPUP_GOLDEN_AGE_REWARD, 0);
 		return;
 	end
 	

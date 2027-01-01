@@ -1127,6 +1127,7 @@
     <File md5="35EB9EFB706C3D5B9AE0585CD112BD9C" import="1">UI/GameSetup/BG_vignette.dds</File>
     <File md5="79EB5D80D9B8AFEACFCF23240E2FFF1D" import="1">UI/GameSetup/BG_vignette_top.dds</File>
     <File md5="F295E36835C1DEF866D9FC05B7D95EC8" import="1">UI/GameSetup/UnitFlagDropShadow.dds</File>    
+    <File md5="F295E36835C1DEF866D9FC05B7D95EC8" import="1">UI/GameSetup/dw_shadow.dds</File>  
     <File md5="F295E36835C1DEF866D9FC05B7D95EC8" import="1">UI/GameSetup/NewEraShadow.dds</File>
     <File md5="F295E36835C1DEF866D9FC05B7D95EC8" import="1">UI/GameSetup/panel_shadow.dds</File>    
     <File md5="F295E36835C1DEF866D9FC05B7D95EC8" import="1">UI/GameSetup/MiniMapDropShadow.dds</File>
@@ -2940,6 +2941,20 @@
     <File md5="A91B599BEA9A2A79205B5FD813F723AA" import="1">ART/FlagIcons/promotions128.dds</File>
     <File md5="A417DE16AD20A08203887FEA2F35B55A" import="1">ART/FlagIcons/promotion_kris16_exp2.dds</File>
     <File md5="516CC305BD7415A57D46F27044224704" import="0">ART/FlagIcons/IconAtlases.xml</File>
+
+    <File md5="2B5413AE6F1E5E70975580ECA4D3FA13" import="1">Modules/UnitQuotes/UnitFlagQuotes.lua</File>
+    <File md5="2B5413AE6F1E5E70975580ECA4D3FA13" import="1">Modules/UnitQuotes/LeaderComments.lua</File>
+
+    <File md5="A01F1AD7A09624CA307A4937D57EC1A3" import="1">Modules/Weather/Art/DW_Cloud.ftsxml</File>
+    <File md5="9F993A4CA0A5E1CCFAD43F1D772E96BA" import="1">Modules/Weather/Art/DW_Cloud.fxsxml</File>
+    <File md5="7310C0604450D1E499A5D5D3A944C45E" import="1">Modules/Weather/Art/DW_Rain.ftsxml</File>
+    <File md5="BC5592D5AE5118DC94E39F651F9D58E0" import="1">Modules/Weather/Art/DW_Rain.fxsxml</File>
+    <File md5="7509D6085ABC98E269D23EF12B2F5074" import="1">Modules/Weather/Art/DW_SV.dds</File>
+    <File md5="97C98759DE3DCB55E2FE55D45880771A" import="1">Modules/Weather/Art/DW_Storm.ftsxml</File>
+    <File md5="92EF36879520448B5C9CD673058E9D52" import="1">Modules/Weather/Art/DW_Storm.fxsxml</File>
+    <File md5="90635F2E661E6004FF2123D82AC786B3" import="1">Modules/Weather/Art/clouds.gr2</File>
+    <File md5="4CFF242D537CB1D8C3583C1311C27F2C" import="0">Modules/Weather/DynamicWeather.lua</File>
+    <File md5="71CECF0CBA34AA932E1CDBA41EC3CA2C" import="0">Modules/Weather/DynamicWeather.sql</File>
   
   </Files>
   <Actions>
@@ -3225,6 +3240,8 @@
 
       <UpdateDatabase>ART/FlagIcons/IconAtlases.xml</UpdateDatabase>
 
+      <UpdateDatabase>Modules/Weather/DynamicWeather.sql</UpdateDatabase>
+
 
     </OnModActivated>	
   </Actions>
@@ -3428,6 +3445,21 @@
     <EntryPoint type="InGameUIAddin" file="UI/Terrain/PeakCloud.lua">
       <Name>PeakCloud</Name>
       <Description>PeakCloud</Description>
+    </EntryPoint>
+
+    <EntryPoint type="InGameUIAddin" file="Modules/UnitQuotes/UnitFlagQuotes.lua">
+      <Name>UnitFlagQuotes</Name>
+      <Description>UnitFlagQuotes</Description>
+    </EntryPoint>
+
+    <EntryPoint type="InGameUIAddin" file="Modules/UnitQuotes/LeaderComments.lua">
+      <Name>LeaderComments</Name>
+      <Description>LeaderComments</Description>
+    </EntryPoint>
+
+    <EntryPoint type="InGameUIAddin" file="Modules/Weather/DynamicWeather.lua">
+      <Name>DynamicWeather</Name>
+      <Description>DynamicWeather</Description>
     </EntryPoint>
 
 

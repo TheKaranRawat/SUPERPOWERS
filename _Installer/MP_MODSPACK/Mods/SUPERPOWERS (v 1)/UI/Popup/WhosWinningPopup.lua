@@ -5,6 +5,12 @@
 include( "InstanceManager" );
 include( "IconSupport" );
 
+-------------------------------------------------
+-- CONFIG
+-- false = never show the "Who's Winning" popup
+-------------------------------------------------
+local ENABLE_WHOS_WINNING_POPUP = false;
+
 local g_PlayerListInstanceManager = InstanceManager:new( "PlayerEntryInstance", "PlayerEntryBox", Controls.PlayerListStack );
 local m_PopupInfo = nil;
 
@@ -47,6 +53,12 @@ local g_tListOfDudes = {
 function OnPopup( popupInfo )
 
 	if( popupInfo.Type ~= ButtonPopupTypes.BUTTONPOPUP_WHOS_WINNING ) then
+		return;
+	end
+	
+	-- Disabled: don't queue it, but report it as processed so nothing waits on it
+	if not ENABLE_WHOS_WINNING_POPUP then
+		Events.SerialEventGameMessagePopupProcessed.CallImmediate(ButtonPopupTypes.BUTTONPOPUP_WHOS_WINNING, 0);
 		return;
 	end
 	

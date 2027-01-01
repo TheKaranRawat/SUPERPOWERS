@@ -42,4 +42,16 @@
 
 	<style name="CityLimits" type="SplineBorder" width ="7" texture="hex_contour1.dds" color="0,0,0,164" />
 
+	<!-- Dynamic Weather cloud shadow -->
+	<style name="DWShadow1" type="StaticTexture" texture="dw_shadow1.dds"/>
+	<style name="DWShadow2" type="StaticTexture" texture="dw_shadow2.dds"/>
+	<style name="DWShadow3" type="StaticTexture" texture="dw_shadow3.dds"/>
+	<style name="DWShadow4" type="StaticTexture" texture="dw_shadow4.dds"/>
+	<style name="DWShadow5" type="StaticTexture" texture="dw_shadow5.dds"/>
+	<style name="DWShadow6" type="StaticTexture" texture="dw_shadow6.dds"/>
+	<style name="DWShadow7" type="StaticTexture" texture="dw_shadow7.dds"/>
+	<style name="DWShadow8" type="StaticTexture" texture="dw_shadow8.dds"/>
+	<style name="DWShadow9" type="StaticTexture" texture="dw_shadow9.dds"/>
+	<style name="DWShadow" type="StaticTexture" texture="dw_shadow.dds"/>
+
 </Highlights>

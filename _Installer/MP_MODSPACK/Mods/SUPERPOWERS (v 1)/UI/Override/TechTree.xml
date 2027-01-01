@@ -118,8 +118,6 @@
 
       <!--The already researched style-->
       <Grid Anchor="L,T" Size="270,60" Color="255,255,255,255" Style="Grid9Gold8" ID="AlreadyResearched" Hidden="1">
-        <Image Anchor="L,C" Offset="0,0"  Size="64,64" Texture="Assets/UI/Art/Icons/IconFrameGold64.dds" />
-        <!--<Image Anchor="L,C" Offset="0,0"  Size="64,64" Texture="Assets/UI/Art/Icons/IconFrameGold64.dds" />-->
         <Label Anchor="L,T"  Offset="64,4" Font="TwCenMT18" Color0="111.51.0.222" Color1="255.222.22.255" Color2="229.118.22.255" FontStyle="SoftShadow" ID="AlreadyResearchedTechName" Hidden="0"/>
         <Grid Anchor="C,C" Offset="0,0" Size="274,64" Padding="0,0" Style="Grid9FrameGold" Hidden="0" >
           <ScrollAnim ID="GoldShine" Offset="0,0"  Size="270.60" Speed="0.07" Texture="TechGoldShine.dds" MaskTexture="assets\UI\Art\Notification\BubblesMask375x90.dds" />
@@ -155,7 +153,6 @@
         </ShowOnMouseOver>
         <Label Anchor="L,T" Offset="64,4" Font="TwCenMT16" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" ID="CurrentlyResearchingTechName"/>
         <Label Anchor="R,T" Offset="8,4" Font="TwCenMT16" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" ID="CurrentlyResearchingTurns"/>
-        <Image Anchor="L,C" Offset="0,0"  Size="64,64" Texture="Assets/UI/Art/Icons/IconFrame64.dds" />
       </Grid>
 
       <!--The available to be researched style-->
@@ -172,7 +169,6 @@
         </ShowOnMouseOver>
         <Label Anchor="L,T" Offset="64,4" Font="TwCenMT16" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" ID="AvailableTechName"/>
         <Label Anchor="R,T" Offset="8,4" Font="TwCenMT16" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" ID="AvailableTurns"/>
-        <Image Anchor="L,C" Offset="0,0"  Size="64,64" Texture="IconFrame64.dds" />
       </Grid>
 
       <!--The unavailable to be researched style-->
@@ -189,7 +185,6 @@
         </ShowOnMouseOver>
         <Label Anchor="L,T" Offset="64,4" Font="TwCenMT16" ColorSet="Beige_Black_Alpha" FontStyle="Shadow"  ID="UnavailableTechName"/>
         <Label Anchor="R,T" Offset="8,4" Font="TwCenMT16" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" ID="UnavailableTurns"/>
-        <Image Anchor="L,C" Offset="0,0"  Size="64,64" Texture="IconFrame64.dds" />
       </Grid>
 
       <!--The locked style-->
@@ -202,7 +197,6 @@
           <Image Anchor="L,C" Offset="-2,0" TextureOffset="0.0" AnchorSide="O.O"  Texture="buttonsides.dds" Size="8,16" />
         </ShowOnMouseOver>
         <Label Anchor="L,T" Offset="64,4" Font="TwCenMT16" ColorSet="Beige_Black_Alpha" FontStyle="Shadow"  ID="LockedTechName"/>
-        <Image Anchor="L,C" Offset="0,0"  Size="64,64" Texture="IconFrame64.dds" />
       </Grid>
 
       <!--The free style-->
@@ -224,7 +218,6 @@
         </ShowOnMouseOver>
         <Label Anchor="L,T" Offset="64,4" Font="TwCenMT16" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" ID="FreeTechName" />
         <Label Anchor="R,T" Offset="8,4" Font="TwCenMT16" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" ID="FreeTurns" />
-        <Image Anchor="L,C" Offset="0,0" Size="64,64" Texture="IconFrame64.dds" />
       </Grid>
 
       <!--The box full of stuff we can gain from this tech-->
@@ -238,14 +231,17 @@
         </Stack>
       </Grid>
 
+      <!--The tech image: 128px, hangs 64px outside the left edge of the panel-->
+      <Image Anchor="L,C" Offset="-46,0" Texture="TechnologyAtlas512.dds" Size="128,128" ID="TechPortrait"/>
+      <Image Anchor="L,C" Offset="-64,0" Texture="CivIconFrame84.dds" Size="128,128" Hidden="1"/>
+      <!--Makes the hanging icon clickable and gives it the tooltip-->
+      <Button Anchor="L,C" Offset="-64,0" Size="128,128" Color="0,0,0,0" StateOffsetIncrement="0,0" ID="TechIconButton"/>
+
       <!--The queue number-->
-      <Grid Anchor="L,C" Offset="3,0"  AnchorSide="O.I" Size="42,30" Color="255,255,255,230" Style="GridBlack8" Hidden="1" ID="TechQueue">
+      <Grid Anchor="L,C" Offset="-21,46" Size="42,30" Color="255,255,255,230" Style="GridBlack8" Hidden="1" ID="TechQueue">
         <Grid Anchor="C,C" Offset="0,0" Size="45,34" Padding="0,0" Style="Grid9Frame" Hidden="0" />
         <Label Anchor="C,C" Offset="0,0" Font="TwCenMT14" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="TXT_KEY_LOCKED" ID="TechQueueLabel" />
       </Grid>
-
-      <!--The tech image-->
-      <Image Anchor="L,C" Offset="0,0" Texture="TechnologyAtlas512.dds" Size="64,64" ID="TechPortrait"/>
 
     </Button>
   </Instance>

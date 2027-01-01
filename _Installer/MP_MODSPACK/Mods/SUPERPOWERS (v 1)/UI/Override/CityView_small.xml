@@ -284,6 +284,23 @@
 	<GridButton ID="ReturnToMapButton" Anchor="C,B" Size="280,36" Offset="40,84" Style="BaseButton" String="{TXT_KEY_RETURN:upper}" ToolTip="TXT_KEY_CITYVIEW_RETURN_TT" Hidden="1" />
 	<!-- City task button -->
 	<GridButton ID="CityTaskButton" Anchor="C,B" Size="280,45" Offset="40,140" Style="BaseButton" Hidden="1" String="TXT_KEY_POPUP_ANNEX_CITY" Font="TwCenMT24" FontStyle="SoftShadow"/>
+	<!-- Puppet button: top left, below the top bar. Offset = from the left edge, from the top -->
+	<Button ID="PuppetCityButton" Anchor="L,T" Offset="10,38" Size="80,80" NoStateChange="1" Hidden="1">
+		<Image ID="PuppetCityShadow2" Anchor="L,T" Offset="9,9" Size="80,80" Color="0,0,0,100"/>
+		<Image ID="PuppetCityShadow1" Anchor="L,T" Offset="5,5" Size="80,80" Color="0,0,0,200"/>
+		<Image ID="PuppetCityIcon" Anchor="L,T" Size="80,80"/>
+		<ShowOnMouseOver>
+			<Image ID="PuppetCityHighlight" Anchor="L,T" Size="80,80" Color="255,255,255,70"/>
+		</ShowOnMouseOver>
+	</Button>
+	<Button ID="LiberateCityButton" Anchor="L,T" Offset="104,38" Size="80,80" NoStateChange="1" Hidden="1">
+		<Image ID="LiberateCityShadow2" Anchor="L,T" Offset="9,9" Size="80,80" Color="0,0,0,100"/>
+		<Image ID="LiberateCityShadow1" Anchor="L,T" Offset="5,5" Size="80,80" Color="0,0,0,200"/>
+		<Image ID="LiberateCityIcon" Anchor="L,T" Size="80,80"/>
+		<ShowOnMouseOver>
+			<Image ID="LiberateCityHighlight" Anchor="L,T" Size="80,80" Color="255,255,255,70"/>
+		</ShowOnMouseOver>
+	</Button>
 	<!-- /Buttons -->
 
 	<!-- Right Side Panel -->

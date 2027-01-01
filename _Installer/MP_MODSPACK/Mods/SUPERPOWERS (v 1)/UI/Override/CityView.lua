@@ -14,6 +14,15 @@
 --   * extra nil / stale-state guards, multiplayer turn guards on all actions
 ------------------------------------------------------
 ------------------------------------------------------
+-- PUPPET BUTTON: user configuration
+------------------------------------------------------
+-- Icon of any tech or unit, by its database Type, e.g.
+-- "TECH_IRON_WORKING", "TECH_CIVIL_SERVICE", "UNIT_SWORDSMAN", "UNIT_GREAT_GENERAL"
+-- (not a local: the city view function is close to Lua's variable limits)
+PUPPET_BUTTON_ICON = "TECH_IRON_WORKING"
+LIBERATE_BUTTON_ICON = "TECH_PHILOSOPHY"
+
+------------------------------------------------------
 -- AUTO-FILL SPECIALISTS: user configuration
 ------------------------------------------------------
 local AUTOFILL_CONFIG = {
@@ -39,6 +48,36 @@ local AUTOFILL_CONFIG = {
 -- namespace for the auto-fill feature; lives outside the big closure below
 -- because Lua allows at most 200 local variables per function
 local AutoFill = {}
+
+-- Automated cities: hand-picked items line up at the front in click order.
+-- Kept on the AutoFill table so the big closure gets no extra local variables.
+AutoFill.picks = { cityID = -1, turn = -1, count = 0 }
+
+function AutoFill.ResetPicks()
+	AutoFill.picks.cityID = -1
+end
+
+function AutoFill.PushPick( city, orderID, itemID, toVeryFront )
+	-- an item the city can't produce is not pushed, so nothing must be moved or counted
+	if ( orderID == OrderTypes.ORDER_TRAIN and not city:CanTrain( itemID ) )
+		or ( orderID == OrderTypes.ORDER_CONSTRUCT and not city:CanConstruct( itemID ) )
+		or ( orderID == OrderTypes.ORDER_CREATE and not city:CanCreate( itemID ) )
+	then
+		return
+	end
+	local picks = AutoFill.picks
+	if picks.cityID ~= city:GetID() or picks.turn ~= Game.GetGameTurn() then
+		picks.cityID, picks.turn, picks.count = city:GetID(), Game.GetGameTurn(), 0
+	end
+	local length = city:GetOrderQueueLength()
+	local position = toVeryFront and 0 or math.min( picks.count, length )
+	-- add at the bottom, then swap upwards into place
+	Game.CityPushOrder( city, orderID, itemID, false, false, true )
+	for i = length - 1, position, -1 do
+		Game.SelectedCitiesGameNetMessage( GameMessageTypes.GAMEMESSAGE_SWAP_ORDER, i )
+	end
+	picks.count = picks.count + 1
+end
 
 include( "EUI_tooltips" )
 
@@ -433,6 +472,7 @@ local function ExitCityButNotScreen()
 	g_isButtonPopupChooseProduction = false
 	g_chainVisited = {}
 	g_queuedItemNumber = false
+	AutoFill.ResetPicks()
 	Controls.RightScrollPanel:SetScrollValue( 0 )
 	return CancelBuildingSale()
 end
@@ -489,6 +529,7 @@ local function CloseOrAdvanceCityScreen()
 			g_rightTipControls.Box:SetHide( true )
 			Controls.RightScrollPanel:SetScrollValue( 0 )
 			CancelBuildingSale()
+			AutoFill.ResetPicks()
 			UI.SelectCity( nextCity )
 			return UI.LookAtSelectionPlot()
 		end
@@ -1706,9 +1747,13 @@ local g_SelectionListCallBacks = {
 				end
 				-- Game.CityPushOrder( city, orderID, itemID, repeatBuild, replaceQueue, bottomOfQueue )
 				-- Shift -> bottomOfQueue = false -> front of the queue
-				-- Automated city -> front too, except processes (they never finish, so would block the queue)
-				local toFront = UI.ShiftKeyDown() or ( orderID ~= OrderTypes.ORDER_MAINTAIN and IsCityAutomated( city ) )
-				Game.CityPushOrder( city, orderID, itemID, false, false, not toFront )
+				-- Automated city -> behind your earlier picks, ahead of everything else,
+				-- except processes (they never finish, so would block the queue)
+				if orderID ~= OrderTypes.ORDER_MAINTAIN and IsCityAutomated( city ) then
+					AutoFill.PushPick( city, orderID, itemID, UI.ShiftKeyDown() )
+				else
+					Game.CityPushOrder( city, orderID, itemID, false, false, not UI.ShiftKeyDown() )
+				end
 				local cityOwnerID, cityID = city:GetOwner(), city:GetID()
 				Events.SpecificCityInfoDirty( cityOwnerID, cityID, CityUpdateTypes.CITY_UPDATE_TYPE_BANNER )
 				Events.SpecificCityInfoDirty( cityOwnerID, cityID, CityUpdateTypes.CITY_UPDATE_TYPE_PRODUCTION )
@@ -1884,6 +1929,10 @@ local function RemoveQueueItem( queuedItemNumber )
 		local queueLength = city:GetOrderQueueLength()
 		if queueLength > queuedItemNumber then
 			Game.SelectedCitiesGameNetMessage( GameMessageTypes.GAMEMESSAGE_POP_ORDER, queuedItemNumber )
+			local picks = AutoFill.picks
+			if picks.cityID == city:GetID() and queuedItemNumber < picks.count then
+				picks.count = picks.count - 1
+			end
 			-- AddNotification changes game state locally, so never do it in multiplayer
 			if queueLength < 2 and not Game.IsNetworkMultiPlayer() then
 				local strTooltip = L( "TXT_KEY_NOTIFICATION_NEW_CONSTRUCTION", city:GetNameKey() )
@@ -2566,6 +2615,37 @@ local function UpdateTaskButton( city, cityID, cityOwner, isActivePlayerCity )
 	button:SetToolTipString( buttonToolTip or "" )
 	button:SetDisabled( not taskID )
 	button:SetHide( not buttonLabel )
+
+	-- Puppet button: our own, normal (not viewing mode), non-capital city that isn't being razed.
+	-- Civs that can't annex are excluded, as they could never take the city back.
+	local puppetButton = Controls.PuppetCityButton
+	if puppetButton then
+		local canPuppet = isActivePlayerCity and not g_isViewingMode
+			and not city:IsRazing() and not city:IsCapital()
+			and not ( bnw_mode and cityOwner:MayNotAnnex() )
+		puppetButton:SetVoids( cityID, canPuppet and TaskTypes.TASK_CREATE_PUPPET or -1 )
+		puppetButton:SetToolTipString( "Make this city a puppet.[NEWLINE]Puppeted cities have reduced [ICON_STABILITY] corruption." )
+		puppetButton:SetHide( not canPuppet )
+	end
+
+	local liberateButton = Controls.LiberateCityButton
+	if liberateButton then
+		local originalID = city:GetOriginalOwner()
+		local original = Players[ originalID ]
+		local canLiberate = isActivePlayerCity and original
+			and original:GetTeam() ~= cityOwner:GetTeam() and not original:IsBarbarian()
+			and not ( original:IsAlive() and Teams[ cityOwner:GetTeam() ]:IsAtWar( original:GetTeam() ) )
+			and not city:IsRazing() and not city:IsCapital() and cityOwner:GetNumCities() > 1
+			and not UI.IsPopupTypeOpen( ButtonPopupTypes.BUTTONPOPUP_CITY_CAPTURED )
+			and not ( Game.IsNetworkMultiPlayer() and not cityOwner:IsTurnActive() )
+		liberateButton:SetVoids( cityID, canLiberate and originalID or -1 )
+		liberateButton:SetHide( not canLiberate )
+		if canLiberate then
+			liberateButton:SetToolTipString( "Liberate this city.[NEWLINE]Returns it to " .. L( original:GetCivilizationShortDescriptionKey() ) .. "." )
+			-- sit beside the puppet button, or take its place when that one is hidden
+			liberateButton:SetOffsetX( ( puppetButton and not puppetButton:IsHidden() ) and 104 or 10 )
+		end
+	end
 end
 
 local function UpdateYields( city )
@@ -2819,6 +2899,14 @@ local g_callBacks = {
 			if city and taskID and taskID >= 0
 				and city:GetID() == cityID and city:GetOwner() == g_activePlayerID
 			then
+				-- annex in one click, no confirmation
+				if taskID == TaskTypes.TASK_ANNEX_PUPPET then
+					if city:IsPuppet() then
+						Network.SendDoTask( cityID, taskID, -1, -1, false )
+						Network.SendUpdateCityCitizens( cityID )
+					end
+					return
+				end
 				return Events.SerialEventGameMessagePopup{
 					Type = ButtonPopupTypes.BUTTONPOPUP_CONFIRM_CITY_TASK,
 					Data1 = cityID,
@@ -2866,6 +2954,30 @@ local g_callBacks = {
 	CityNameTitleBarLabel = { [Mouse.eRClick] = RenameCity },
 }
 g_callBacks.NoAutoSpecialistCheckbox2 = g_callBacks.NoAutoSpecialistCheckbox
+-- no confirmation: one click puppets the city (networked, so multiplayer safe)
+g_callBacks.PuppetCityButton = {
+	[Mouse.eLClick] = function( cityID, taskID )
+		local city = GetSelectedModifiableCity()	-- our turn, our own city, not viewing mode
+		if city and taskID == TaskTypes.TASK_CREATE_PUPPET and city:GetID() == cityID
+			and not city:IsPuppet() and not city:IsRazing() and not city:IsCapital()
+		then
+			Network.SendDoTask( cityID, taskID, -1, -1, false )
+			return Network.SendUpdateCityCitizens( cityID )
+		end
+	end,
+}
+
+g_callBacks.LiberateCityButton = {
+	[Mouse.eLClick] = function( cityID, originalID )
+		local city = GetSelectedCity()
+		if city and originalID >= 0 and city:GetID() == cityID and city:GetOwner() == g_activePlayerID
+			and city:GetOriginalOwner() == originalID and not city:IsRazing()
+		then
+			Network.SendLiberateMinor( originalID, cityID )	-- used for major civs too
+			return ExitCityScreen()
+		end
+	end,
+}
 
 AutoFill.BuildRows()
 
@@ -2883,6 +2995,31 @@ for _, name in ipairs{ "BuildingsButton", "BuildingGrid", "UnitButton", "UnitGri
 end
 
 SetupCallbacks( Controls, g_toolTips, "EUI_CityViewLeftTooltip", g_callBacks )
+
+-- Liberate button icon
+do
+	local row = GameInfo.Technologies[ LIBERATE_BUTTON_ICON ] or GameInfo.Units[ LIBERATE_BUTTON_ICON ]
+		or GameInfo.Technologies.TECH_PHILOSOPHY
+	for _, name in ipairs{ "LiberateCityShadow2", "LiberateCityShadow1", "LiberateCityIcon", "LiberateCityHighlight" } do
+		if row and Controls[ name ] then
+			IconHookup( row.PortraitIndex, 80, row.IconAtlas, Controls[ name ] )
+		end
+	end
+end
+
+-- Puppet button icon; the two shadows are the same icon tinted black in the XML
+do
+	local row = GameInfo.Technologies[ PUPPET_BUTTON_ICON ] or GameInfo.Units[ PUPPET_BUTTON_ICON ]
+	if not row then
+		print( "Puppet button: unknown tech or unit", PUPPET_BUTTON_ICON )
+		row = GameInfo.Technologies.TECH_IRON_WORKING
+	end
+	for _, name in ipairs{ "PuppetCityShadow2", "PuppetCityShadow1", "PuppetCityIcon", "PuppetCityHighlight" } do
+		if row and Controls[ name ] then
+			IconHookup( row.PortraitIndex, 80, row.IconAtlas, Controls[ name ] )
+		end
+	end
+end
 
 Controls.BuyPlotCheckBox:RegisterCheckHandler( function( isChecked )
 	g_BuyPlotMode = isChecked

@@ -494,8 +494,10 @@ end
 -- checked live against the attacker, so a freshly adopted policy shows up immediately.
 -------------------------------------------------
 local EXH_ROWS, EXH_ROW_H, EXH_MAX_MODS = 9, 18, 5
+local EXH_MAX_CAPTURES = 5             -- newest captures listed one by one; older ones are summed
 local g_ExhShown = false
-local POPUP_BASE_Y, EXH_WRAP_H = 110, 180   -- keep in sync with PopupWrap / ExhWrap in the XML
+local POPUP_EXTRA_H = CFG.SHOW_CITY_STATES and 30 or 0   -- room for the city-state icon rows
+local POPUP_BASE_Y, EXH_WRAP_H = 110, 300   -- keep in sync with PopupWrap / ExhWrap in the XML
 
 local function ReadMods()
 	local m = { base = 20, min = 5, list = {} }   -- tenths of a point per turn
@@ -547,24 +549,76 @@ local function LowestWarFor(c, wars)
 	return best
 end
 
+-- War events for one attacker/defender pair, from the log WarExhaustion.lua saves under "WX_V".
+-- Records are separated by ";". Amounts are the signed change to the ATTACKER's exhaustion in
+-- tenths of a point (-25 = lost 2.5, 50 = gained 5).
+--   C,attackerTeam,defenderTeam,turn,amount,cityName      one per city capture, oldest first
+--   L,attackerTeam,defenderTeam,unitsLost,totalAmount     one running total of the attacker's losses
+-- City names must not contain ";".
+local function ReadEvents(a, d)
+	local captures, units, unitAmount = {}, 0, 0
+	for rec in string.gmatch(ReadSaved("WX_V") or "", "[^;]+") do
+		local ca, cd, turn, amount, city = rec:match("^C,(%d+),(%d+),(%d+),(%-?%d+),(.*)$")
+		if ca then
+			if tonumber(ca) == a and tonumber(cd) == d then
+				captures[#captures + 1] = { turn = tonumber(turn), amount = tonumber(amount), city = city }
+			end
+		else
+			local la, ld, n, total = rec:match("^L,(%d+),(%d+),(%d+),(%-?%d+)$")
+			if la and tonumber(la) == a and tonumber(ld) == d then
+				units, unitAmount = tonumber(n), tonumber(total)
+			end
+		end
+	end
+	return captures, units, unitAmount
+end
+
+-- Fills the left column (WAR EVENTS). A capture of a city that already changed hands earlier in
+-- this war is listed as a recapture.
+local function AddEventRows(rows, w)
+	local captures, units, unitAmount = ReadEvents(w.a, w.d)
+	rows[#rows + 1] = { "[COLOR_YELLOW]WAR EVENTS[ENDCOLOR]", "" }
+
+	local whose = (w.a == ActiveTeam()) and "Your" or "Attacker"
+	rows[#rows + 1] = { whose .. " Losses " .. units, Delta(unitAmount) }
+	rows[#rows + 1] = { "Cities Captured " .. #captures, "" }
+
+	local seen = {}
+	for _, e in ipairs(captures) do   -- oldest first
+		e.retaken = seen[e.city]
+		seen[e.city] = true
+	end
+	local oldest = math.max(1, #captures - EXH_MAX_CAPTURES + 1)
+	for i = #captures, oldest, -1 do   -- newest first
+		local e = captures[i]
+		local name = Locale.ConvertTextKey(e.city) .. (e.retaken and " retaken" or "")
+		rows[#rows + 1] = { "  " .. name .. " (T" .. e.turn .. ")", Delta(e.amount) }
+	end
+	if oldest > 1 then
+		local rest = 0
+		for i = 1, oldest - 1 do rest = rest + captures[i].amount end
+		rows[#rows + 1] = { "  Earlier (" .. (oldest - 1) .. ")", Delta(rest) }
+	end
+end
+
 local function PopulateExhaustion(c, wars)
 	wars = wars or ReadWars()
 	local w = LowestWarFor(c, wars)
 	if w == nil then
 		g_ExhShown = false
 		Controls.ExhWrap:SetHide(true)
-		Controls.PopupWrap:SetOffsetVal(0, POPUP_BASE_Y)   -- nothing below it, so the popup drops back to its normal spot
+		Controls.PopupWrap:SetOffsetVal(0, POPUP_BASE_Y + POPUP_EXTRA_H)   -- nothing below it, so the popup drops back to its normal spot
 		return
 	end
 
 	local mods = ReadMods()
 	local pid  = TeamLeaderID(w.a)
-	local who  = (w.a == ActiveTeam()) and "You" or TeamCivName(w.a)
 
+	local events = {}
+	Try("AddEventRows", AddEventRows, events, w)   -- a bad log must not take the popup down
 	local rows = {}
-	rows[#rows + 1] = { "[COLOR_YELLOW]WAR EXHAUSTION - " .. who .. "[ENDCOLOR]",
-	                    "[COLOR_YELLOW]" .. math.ceil(w.x) .. " / 100[ENDCOLOR]", header = true }
-	rows[#rows + 1] = { "Base war weariness (per turn)", Delta(-mods.base) }
+	rows[#rows + 1] = { "[COLOR_YELLOW]WAR EXHAUSTION[ENDCOLOR]",
+	                    "[COLOR_YELLOW]" .. math.ceil(w.x) .. " / 100[ENDCOLOR]" }
 
 	local total, active = mods.base, {}
 	for _, md in ipairs(mods.list) do
@@ -582,23 +636,25 @@ local function PopulateExhaustion(c, wars)
 
 	local clamped = total < mods.min
 	if clamped then total = mods.min end
-	rows[#rows + 1] = { clamped and "Total drain (minimum rate applies)" or "Total drain", Delta(-total) .. " / turn" }
+	rows[#rows + 1] = { clamped and "Exhaustion Gain (min.)" or "Exhaustion Gain", Delta(-total) .. " / turn" }
 	if total > 0 then
-		rows[#rows + 1] = { "Forced peace (at this rate)", "~" .. math.ceil(w.x * 10 / total - 1e-9) .. " turns" }
+		rows[#rows + 1] = { "Forced Capitulation", "~" .. math.ceil(w.x * 10 / total - 1e-9) .. " turns" }
 	else
-		rows[#rows + 1] = { "Forced peace (at this rate)", "never" }
+		rows[#rows + 1] = { "Forced Capitulation", "never" }
 	end
 
-	-- rows fill the slots from the top down; the panel hangs below the war popup
-	local n = math.min(#rows, EXH_ROWS)
+	-- both columns fill from the top down; the panel is as tall as the longer one
+	local n = math.min(math.max(#events, #rows), EXH_ROWS)
 	for i = 1, EXH_ROWS do
-		local row = rows[i]
-		Controls["ExhName" .. i]:SetText(row and row[1] or "")
-		Controls["ExhVal"  .. i]:SetText(row and row[2] or "")
-		Controls["ExhLine" .. i]:SetHide(true)   -- the popup's bottom border already acts as the top rule
+		local left, right = events[i], rows[i]
+		Controls["EvName"  .. i]:SetText(left and left[1] or "")
+		Controls["EvVal"   .. i]:SetText(left and left[2] or "")
+		Controls["ExhName" .. i]:SetText(right and right[1] or "")
+		Controls["ExhVal"  .. i]:SetText(right and right[2] or "")
 	end
 	local h = n * EXH_ROW_H + 14
 	Controls.ExhBg:SetSizeVal(440, h)
+	Controls.ExhMid:SetSizeVal(1, h)
 	Controls.ExhEdgeL:SetSizeVal(1, h)
 	Controls.ExhEdgeR:SetSizeVal(1, h)
 	Controls.ExhEdgeB:SetOffsetVal(0, h - 1)
@@ -606,7 +662,7 @@ local function PopulateExhaustion(c, wars)
 	-- stack: breakdown panel sits on the same baseline the popup used to, and the popup is lifted
 	-- by the panel's height so its bottom border touches the panel's top. (Offsets on a bottom
 	-- anchor measure upward; the wrap is EXH_WRAP_H tall with the panel hanging from its top.)
-	Controls.PopupWrap:SetOffsetVal(0, POPUP_BASE_Y + h)
+	Controls.PopupWrap:SetOffsetVal(0, POPUP_BASE_Y + POPUP_EXTRA_H + h)
 	Controls.ExhWrap:SetOffsetVal(0, POPUP_BASE_Y + h - EXH_WRAP_H)
 
 	if Controls.ExhWrap:IsHidden() then
@@ -1134,6 +1190,14 @@ Controls.ToastButton:RegisterCallback(Mouse.eLClick, Safe("ToastClick", function
 	if g_Toast and g_Toast.phase == "hold" then g_Toast.t = CFG.TOAST_HOLD end   -- click = dismiss now
 end))
 
+-- stretch the popup panel only when city-state rows are switched on
+if CFG.SHOW_CITY_STATES then
+	Controls.PanelBg:SetSizeVal(PANEL_W, 282)
+	Controls.PanelEdgeL:SetSizeVal(1, 282)
+	Controls.PanelEdgeR:SetSizeVal(1, 282)
+	Controls.PanelEdgeB:SetOffsetVal(MARGIN, 281)
+end
+
 -------------------------------------------------
 -- Popup open / close
 -------------------------------------------------
@@ -1186,7 +1250,15 @@ end
 Controls.CloseButton:RegisterCallback(Mouse.eLClick, Safe("CloseButton", function() ClosePopup(false) end))
 Controls.Backdrop:RegisterCallback(Mouse.eLClick,    Safe("Backdrop",    function() ClosePopup(false) end))
 
+-- mouse side (back / forward) buttons; the numbers are the engine's XButtonDown / XButtonUp codes
+local XDOWN = (MouseEvents and MouseEvents.XButtonDown) or 523
+local XUP   = (MouseEvents and MouseEvents.XButtonUp)   or 524
+
 ContextPtr:SetInputHandler(Safe("Input", function(uiMsg, wParam)
+	if g_OpenID ~= nil and (uiMsg == XDOWN or uiMsg == XUP) then
+		if uiMsg == XUP then ClosePopup(false) end
+		return true   -- swallow both halves of the click while the popup is open
+	end
 	if g_OpenID ~= nil and uiMsg == KeyEvents.KeyDown and wParam == Keys.VK_ESCAPE then
 		ClosePopup(false)
 		return true
@@ -1222,6 +1294,7 @@ end))
 Events.SerialEventUnitDestroyed.Add(Safe("UnitDestroyed", function()
 	if g_OpenID == nil then return end
 	g_PendingLosses = true
+	g_PendingRefresh = true   -- also re-reads the exhaustion value and war events
 	RequestUpdate()
 end))
 

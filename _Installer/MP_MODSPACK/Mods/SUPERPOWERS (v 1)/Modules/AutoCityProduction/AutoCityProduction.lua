@@ -4,6 +4,7 @@
 -- UI-only InGameUIAddin. Adds a checkbox to the city screen. When enabled,
 -- the city keeps its queue stocked with BUILDINGS (food -> production -> other)
 -- and falls back to the Science process when nothing is left to build.
+-- An available Monument comes before everything else and goes to the front.
 --
 -- MULTIPLAYER SAFETY / DETERMINISM
 --   * This script never changes game state directly. Every change goes through
@@ -27,16 +28,18 @@
 --     unfinished states, so the same command is never sent twice. Any other
 --     queue means the player changed it, and the record is discarded.
 --   * Only the Science process is ever removed from a queue; other processes and
---     items the player queued themselves are never touched.
+--     items the player queued themselves are never removed.
 --   * A Science process with anything queued behind it is removed. At turn start
 --     this is done by rebuilding the queue (first push replaces the queue, the
 --     rest are appended), which works for any city, selected or not. Pop
 --     commands are only used from the city screen, where the stock pop message
 --     is reliable.
+--   * A Monument is placed at the front with the same kind of rebuild.
 --
 -- PERFORMANCE
 --   * Building catalog is built once and cached in sorted priority order.
---   * Each turn automated cities get an O(queue length) check only.
+--   * Each turn automated cities get an O(queue length) check and a Monument
+--     check.
 --   * The full building scan runs every CHECK_INTERVAL_TURNS turns per city
 --     (staggered by city ID), or immediately if the queue is completely empty.
 --   * The city screen refresh handler exits early unless commands are pending
@@ -48,6 +51,7 @@ local CHECK_INTERVAL_TURNS = 8   -- full building scan every N turns per city
 local MIN_QUEUE_DEPTH      = 4   -- keep at least this many non-process items queued
                                  -- (2 means the queue never runs dry mid-interval)
 local DEBUG                = false
+local MAX_QUEUE_LENGTH     = 6   -- the stock city screen shows 6 queue slots
 
 -- Building types the automation must never queue, e.g. "BUILDING_CIRCUS"
 local EXCLUDED_BUILDINGS = {
@@ -71,6 +75,7 @@ local TOOLTIP   = "Automate this city's production.[NEWLINE][NEWLINE]Builds only
 -- Sanitize config so a bad edit can never cause a modulo-by-zero or a stuck queue
 CHECK_INTERVAL_TURNS = math.max(1, math.floor(tonumber(CHECK_INTERVAL_TURNS) or 8))
 MIN_QUEUE_DEPTH      = math.max(1, math.floor(tonumber(MIN_QUEUE_DEPTH) or 4))
+MIN_QUEUE_DEPTH      = math.min(MIN_QUEUE_DEPTH, MAX_QUEUE_LENGTH)
 
 local function Log(msg) if DEBUG then print("[AutoCity] " .. tostring(msg)) end end
 
@@ -188,7 +193,8 @@ local function BuildCatalog()
 	for b in GameInfo.Buildings() do
 		if not excluded[b.Type] and IsPlainBuilding(b) then
 			local tier = 3
-			if foodSet[b.Type] or (b.FoodKept and b.FoodKept > 0) then tier = 1
+			if b.BuildingClass == "BUILDINGCLASS_MONUMENT" then tier = 0
+			elseif foodSet[b.Type] or (b.FoodKept and b.FoodKept > 0) then tier = 1
 			elseif prodSet[b.Type] then tier = 2 end
 			list[#list + 1] = { id = b.ID, tier = tier, cost = b.Cost }
 		end
@@ -252,16 +258,16 @@ local function ReadQueue(city)
 		scienceIndices = {},   -- ascending; Science processes only
 		buildingSet = {},      -- building IDs already queued
 		entries = entries,
-		orders = {},           -- { orderType, data1 } per slot (used to rebuild the queue)
+		orders = {},           -- { orderType, data1, repeat flag } per slot (used to rebuild the queue)
 		sig = "",
 	}
 
 	local length = city:GetOrderQueueLength() or 0
 	info.length = length
 	for i = 0, length - 1 do
-		local orderType, data1 = city:GetOrderFromQueue(i)
+		local orderType, data1, _, isRepeat = city:GetOrderFromQueue(i)
 		entries[i + 1] = tostring(orderType) .. ":" .. tostring(data1)
-		info.orders[i + 1] = { orderType, data1 }
+		info.orders[i + 1] = { orderType, data1, isRepeat == true }
 		if orderType == OrderTypes.ORDER_MAINTAIN then
 			info.processCount = info.processCount + 1
 			if sciID and data1 == sciID then
@@ -325,6 +331,7 @@ end
 -- unfinished state the city is left alone, which prevents duplicate pushes and
 -- wrong-index pops.
 local pending = {}
+local sending = false   -- blocks re-entry if a command raises an event immediately
 
 local function CommandsInFlight(city, q)
 	local key = CityKey(city)
@@ -343,7 +350,7 @@ end
 -- Pushes are sent first (append only, except a `replace` push which wipes the
 -- queue and must be the first op), then pops from the highest index down, so
 -- every index stays valid while the batch is applied.
--- Networked command args: city, order, data, bAlt=false, bReplace, bAppend
+-- Networked command args: city, order, data, bAlt (repeat), bReplace, bAppend
 local function CommitBatch(city, q, ops)
 	if #ops == 0 then return end
 
@@ -351,15 +358,16 @@ local function CommitBatch(city, q, ops)
 	for i = 1, #q.entries do sim[i] = q.entries[i] end
 	local waiting = { [q.sig] = true }   -- queue states seen while commands apply
 
+	sending = true
 	local ok, err = pcall(function()
 		for _, op in ipairs(ops) do
 			if op.kind == "push" then
 				if op.replace then
-					-- Replace the whole queue (used when rebuilding it without Science)
-					Game.CityPushOrder(city, op.order, op.data, false, true, false)
+					-- Replace the whole queue (used when rebuilding it)
+					Game.CityPushOrder(city, op.order, op.data, op.isRepeat == true, true, false)
 					sim = {}
 				else
-					Game.CityPushOrder(city, op.order, op.data, false, false, true)
+					Game.CityPushOrder(city, op.order, op.data, op.isRepeat == true, false, true)
 				end
 				sim[#sim + 1] = tostring(op.order) .. ":" .. tostring(op.data)
 			elseif SendPop(city, op.index) then
@@ -368,6 +376,7 @@ local function CommitBatch(city, q, ops)
 			waiting[table.concat(sim, "|")] = true
 		end
 	end)
+	sending = false
 	if not ok then ReportError("CommitBatch", err) end
 
 	pending[CityKey(city)] = { turn = Game.GetGameTurn(), waiting = waiting, final = table.concat(sim, "|") }
@@ -390,6 +399,18 @@ local function FindBuildings(city, queuedSet, needed)
 	return found
 end
 
+-- Monument's building ID if the city can start one and it isn't queued, else nil
+local function FindMonument(city, queuedSet)
+	for _, b in ipairs(GetCatalog() or {}) do
+		if b.tier > 0 then break end   -- Monuments sort first
+		if not queuedSet[b.id] then
+			local ok, can = pcall(city.CanConstruct, city, b.id)
+			if ok and can then return b.id end
+		end
+	end
+	return nil
+end
+
 local function CityIsManageable(city)
 	if not city then return false end
 	if city.IsPuppet and city:IsPuppet() then return false end
@@ -408,8 +429,26 @@ local function CanAutomate(city)
 	return IsAutomated(city)
 end
 
+-- A rebuild wipes the queue and pushes it again, so an item the game would now
+-- refuse would be lost. Returns true only if every queued item can be re-added.
+local function CanRebuild(city, q)
+	for _, o in ipairs(q.orders) do
+		local orderType, data = o[1], o[2]
+		local test, flag = nil, 1   -- 1 = continuing something already queued
+		if orderType == OrderTypes.ORDER_TRAIN then test = city.CanTrain
+		elseif orderType == OrderTypes.ORDER_CONSTRUCT then test = city.CanConstruct
+		elseif orderType == OrderTypes.ORDER_CREATE then test = city.CanCreate
+		elseif orderType == OrderTypes.ORDER_MAINTAIN then test, flag = city.CanMaintain, 0 end
+		if not test then return false end
+		local ok, can = pcall(test, city, data, flag)
+		if not ok or not can then return false end
+	end
+	return true
+end
+
 -- ===== Core logic ============================================================
 local function ProcessCity(city, fullScan)
+	if sending then return end
 	local q = ReadQueue(city)
 	if CommandsInFlight(city, q) then return end
 
@@ -422,26 +461,46 @@ local function ProcessCity(city, fullScan)
 		if idx < q.lastRealIndex then blocked = true break end
 	end
 
+	-- Checked every time, not just on scan turns
+	local monument = FindMonument(city, q.buildingSet)
+
 	-- Science-only queues are handled immediately, not just on scan turns
-	if not (q.length == 0 or scienceOnly or fullScan or blocked) then return end
+	if not (monument or q.length == 0 or scienceOnly or fullScan or blocked) then return end
+
+	-- If the queue can't be safely rebuilt, only append, and add nothing at all
+	-- when Science is queued (appended items would be stuck behind it)
+	local canRebuild = CanRebuild(city, q)
+	local room = MAX_QUEUE_LENGTH - q.length
+	if canRebuild then
+		room = room + #q.scienceIndices   -- Science can be dropped to make space
+	elseif #q.scienceIndices > 0 then
+		room = 0
+	end
+	if room < 1 then monument = nil end
 
 	local needed = MIN_QUEUE_DEPTH - q.real
+	if monument then
+		needed = needed - 1
+		room = room - 1
+		q.buildingSet[monument] = true   -- don't add it a second time
+	end
+	needed = math.min(needed, room)
 
-	-- 1) Buildings to add
+	-- 1) Other buildings to add
 	local added = {}
 	if needed > 0 then
-		for _, id in ipairs(FindBuildings(city, q.buildingSet, needed)) do
-			added[#added + 1] = { order = OrderTypes.ORDER_CONSTRUCT, data = id }
-		end
+		added = FindBuildings(city, q.buildingSet, needed)
 	end
 
 	-- Anything appended lands behind every existing entry
+	local appended = #added
+	if monument and not canRebuild then appended = appended + 1 end
 	local lastReal = q.lastRealIndex
-	if #added > 0 then lastReal = q.length + #added - 1 end
+	if appended > 0 then lastReal = q.length + appended - 1 end
 
 	-- 2) Not enough to build: Science should trail the queue
 	local sciPush = nil
-	if needed > 0 and #added < needed then
+	if needed > 0 and #added < needed and #added < room then
 		local trailingScience = false
 		for _, idx in ipairs(q.scienceIndices) do
 			if idx > lastReal then trailingScience = true end
@@ -452,7 +511,7 @@ local function ProcessCity(city, fullScan)
 			if pid then
 				local ok, can = pcall(city.CanMaintain, city, pid)
 				if ok and can then
-					sciPush = { order = OrderTypes.ORDER_MAINTAIN, data = pid }
+					sciPush = pid
 					if DEBUG then Log("City " .. tostring(city:GetName()) .. " -> science process") end
 				end
 			end
@@ -462,35 +521,27 @@ local function ProcessCity(city, fullScan)
 	-- 3) Which Science entries must go (the ones in front of real items)
 	local dropped, anyDrop = {}, false
 	for _, idx in ipairs(q.scienceIndices) do
-		if idx < lastReal then dropped[idx] = true anyDrop = true end
+		if canRebuild and idx < lastReal then dropped[idx] = true anyDrop = true end
 	end
 
+	-- Rebuild the queue to put the Monument in front or to remove Science.
+	-- The first push of a rebuild replaces the queue, the rest append.
+	-- No pop commands, so this works for non-selected cities too.
+	local rebuild = canRebuild and (monument ~= nil or anyDrop)
 	local ops = {}
-	if anyDrop then
-		-- Rebuild: first push replaces the queue, the rest append.
-		-- No pop commands, so this works for non-selected cities too.
-		local first = true
+	local function push(order, data, isRepeat)
+		ops[#ops + 1] = { kind = "push", order = order, data = data, isRepeat = isRepeat,
+		                  replace = rebuild and #ops == 0 }
+	end
+
+	if monument then push(OrderTypes.ORDER_CONSTRUCT, monument) end
+	if rebuild then
 		for i, o in ipairs(q.orders) do
-			if not dropped[i - 1] then
-				ops[#ops + 1] = { kind = "push", order = o[1], data = o[2], replace = first }
-				first = false
-			end
-		end
-		for _, a in ipairs(added) do
-			ops[#ops + 1] = { kind = "push", order = a.order, data = a.data, replace = first }
-			first = false
-		end
-		if sciPush then
-			ops[#ops + 1] = { kind = "push", order = sciPush.order, data = sciPush.data, replace = first }
-		end
-	else
-		for _, a in ipairs(added) do
-			ops[#ops + 1] = { kind = "push", order = a.order, data = a.data }
-		end
-		if sciPush then
-			ops[#ops + 1] = { kind = "push", order = sciPush.order, data = sciPush.data }
+			if not dropped[i - 1] then push(o[1], o[2], o[3]) end
 		end
 	end
+	for _, id in ipairs(added) do push(OrderTypes.ORDER_CONSTRUCT, id) end
+	if sciPush then push(OrderTypes.ORDER_MAINTAIN, sciPush) end
 
 	CommitBatch(city, q, ops)
 end
@@ -542,7 +593,7 @@ local SafeRefreshButton = Guard("RefreshButton", RefreshButton)
 -- adds anything. Runs every CHECK_SECONDS while the city screen is open, because the
 -- dirty event can fire before a newly queued item has been applied.
 local function StripBlockingScience()
-	if not cityScreenOpen then return end
+	if sending or not cityScreenOpen then return end
 	local city = UI.GetHeadSelectedCity()
 	if not CanAutomate(city) then return end
 

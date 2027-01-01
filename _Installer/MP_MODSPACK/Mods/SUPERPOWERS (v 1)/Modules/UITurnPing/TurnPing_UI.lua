@@ -189,6 +189,25 @@ local function scanPeace()
 end
 
 ------------------------------------------------------------------------------------------
+-- Your civ enters a new era -> CIV_TURN_NEW_ERA_<NAME>, e.g. CIV_TURN_NEW_ERA_MEDIEVAL
+-- Checked like the peace state, so loading a save makes no noise.
+------------------------------------------------------------------------------------------
+local lastEra = {}   -- [playerID] = era ID (per player, for hotseat)
+
+local function scanEra()
+    local me = Game.GetActivePlayer()
+    local p = Players[me]
+    if not (p and p:IsAlive()) then return end
+    local era = p:GetCurrentEra()
+    if lastEra[me] and era > lastEra[me] then
+        local name = era
+        pcall(function() name = GameInfo.Eras[era].Type end)
+        ping("NEW_ERA_" .. (tostring(name):gsub("^ERA_", "")))
+    end
+    lastEra[me] = era
+end
+
+------------------------------------------------------------------------------------------
 -- Declarations on you are held briefly so that several arriving together play one sound:
 --   one civ        -> CIV_TURN_WAR_ON_YOU <their team>
 --   two or more    -> CIV_TURN_WAR_ON_YOU_MULTI <number of teams>
@@ -220,6 +239,7 @@ local okPoll = pcall(function()
             safe(scan)()
             safe(scanCities)()
             safe(scanPeace)()
+            safe(scanEra)()
         end
     end)
 end)
@@ -238,6 +258,7 @@ hook("turn-ready", function() return Events.ActivePlayerTurnStart end, function(
     safe(scan)()                      -- (multiplayer) note who is active at turn start
     safe(scanCities)()
     safe(scanPeace)()
+    safe(scanEra)()
 end)
 
 ------------------------------------------------------------------------------------------

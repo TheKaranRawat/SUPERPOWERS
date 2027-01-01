@@ -91,6 +91,7 @@ local TECH_BONUSES = {
 local KEY_WARS, KEY_COOLDOWNS, KEY_ENDED, KEY_MODS = "WX_W", "WX_C", "WX_E", "WX_M"
 local KEY_CITIES = "WX_CC"
 local KEY_KILLS = "WX_K"
+local KEY_EVENTS = "WX_V"      -- war event log the UI lists (captures + attacker losses)
 local MAX_MAJOR = (GameDefines and GameDefines.MAX_MAJOR_CIVS) or 22
 
 -- g_Wars      = array of { a = attackerTeam, d = defenderTeam, x = exhaustion (tenths), lt = last tick turn }
@@ -101,9 +102,15 @@ local g_Wars, g_Cooldowns, g_Ended = {}, {}, {}
 local g_CityCds = {}
 -- g_Kills     = array of { a = killerPlayer, d = victimPlayer, n = units killed } the UI reads
 local g_Kills = {}
+-- War event log, display only. Amounts are the change to the attacker's exhaustion in tenths (<= 0).
+-- g_Captures = array of { a, d = war pair, turn, amount, city = name key }, oldest first
+-- g_Losses   = array of { a, d = war pair, n = attacker units lost, amount = running total }
+local g_Captures, g_Losses = {}, {}
 local g_Written = {}          -- last string written per key (skips redundant writes)
 local g_Mods = nil            -- resolved MODIFIERS (built on first use)
 local g_CleanTurn = -1        -- last turn the once-per-turn cleanup ran
+-- The DLL can report one death twice (delayed, then final), so remember what was counted
+local g_Counted = {}
 local g_Db = nil
 local g_Loaded = false        -- true once the save data has been read (or the DB is known to be empty)
 local ResolveModifiers        -- defined below
@@ -162,6 +169,25 @@ local function SerializeTriples(list, third)
 	return table.concat(t, ";")
 end
 
+local function SerializeEvents()
+	local t = {}
+	for i = 1, #g_Captures do
+		local c = g_Captures[i]
+		t[#t + 1] = string.format("C,%d,%d,%d,%d,%s", c.a, c.d, c.turn, c.amount, c.city)
+	end
+	for i = 1, #g_Losses do
+		local l = g_Losses[i]
+		t[#t + 1] = string.format("L,%d,%d,%d,%d", l.a, l.d, l.n, l.amount)
+	end
+	return table.concat(t, ";")
+end
+
+-- a bad log entry must not stop the war state from being saved
+local function SafeEvents()
+	local ok, s = pcall(SerializeEvents)
+	return ok and s or ""
+end
+
 -- The active decay rules, published so the UI can explain the numbers:
 --   "B=<base>;M=<minimum>;P:POLICY_X:<delta>;T:TECH_Y:<delta>"   (all in tenths of a point per turn)
 -- Only modifiers whose IDs exist in this game are listed, so the UI list always matches reality.
@@ -187,8 +213,9 @@ local function Save()
 			[KEY_MODS]      = SerializeMods(),
 			[KEY_CITIES]    = SerializeTriples(g_CityCds, "untilTurn"),
 			[KEY_KILLS]     = SerializeTriples(g_Kills, "n"),
+			[KEY_EVENTS]    = SafeEvents(),
 		}
-		for _, key in ipairs({ KEY_WARS, KEY_COOLDOWNS, KEY_ENDED, KEY_MODS, KEY_CITIES, KEY_KILLS }) do   -- fixed order
+		for _, key in ipairs({ KEY_WARS, KEY_COOLDOWNS, KEY_ENDED, KEY_MODS, KEY_CITIES, KEY_KILLS, KEY_EVENTS }) do   -- fixed order
 			local v = values[key]
 			if v ~= g_Written[key] then
 				local ok2 = pcall(function() db.SetValue(key, v) end)
@@ -249,6 +276,21 @@ local function Load()
 		end
 	end
 	g_Written[KEY_KILLS] = sk
+	g_Captures, g_Losses = {}, {}
+	local sv = ReadKey(db, KEY_EVENTS)
+	for rec in string.gmatch(sv or "", "[^;]+") do
+		local a, d, turn, amount, city = rec:match("^C,(%d+),(%d+),(%d+),(%-?%d+),(.*)$")
+		if a then
+			g_Captures[#g_Captures + 1] = { a = tonumber(a), d = tonumber(d), turn = tonumber(turn),
+				amount = tonumber(amount), city = city }
+		else
+			local la, ld, n, total = rec:match("^L,(%d+),(%d+),(%d+),(%-?%d+)$")
+			if la then
+				g_Losses[#g_Losses + 1] = { a = tonumber(la), d = tonumber(ld), n = tonumber(n), amount = tonumber(total) }
+			end
+		end
+	end
+	g_Written[KEY_EVENTS] = sv
 	g_Written[KEY_WARS], g_Written[KEY_COOLDOWNS], g_Written[KEY_ENDED] = sw, sc, se
 	Dbg("loaded " .. #g_Wars .. " war(s)")
 	return true
@@ -472,6 +514,58 @@ local function PruneKills(team1, team2)
 end
 
 -------------------------------------------------
+-- War event log (display only)
+-------------------------------------------------
+-- The tracked war between two teams, whichever of them declared it (nil if none)
+local function WarBetween(t1, t2)
+	local _, w = FindWar(t1, t2)
+	if not w then _, w = FindWar(t2, t1) end
+	return w
+end
+
+local EVENTS_MAX_CAPTURES = 200   -- safety cap on the saved log (oldest entries are dropped)
+
+local function LogCapture(w, removed, iX, iY)
+	local plot = Map.GetPlot(iX, iY)
+	local city = plot and plot:GetPlotCity()
+	-- the name KEY is the same on every client; the UI translates it. ";" separates records.
+	local name = string.gsub(city and city:GetNameKey() or "Unknown city", ";", " ")
+	g_Captures[#g_Captures + 1] = { a = w.a, d = w.d, turn = Game.GetGameTurn(), amount = -removed, city = name }
+	while #g_Captures > EVENTS_MAX_CAPTURES do table.remove(g_Captures, 1) end
+end
+
+local function LogLoss(w, removed)
+	for i = 1, #g_Losses do
+		local l = g_Losses[i]
+		if l.a == w.a and l.d == w.d then
+			l.n, l.amount = l.n + 1, l.amount - removed
+			return
+		end
+	end
+	g_Losses[#g_Losses + 1] = { a = w.a, d = w.d, n = 1, amount = -removed }
+end
+
+-- Display code must never interrupt the rules: any error is logged and swallowed
+local function TryLog(fn, ...)
+	local ok, err = pcall(fn, ...)
+	if not ok then print("[WarExhaustion] ERROR in event log: " .. tostring(err)) end
+end
+
+-- Drops the log of wars that are no longer tracked, so the next war starts empty
+local function PruneEvents()
+	local changed = false
+	for _, list in ipairs({ g_Captures, g_Losses }) do
+		for i = #list, 1, -1 do
+			if not FindWar(list[i].a, list[i].d) then
+				table.remove(list, i)
+				changed = true
+			end
+		end
+	end
+	return changed
+end
+
+-------------------------------------------------
 -- Once-per-turn housekeeping (idempotent, depends only on game state)
 -------------------------------------------------
 local function Cleanup(turn)
@@ -500,6 +594,7 @@ local function Cleanup(turn)
 	for i = #g_CityCds, 1, -1 do
 		if g_CityCds[i].untilTurn <= turn then table.remove(g_CityCds, i) dirty = true end
 	end
+	TryLog(function() if PruneEvents() then dirty = true end end)
 	if dirty then Save() end
 end
 
@@ -531,6 +626,7 @@ local function UntrackPair(team1, team2)
 		end
 	end
 	if PruneKills(team1, team2) then changed = true end
+	TryLog(function() if PruneEvents() then changed = true end end)
 	if changed then Save() end
 end
 
@@ -574,6 +670,7 @@ local function OnPlayerDoTurn(iPlayer)
 	local turn = Game.GetGameTurn()
 	if g_CleanTurn ~= turn then
 		g_CleanTurn = turn
+		g_Counted = {}
 		Cleanup(turn)
 	end
 	if #g_Wars == 0 then return end
@@ -727,12 +824,14 @@ local function OnCityCaptured(iOldOwner, bCapital, iX, iY, iNewOwner, iPop, bCon
 	local old, new = Players[iOldOwner], Players[iNewOwner]
 	if old == nil or new == nil then return end
 	local turn = Game.GetGameTurn()
+	local war = WarBetween(new:GetTeam(), old:GetTeam())
 	local index = nil
 	for i = 1, #g_CityCds do
 		local c = g_CityCds[i]
 		if c.a == iX and c.d == iY then
 			if c.untilTurn > turn then
 				Dbg("T" .. turn .. " city " .. iX .. "," .. iY .. " on cooldown until T" .. c.untilTurn)
+				if war then TryLog(LogCapture, war, 0, iX, iY) Save() end   -- listed, but costs nothing
 				return
 			end
 			index = i
@@ -742,16 +841,17 @@ local function OnCityCaptured(iOldOwner, bCapital, iX, iY, iNewOwner, iPop, bCon
 
 	-- the cooldown starts only when a capture actually lowers a war
 	local removed, left = ReduceWar(new:GetTeam(), old:GetTeam(), "CAPTURE_BY_ATTACKER", "CAPTURE_BY_DEFENDER", "city captured")
-	if not removed then return end
+	if not removed then
+		if war then TryLog(LogCapture, war, 0, iX, iY) Save() end
+		return
+	end
 	if CFG.CITY_CAPTURE_COOLDOWN > 0 then
 		g_CityCds[index or (#g_CityCds + 1)] = { a = iX, d = iY, untilTurn = turn + CFG.CITY_CAPTURE_COOLDOWN }
 		Save()
 	end
+	if war then TryLog(LogCapture, war, removed, iX, iY) Save() end
 	AlertCapture(new, old, iX, iY, removed, left)
 end
-
--- The DLL can report one death twice (delayed, then final), so remember what was counted
-local g_Counted = {}
 
 -- GameEvents.UnitPrekill(owner, unitID, unitType, x, y, isDelay, byPlayer)
 local function OnUnitPrekill(iOwner, iUnit, iUnitType, iX, iY, bDelay, iByPlayer)
@@ -775,7 +875,9 @@ local function OnUnitPrekill(iOwner, iUnit, iUnitType, iX, iY, bDelay, iByPlayer
 		Save()
 	end
 
-	ReduceWar(owner:GetTeam(), killer:GetTeam(), "ATTACKER_UNIT_LOST", "DEFENDER_UNIT_LOST", "unit lost")
+	local removed = ReduceWar(owner:GetTeam(), killer:GetTeam(), "ATTACKER_UNIT_LOST", "DEFENDER_UNIT_LOST", "unit lost")
+	local _, war = FindWar(owner:GetTeam(), killer:GetTeam())   -- only if the unit's owner is the attacker
+	if war then TryLog(LogLoss, war, removed or 0) Save() end
 end
 
 -------------------------------------------------
@@ -808,6 +910,13 @@ end)
 Register("GameEvents.UnitPrekill", function()
 	GameEvents.UnitPrekill.Add(Safe("UnitPrekill", OnUnitPrekill))
 end)
+
+-- Events.WarStateChanged is not a synchronized event, so a network game always uses GameEvents
+local okNet, isNet = pcall(function() return Game.IsNetworkMultiPlayer() end)
+if okNet and not IsFalse(isNet) and not CFG.USE_SYNCED_EVENTS then
+	print("[WarExhaustion] network game: USE_SYNCED_EVENTS forced on (needed to stay in sync)")
+	CFG.USE_SYNCED_EVENTS = true
+end
 
 if CFG.USE_SYNCED_EVENTS then
 	local okD = Register("GameEvents.DeclareWar", function()

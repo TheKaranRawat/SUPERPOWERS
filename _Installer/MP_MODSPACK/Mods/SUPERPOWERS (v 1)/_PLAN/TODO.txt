@@ -841,15 +841,20 @@ REDUCE HUGE SIZE
 	
 	hide promotion icon for enemy units
 disable whos winning popups
-diable golden age popup
-next turn text changes to processing
-increase unit training cost for AI
+	diable golden age popup
+	next turn text changes to processing
+	increase unit training cost for AI
 when on automation first click puts on position 1, second on 2 and so on
 unit purchase cost slight reduction
-change settler tooltip to white 
+	change settler tooltip to white 
 prevent unnecessary embarking
 
 increase piracy
+	city autobuild monument first
+	reduce new era image duration/add sound for each era
+fix city icon
+	unit icons don't display for trade units
+load last save button
 ------------------------------------------------
 BUILDING_CITYSTATE_RESOURCE	TXT_KEY_TP_HAPPINESS_SOURCES
 UI thinks that we can't end turn, but the notification system disagrees
@@ -920,6 +925,20 @@ UNIT UI -> 1915
 enemy unit panel -> mur
 road network -> 1912
 unit flag icons -> 2029
+PUPPET CITY UI -> 1914
+toppanel/corruption -> loman2
+techtree -> 1915
+unit dialogues/official -> 2029
+city automation queue -> 2023
+UNIT FLAG SMOOTH -> 2024
+CLOUDS -> LOMAN2 , 2026
+CLOUD SHADOW -> 1912
+cloud life -> 1914 -> 1912
+dwparticles -> 2028
+cloud limit -> 1914 -> misha
+UNIT GROUPS -> MUR
+unit group ui -> mur -> loman1
+
 
 DESTROYER [UNITCOMBAT_NAVALMELEE] -> PROMOTION_DESTROYER_COMBAT	(destroyer)
 CRUISER [UNITCOMBAT_NAVALRANGED] -> PROMOTION_ANTI_AIR_SHIP (ciws) 	PROMOTION_NAVAL_RANGED_CRUISER (cruiser)

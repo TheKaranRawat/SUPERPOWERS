@@ -71,10 +71,23 @@
 
   <!-- Background -->
 
+  <!-- Control group picture (GroupMove). Before the background panel, so the panel overlaps it -->
+  <Container ID="GroupBadge" Anchor="L,B" Offset="161,217" Size="48,48" Hidden="1">
+      <Image ID="GroupBadgeFlagShadow" Anchor="C,C" Size="64,64" TextureOffset="192,64" Texture="UnitFlagBase.dds"/>
+      <Image ID="GroupBadgeFlagBaseOutline" Anchor="C,C" Size="64,64" Texture="UnitFlagBase.dds"/>
+      <Image ID="GroupBadgeFlagBase" Anchor="C,C" Size="64,64" TextureOffset="192,0" Texture="UnitFlagBase.dds"/>
+      <Image ID="GroupBadgeLightEffect" Anchor="C,C" Size="64,64" TextureOffset="128,0" Texture="UnitFlagBase.dds"/>
+      <Image ID="GroupBadgeIconShadow" Anchor="C,C" Offset="-1,0" Size="32,32" Texture="UnitFlagAtlasWhite.dds" Color="0,0,0,128"/>
+      <Image ID="GroupBadgeIcon" Anchor="C,C" Offset="0,-1" Size="32,32" Texture="UnitFlagAtlasWhite.dds"/>
+      <Label ID="GroupBadgeSlot" Anchor="L,T" Offset="6,2" Font="Worldstar20" FontStyle="Stroke" Color0="255,215,90,255" Color1="0,0,0,255"/>
+  </Container>
+  <Label ID="GroupBadgeName" Anchor="L,B" Offset="207,231" Font="Worldstar20" FontStyle="Soft" ColorSet="Beige_Black_Alpha" Hidden="1"/>
+  <Label ID="GroupBadgeMotto" Anchor="L,B" Offset="207,229" Font="InstrumentItalic14" FontStyle="SoftShadow" ColorSet="Beige_Black_Alpha" Hidden="1"/>
+
   <!-- Original background (unchanged, keep its children and </Grid>) -->
-  <Grid Anchor="L,B" Offset="125,30" Size="368,199" Padding="0,0" Style="Grid9DetailFive140" Color="255,255,255,220" Hidden="0" ConsumeMouse="1">
+  <Grid Anchor="L,B" Offset="125,37" Size="368,192" Padding="0,0" Style="Grid9DetailFive140" Color="255,255,255,220" Hidden="0" ConsumeMouse="1">
 	<!-- civ icon -->
-	<Image Anchor="L,B" Offset="118,80" Size="32,32" Color="White.0" Texture="IconFrame64.dds"  Hidden="1" ID="BackgroundCivFrame">
+	<Image Anchor="L,B" Offset="118,82" Size="32,32" Color="White.0" Texture="IconFrame64.dds"  Hidden="1" ID="BackgroundCivFrame">
 		<Image Anchor="C,C" Offset="0,0" Size="128,128" Color="White.128" Texture="CivSymbolsColor.dds"  ID="BackgroundCivSymbol"/>
 	</Image>
 
@@ -105,21 +118,22 @@
         </Box>
 
         <!-- XP METER -->
-        <Grid Anchor="R,C" Offset="0,8" Size="275,12" Padding="0,0" Style="Grid9FrameTurns"  ID="XPFrame">
-          <TextureBar Anchor="L,T"  Offset="3,2"  Texture="assets/UI/Art/UnitPanel/XPmeter.dds" Size="269,7" ID="XPMeter"/>
-        </Grid>
+        <Container Anchor="R,C" Offset="0,8" Size="275,12" /> <!-- spacer: keeps the stats row in place -->
 		
 		<!-- STATS: one row, values and icons only -->
-        <Grid Anchor="R,C" Offset="0,0" Size="260,27" Padding="0,0" Style="Grid9FrameTurns">
-          <Stack Anchor="C,C" Offset="9,0" StackGrowth="Right" Padding="12" ID="UnitStatStack">
+        <Grid Anchor="R,C" Offset="0,-8" Size="260,23" Padding="0,0" Style="Grid9FrameTurns">
+          <Box Anchor="C,T" Offset="0,-6" Size="254,6" Color="0,0,0,0" ID="XPFrame">
+            <TextureBar Anchor="L,T" Offset="1,1" Texture="assets/UI/Art/UnitPanel/XPmeter.dds" Size="252,4" ID="XPMeter"/>
+          </Box>
+          <Stack Anchor="C,C" Offset="9,-1" StackGrowth="Right" Padding="12" ID="UnitStatStack">
             <Box Anchor="L,C" Size="85,27" Color="255,255,255,0" ID="UnitMovementBox">
-              <TextButton Anchor="C,C" Offset="0,-2" String="000" ID="UnitStatMovement" ToolTip="TXT_KEY_UPANEL_MOVEMENT_TT" />
+              <TextButton Anchor="C,C" Offset="0,0" String="000" ID="UnitStatMovement" ToolTip="TXT_KEY_UPANEL_MOVEMENT_TT" />
             </Box>
             <Box Anchor="L,C" Size="85,27" Color="255,255,255,0" ID="UnitStrengthBox">
-              <TextButton Anchor="C,C" Offset="0,-2" String="000" ID="UnitStatStrength" ToolTip="TXT_KEY_UPANEL_STRENGTH_TT" />
+              <TextButton Anchor="C,C" Offset="0,0" String="000" ID="UnitStatStrength" ToolTip="TXT_KEY_UPANEL_STRENGTH_TT" />
             </Box>
             <Box Anchor="L,C" Size="85,27" Color="255,255,255,0" ID="UnitRangedAttackBox">
-              <TextButton Anchor="C,C" Offset="0,-2" String="000" ID="UnitStatRangedAttack" ToolTip="TXT_KEY_UPANEL_RANGED_ATTACK_TT" />
+              <TextButton Anchor="C,C" Offset="0,0" String="000" ID="UnitStatRangedAttack" ToolTip="TXT_KEY_UPANEL_RANGED_ATTACK_TT" />
             </Box>
           </Stack>
         </Grid>
@@ -146,10 +160,11 @@
 
     </Box>
 
-
-
+    <!-- Unit quote, one line below the stats (text set from Lua) -->
+    <Label ID="UnitQuote" Anchor="C,B" Offset="37,46" Font="InstrumentItalic14" ColorSet="Beige_Black_Alpha" FontStyle="SoftShadow" Hidden="1" />
 
   </Grid>
+
 
 
   </Container>
@@ -187,12 +202,14 @@
     </Image>
 
     <!-- Stop Automation button: Offset is "from left,from bottom" -->
-    <Container Anchor="L,B" Offset="218,77" Size="36,36" ID="AutomationSlot" />
+    <Stack Anchor="L,B" Offset="220,86" StackGrowth="Top" Padding="2" ID="AutomationSlot" />
 
     <!-- primary actions -->
     <!-- Action Button Stacks 72 -->
     <Stack Offset="255,236" Anchor="L,B" StackGrowth="Left" ID="BuildStack" Padding="2"/>
     <Stack Offset="490,36"  Anchor="L,B" StackGrowth="Bottom" ID="SecondaryStack" Padding="2" Hidden="1" />
+    <!-- Mouse target for the group picture. Last in this container so the portrait can't cover it -->
+    <Button ID="GroupBadgeHit" Anchor="L,B" Offset="161,229" Size="48,36" Hidden="1"/>
     </Container>
 
 <Container ID="FadeRight" Anchor="R,B" Offset="0,0" Size="1,1" >

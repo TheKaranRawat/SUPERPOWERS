@@ -83,7 +83,7 @@
 			<Box Anchor="R,C" Offset="1,0" Size="1,30" Color="255,255,0,64" />
 		</Box>
 		<Button ID="GpIcon" Hidden="1" NoStateChange="1" Anchor="L,T" Offset="-5,-13" Size="45.45" ToolTipType="EUI_ItemTooltip" />
-		<Container Size="10,1" />
+		
 
 		<!-- Corruption (added by Corruption mod) -->
 		<TextButton ID="CorruptionString" Anchor="L,T" String="0% [ICON_HAPPINESS_4]" ColorLayer0="255,255,200,255" />

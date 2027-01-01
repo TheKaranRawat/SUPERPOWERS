@@ -702,3 +702,6 @@ end
 
 AutoEndTurn_Refresh();
 AutoEndTurn_RefreshDealPause();
+
+-- Unit Formation popup lives in GroupMove.lua
+Controls.UnitFormationButton:RegisterCallback( Mouse.eLClick, function() LuaEvents.GroupMove_ToggleFormation(); end );

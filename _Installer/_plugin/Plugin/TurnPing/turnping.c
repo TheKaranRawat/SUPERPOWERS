@@ -1,4 +1,4 @@
-// TurnPing v5 - event sounds for Civ V, audible even when the game is minimised.
+// TurnPing v6 - event sounds for Civ V, audible even when the game is minimised.
 //
 // * Any line in Lua.log containing  CIV_TURN_<NAME>  triggers the sound defined for
 //   that exact token in the [SOUND] section of turnping.ini.
@@ -6,6 +6,7 @@
 // * Each [SOUND] entry can be switched on/off in the [ENABLED] section (live), and
 //   enabled=0 under [turnping] mutes everything.
 // * Every sound gets a short fade-in and fade-out (fade_in_ms / fade_out_ms) so nothing clicks or cuts off abruptly.
+//   The [FADE] section can override both per sound, in seconds.
 // * Pings overlap (one waveOut stream each), volume is software-scaled,
 //   and turnping.ini / the sound files are reloaded live when they change.
 //
@@ -89,6 +90,8 @@ typedef struct {
     wchar_t file[MAX_PATH];  // resolved path
     int     vol;             // per-sound multiplier, percent (default 100)
     int     enabled;         // from [ENABLED]; default on
+    int     fadeInMs;        // from [FADE]; -1 = use the global value
+    int     fadeOutMs;       // from [FADE]; -1 = use the global value
     DWORD   last;            // tick of last play
     int     played;
     int     warnedMissing;
@@ -134,6 +137,21 @@ static int parse_enabled(const wchar_t *v) {
              _wcsicmp(v, L"no") == 0 || _wcsicmp(v, L"disabled") == 0);
 }
 
+// "1.5" seconds -> 1500 ms (0..60 s). Empty or invalid -> -1 (use the global value).
+// Parsed by hand so the result never depends on the process locale.
+static int parse_seconds(const wchar_t *s) {
+    int ms = 0, scale = 100, digits = 0, dot = 0;
+    for (; *s; s++) {
+        if (*s == L'.' && !dot) { dot = 1; continue; }
+        if (*s < L'0' || *s > L'9') return -1;
+        int v = *s - L'0';
+        digits = 1;
+        if (!dot) { ms = ms * 10 + v * 1000; if (ms > 60000) ms = 60000; }
+        else { ms += v * scale; scale /= 10; }
+    }
+    return digits ? clampi(ms, 0, 60000) : -1;
+}
+
 // Rebuild the key -> file table from the [SOUND] section, then apply [ENABLED].
 //   CIV_TURN_NUKE = nuke.mp3
 //   CIV_TURN_CITY_LOST = lost.wav, 80      (optional per-sound volume %)
@@ -145,7 +163,8 @@ static void rebuild_defs(void) {
 
     DWORD n = GetPrivateProfileSectionW(L"SOUND", sec, 32768, g_ini);
     (void)n;
-    for (wchar_t *p = sec; *p; p += wcslen(p) + 1) {
+    for (wchar_t *p = sec, *next; *p; p = next) {
+        next = p + wcslen(p) + 1;
         if (*p == L';' || *p == L'#') continue;
         wchar_t *eq = wcschr(p, L'=');
         if (!eq) continue;
@@ -165,6 +184,7 @@ static void rebuild_defs(void) {
         SoundDef *d = &g_defs[g_defCount++];
         memset(d, 0, sizeof *d);
         d->enabled = 1;
+        d->fadeInMs = d->fadeOutMs = -1;
         WideCharToMultiByte(CP_ACP, 0, k, -1, d->key, sizeof d->key, NULL, NULL);
         resolve_path(d->file, v);
         d->vol = vol;
@@ -177,6 +197,7 @@ static void rebuild_defs(void) {
         SoundDef *d = &g_defs[g_defCount++];
         memset(d, 0, sizeof *d);
         d->enabled = 1;
+        d->fadeInMs = d->fadeOutMs = -1;
         lstrcpyA(d->key, "CIV_TURN_READY");
         resolve_path(d->file, name);
         d->vol = 100;
@@ -184,7 +205,8 @@ static void rebuild_defs(void) {
 
     // [ENABLED]: NAME = 1/0 (also on/off, true/false, yes/no). Missing entries stay enabled.
     GetPrivateProfileSectionW(L"ENABLED", sec, 32768, g_ini);
-    for (wchar_t *p = sec; *p; p += wcslen(p) + 1) {
+    for (wchar_t *p = sec, *next; *p; p = next) {
+        next = p + wcslen(p) + 1;
         if (*p == L';' || *p == L'#') continue;
         wchar_t *eq = wcschr(p, L'=');
         if (!eq) continue;
@@ -194,6 +216,24 @@ static void rebuild_defs(void) {
         WideCharToMultiByte(CP_ACP, 0, k, -1, key, sizeof key, NULL, NULL);
         SoundDef *d = find_def(key);
         if (d) d->enabled = parse_enabled(v);
+    }
+
+    // [FADE]: NAME = fade_in, fade_out  (seconds). A blank value keeps the global one.
+    GetPrivateProfileSectionW(L"FADE", sec, 32768, g_ini);
+    for (wchar_t *p = sec, *next; *p; p = next) {
+        next = p + wcslen(p) + 1;
+        if (*p == L';' || *p == L'#') continue;
+        wchar_t *eq = wcschr(p, L'=');
+        if (!eq) continue;
+        *eq = 0;
+        wchar_t *k = wtrim(p), *v = wtrim(eq + 1);
+        char key[96];
+        WideCharToMultiByte(CP_ACP, 0, k, -1, key, sizeof key, NULL, NULL);
+        SoundDef *d = find_def(key);
+        if (!d) continue;
+        wchar_t *comma = wcschr(v, L',');
+        if (comma) { *comma = 0; d->fadeOutMs = parse_seconds(wtrim(comma + 1)); }
+        d->fadeInMs = parse_seconds(wtrim(v));
     }
 
     // carry over cooldown/warning state for unchanged keys
@@ -443,7 +483,7 @@ static void plays_reap(void) {
     }
 }
 
-static void play_sound(const Wav *w, int volPercent) {
+static void play_sound(const Wav *w, int volPercent, int fadeInMs, int fadeOutMs) {
     plays_reap();
     if (g_playCount >= MAX_ACTIVE_PLAYS) { dbg("too many overlapping sounds, skipped"); return; }
 
@@ -457,8 +497,8 @@ static void play_sound(const Wav *w, int volPercent) {
     short *dst = (short *)p->data;
     DWORD ch = w->fmt.nChannels;
     DWORD frames = w->bytes / w->fmt.nBlockAlign;
-    DWORD fin  = (DWORD)(((unsigned long long)w->fmt.nSamplesPerSec * g_cfg.fadeInMs)  / 1000);
-    DWORD fout = (DWORD)(((unsigned long long)w->fmt.nSamplesPerSec * g_cfg.fadeOutMs) / 1000);
+    DWORD fin  = (DWORD)(((unsigned long long)w->fmt.nSamplesPerSec * fadeInMs)  / 1000);
+    DWORD fout = (DWORD)(((unsigned long long)w->fmt.nSamplesPerSec * fadeOutMs) / 1000);
     if (fin + fout > frames && fin + fout > 0) {            // very short sound: shrink both fades
         fin  = (DWORD)((unsigned long long)fin * frames / (fin + fout));
         fout = frames - fin;
@@ -525,7 +565,9 @@ static void on_token(const char *tok, DWORD now) {
     int vol = ((focused ? g_cfg.volFocused : g_cfg.volUnfocused) * d->vol) / 100;
     if (vol <= 0) return;
 
-    play_sound(w, vol);
+    play_sound(w, vol,
+               d->fadeInMs  >= 0 ? d->fadeInMs  : g_cfg.fadeInMs,
+               d->fadeOutMs >= 0 ? d->fadeOutMs : g_cfg.fadeOutMs);
     d->played = 1; d->last = now;
     dbg("%s -> %ls (focused=%d, volume=%d%%, active=%d)", tok, d->file, focused, vol, g_playCount);
 }
@@ -549,7 +591,10 @@ static void log_config(const char *why) {
         why, g_cfg.enabledAll ? "on" : "OFF", g_cfg.luaLog, g_cfg.volFocused, g_cfg.volUnfocused,
         g_cfg.fadeInMs, g_cfg.fadeOutMs, g_cfg.onlyUnfocused, g_cfg.cooldownMs, g_defCount);
     for (int i = 0; i < g_defCount; i++)
-        dbg("  [%s] %s = %ls (x%d%%)", g_defs[i].enabled ? "on " : "OFF", g_defs[i].key, g_defs[i].file, g_defs[i].vol);
+        dbg("  [%s] %s = %ls (x%d%%, fadeIn=%dms, fadeOut=%dms)", g_defs[i].enabled ? "on " : "OFF", g_defs[i].key,
+            g_defs[i].file, g_defs[i].vol,
+            g_defs[i].fadeInMs  >= 0 ? g_defs[i].fadeInMs  : g_cfg.fadeInMs,
+            g_defs[i].fadeOutMs >= 0 ? g_defs[i].fadeOutMs : g_cfg.fadeOutMs);
 }
 
 // ---------------------------------------------------------------- worker
@@ -570,7 +615,7 @@ static DWORD WINAPI worker(LPVOID unused) {
 
     read_config(&g_cfg);
     rebuild_defs();
-    log_config("TurnPing v5 started");
+    log_config("TurnPing v6 started");
     cache_sync();
 
     FILETIME iniTime; get_mtime(g_ini, &iniTime);

@@ -51,19 +51,19 @@
     <Button ID="Backdrop" Size="Full,Full" Anchor="L,T" ConsumeMouse="1"/>
   </Container>
 
-  <!-- ============ POPUP (panel 440 x 300; wrapper adds 70px side and 50px top margins for the floating icons) ============ -->
-  <Container ID="PopupWrap" Anchor="C,B" Size="580,350" Offset="0,110" Hidden="1">
-    <AlphaAnim ID="PopupAlpha" Size="580,350" Start="0" End="1" Speed="4" Cycle="Once" Function="Root">
-      <SlideAnim ID="PopupSlide" Size="580,350" Start="0,40" End="0,0" Speed="4" Cycle="Once" Function="Root">
+  <!-- ============ POPUP (panel 440 x 252; wrapper adds 70px side and 50px top margins for the floating icons) ============ -->
+  <Container ID="PopupWrap" Anchor="C,B" Size="580,302" Offset="0,110" Hidden="1">
+    <AlphaAnim ID="PopupAlpha" Size="580,302" Start="0" End="1" Speed="4" Cycle="Once" Function="Root">
+      <SlideAnim ID="PopupSlide" Size="580,302" Start="0,40" End="0,0" Speed="4" Cycle="Once" Function="Root">
         <!-- inner container: origin = panel top-left minus the side margin; icon coordinates are relative to it -->
-        <Container ID="PopupInner" Anchor="L,T" Offset="0,50" Size="580,300">
+        <Container ID="PopupInner" Anchor="L,T" Offset="0,50" Size="580,252">
 
           <!-- panel: translucent fill + 1px gold border -->
-          <Box Color="10,10,16,215"   Anchor="L,T" Offset="70,0"       Size="440,300" ConsumeMouse="1"/>
+          <Box ID="PanelBg" Color="10,10,16,215"   Anchor="L,T" Offset="70,0"       Size="440,252" ConsumeMouse="1"/>
           <Box Color="212,175,55,255" Anchor="L,T" Offset="70,0"       Size="440,1"/>
-          <Box Color="212,175,55,255" Anchor="L,T" Offset="70,299"   Size="440,1"/>
-          <Box Color="212,175,55,255" Anchor="L,T" Offset="70,0"       Size="1,300"/>
-          <Box Color="212,175,55,255" Anchor="L,T" Offset="509,0"   Size="1,300"/>
+          <Box ID="PanelEdgeB" Color="212,175,55,255" Anchor="L,T" Offset="70,251"   Size="440,1"/>
+          <Box ID="PanelEdgeL" Color="212,175,55,255" Anchor="L,T" Offset="70,0"       Size="1,252"/>
+          <Box ID="PanelEdgeR" Color="212,175,55,255" Anchor="L,T" Offset="509,0"   Size="1,252"/>
 
           <Label ID="PopupTitle" Anchor="C,T" Offset="0,8"  Font="TwCenMT24" Color="235,205,120,255"/>
           <!-- flavor text: two centered lines (Lua word-wraps it) -->
@@ -170,8 +170,8 @@
             <Image ID="TheirCS5I" Anchor="C,C" Size="24,24"/>
           </Button>
 
-          <Label ID="OurMore"   Anchor="C,T" Offset="-72,282" Font="TwCenMT14" Color="170,170,180,255"/>
-          <Label ID="TheirMore" Anchor="C,T" Offset="72,282"  Font="TwCenMT14" Color="170,170,180,255"/>
+          <Label ID="OurMore"   Anchor="C,T" Offset="-180,232" Font="TwCenMT14" Color="170,170,180,255"/>
+          <Label ID="TheirMore" Anchor="C,T" Offset="180,232"  Font="TwCenMT14" Color="170,170,180,255"/>
 
           <Button ID="CloseButton" Anchor="L,T" Offset="478,6" Size="24,24" ConsumeMouse="1">
             <Label String="X" Anchor="C,C" Font="TwCenMT20" Color="235,205,120,255"/>
@@ -187,41 +187,51 @@
   <!-- ============ WAR EXHAUSTION BREAKDOWN (sits directly below the war popup, opens/closes with it) ============
        Rows are text slots filled from the top down by Lua; the background box is resized to fit them,
        and Lua offsets this wrap and the war popup so the two stack flush (popup on top, breakdown underneath). -->
-  <Container ID="ExhWrap" Anchor="C,B" Size="440,180" Offset="0,110" Hidden="1">
-    <AlphaAnim ID="ExhAlpha" Size="440,180" Start="0" End="1" Speed="4" Cycle="Once" Function="Root">
-      <SlideAnim ID="ExhSlide" Size="440,180" Start="0,40" End="0,0" Speed="4" Cycle="Once" Function="Root">
-        <Container Anchor="L,T" Size="440,180">
+  <Container ID="ExhWrap" Anchor="C,B" Size="440,300" Offset="0,110" Hidden="1">
+    <AlphaAnim ID="ExhAlpha" Size="440,300" Start="0" End="1" Speed="4" Cycle="Once" Function="Root">
+      <SlideAnim ID="ExhSlide" Size="440,300" Start="0,40" End="0,0" Speed="4" Cycle="Once" Function="Root">
+        <Container Anchor="L,T" Size="440,300">
           <Box ID="ExhBg"    Anchor="L,T" Offset="0,0"   Size="440,174" Color="10,10,16,215" ConsumeMouse="1"/>
           <Box ID="ExhEdgeL" Anchor="L,T" Offset="0,0"   Size="1,174"   Color="212,175,55,255"/>
           <Box ID="ExhEdgeR" Anchor="L,T" Offset="439,0" Size="1,174"   Color="212,175,55,255"/>
           <Box ID="ExhEdgeB" Anchor="L,T" Offset="0,173" Size="440,1"   Color="212,175,55,255"/>
-          <Box   ID="ExhLine1" Anchor="L,T" Offset="0,4" Size="440,1" Color="212,175,55,255" Hidden="1"/>
-          <Label ID="ExhName1" Anchor="L,T" Offset="14,8" Font="TwCenMT14" Color="215,205,175,255"/>
-          <Label ID="ExhVal1"  Anchor="C,T" Offset="165,8" Font="TwCenMT14" Color="215,205,175,255"/>
-          <Box   ID="ExhLine2" Anchor="L,T" Offset="0,22" Size="440,1" Color="212,175,55,255" Hidden="1"/>
-          <Label ID="ExhName2" Anchor="L,T" Offset="14,26" Font="TwCenMT14" Color="215,205,175,255"/>
-          <Label ID="ExhVal2"  Anchor="C,T" Offset="165,26" Font="TwCenMT14" Color="215,205,175,255"/>
-          <Box   ID="ExhLine3" Anchor="L,T" Offset="0,40" Size="440,1" Color="212,175,55,255" Hidden="1"/>
-          <Label ID="ExhName3" Anchor="L,T" Offset="14,44" Font="TwCenMT14" Color="215,205,175,255"/>
-          <Label ID="ExhVal3"  Anchor="C,T" Offset="165,44" Font="TwCenMT14" Color="215,205,175,255"/>
-          <Box   ID="ExhLine4" Anchor="L,T" Offset="0,58" Size="440,1" Color="212,175,55,255" Hidden="1"/>
-          <Label ID="ExhName4" Anchor="L,T" Offset="14,62" Font="TwCenMT14" Color="215,205,175,255"/>
-          <Label ID="ExhVal4"  Anchor="C,T" Offset="165,62" Font="TwCenMT14" Color="215,205,175,255"/>
-          <Box   ID="ExhLine5" Anchor="L,T" Offset="0,76" Size="440,1" Color="212,175,55,255" Hidden="1"/>
-          <Label ID="ExhName5" Anchor="L,T" Offset="14,80" Font="TwCenMT14" Color="215,205,175,255"/>
-          <Label ID="ExhVal5"  Anchor="C,T" Offset="165,80" Font="TwCenMT14" Color="215,205,175,255"/>
-          <Box   ID="ExhLine6" Anchor="L,T" Offset="0,94" Size="440,1" Color="212,175,55,255" Hidden="1"/>
-          <Label ID="ExhName6" Anchor="L,T" Offset="14,98" Font="TwCenMT14" Color="215,205,175,255"/>
-          <Label ID="ExhVal6"  Anchor="C,T" Offset="165,98" Font="TwCenMT14" Color="215,205,175,255"/>
-          <Box   ID="ExhLine7" Anchor="L,T" Offset="0,112" Size="440,1" Color="212,175,55,255" Hidden="1"/>
-          <Label ID="ExhName7" Anchor="L,T" Offset="14,116" Font="TwCenMT14" Color="215,205,175,255"/>
-          <Label ID="ExhVal7"  Anchor="C,T" Offset="165,116" Font="TwCenMT14" Color="215,205,175,255"/>
-          <Box   ID="ExhLine8" Anchor="L,T" Offset="0,130" Size="440,1" Color="212,175,55,255" Hidden="1"/>
-          <Label ID="ExhName8" Anchor="L,T" Offset="14,134" Font="TwCenMT14" Color="215,205,175,255"/>
-          <Label ID="ExhVal8"  Anchor="C,T" Offset="165,134" Font="TwCenMT14" Color="215,205,175,255"/>
-          <Box   ID="ExhLine9" Anchor="L,T" Offset="0,148" Size="440,1" Color="212,175,55,255" Hidden="1"/>
-          <Label ID="ExhName9" Anchor="L,T" Offset="14,152" Font="TwCenMT14" Color="215,205,175,255"/>
-          <Label ID="ExhVal9"  Anchor="C,T" Offset="165,152" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Box ID="ExhMid" Anchor="L,T" Offset="220,0" Size="1,174" Color="212,175,55,140"/>
+          <Label ID="EvName1"  Anchor="L,T" Offset="10,8" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="EvVal1"   Anchor="R,T" Offset="260,8" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="ExhName1" Anchor="L,T" Offset="230,8" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="ExhVal1"  Anchor="R,T" Offset="10,8" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="EvName2"  Anchor="L,T" Offset="10,26" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="EvVal2"   Anchor="R,T" Offset="260,26" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="ExhName2" Anchor="L,T" Offset="230,26" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="ExhVal2"  Anchor="R,T" Offset="10,26" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="EvName3"  Anchor="L,T" Offset="10,44" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="EvVal3"   Anchor="R,T" Offset="260,44" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="ExhName3" Anchor="L,T" Offset="230,44" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="ExhVal3"  Anchor="R,T" Offset="10,44" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="EvName4"  Anchor="L,T" Offset="10,62" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="EvVal4"   Anchor="R,T" Offset="260,62" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="ExhName4" Anchor="L,T" Offset="230,62" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="ExhVal4"  Anchor="R,T" Offset="10,62" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="EvName5"  Anchor="L,T" Offset="10,80" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="EvVal5"   Anchor="R,T" Offset="260,80" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="ExhName5" Anchor="L,T" Offset="230,80" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="ExhVal5"  Anchor="R,T" Offset="10,80" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="EvName6"  Anchor="L,T" Offset="10,98" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="EvVal6"   Anchor="R,T" Offset="260,98" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="ExhName6" Anchor="L,T" Offset="230,98" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="ExhVal6"  Anchor="R,T" Offset="10,98" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="EvName7"  Anchor="L,T" Offset="10,116" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="EvVal7"   Anchor="R,T" Offset="260,116" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="ExhName7" Anchor="L,T" Offset="230,116" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="ExhVal7"  Anchor="R,T" Offset="10,116" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="EvName8"  Anchor="L,T" Offset="10,134" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="EvVal8"   Anchor="R,T" Offset="260,134" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="ExhName8" Anchor="L,T" Offset="230,134" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="ExhVal8"  Anchor="R,T" Offset="10,134" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="EvName9"  Anchor="L,T" Offset="10,152" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="EvVal9"   Anchor="R,T" Offset="260,152" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="ExhName9" Anchor="L,T" Offset="230,152" Font="TwCenMT14" Color="215,205,175,255"/>
+          <Label ID="ExhVal9"  Anchor="R,T" Offset="10,152" Font="TwCenMT14" Color="215,205,175,255"/>
         </Container>
       </SlideAnim>
     </AlphaAnim>

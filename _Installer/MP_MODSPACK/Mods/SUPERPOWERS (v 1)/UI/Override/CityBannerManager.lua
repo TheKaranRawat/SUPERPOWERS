@@ -358,11 +358,7 @@ local function RefreshNameAndTooltip( cityBanner, controls, player, city, iActiv
 	-- Tooltip
 	local strToolTip = "";
 	if isActivePlayerCity then
-		if city:IsPuppet() and not player:MayNotAnnex() then
-			strToolTip = L( "TXT_KEY_CITY_ANNEX_TT" );
-		else
-			strToolTip = L( "TXT_KEY_CITY_ENTER_CITY_SCREEN" );
-		end
+		strToolTip = L( "TXT_KEY_CITY_ENTER_CITY_SCREEN" );
 	elseif isActiveTeamCity then
 		strToolTip = L( "TXT_KEY_CITY_TEAMMATE" );
 	elseif Game.IsOption( GameOptionTypes.GAMEOPTION_ALWAYS_WAR ) then
@@ -483,7 +479,7 @@ local function RefreshStatusIcons( controls, city, isActivePlayerCity, isActiveT
 		if city:IsPuppet() then
 			controls.PuppetIcon:SetHide( false );
 			if isActivePlayerCity then
-				controls.PuppetIcon:SetToolTipString( L( "TXT_KEY_BUILDING_PUPPET_GOVERNEMENT" ) );
+				controls.PuppetIcon:SetToolTipString( L( "TXT_KEY_BUILDING_PUPPET_GOVERNEMENT2" ) );
 			else
 				controls.PuppetIcon:SetToolTipString( L( "TXT_KEY_CITY_PUPPET_OTHER" ) );
 			end
@@ -500,6 +496,27 @@ local function ClearCustomIcons( controls )
 	HideAll( controls, SIZE_CONTROL_NAMES );
 	HideAll( controls, HALL_CONTROL_NAMES );
 	SetHide( controls.CityIcon_ResurceDemand, true );
+end
+
+local function GetResourceTraders( resourceID )
+	local iActive = Game.GetActivePlayer()
+	local activeTeam = Teams[ Players[ iActive ]:GetTeam() ]
+	local lines = ""
+	for i = 0, GameDefines.MAX_MAJOR_CIVS - 1 do
+		local p = Players[ i ]
+		if i ~= iActive and p:IsAlive() and activeTeam:IsHasMet( p:GetTeam() )
+			and not activeTeam:IsAtWar( p:GetTeam() ) then
+			local n = p:GetNumResourceAvailable( resourceID, false )	-- false = ignore imports
+			if n > 0 then
+				lines = lines .. "[NEWLINE][ICON_BULLET]" .. L( p:GetCivilizationShortDescriptionKey() )
+					.. ( n > 1 and " (spare: " .. ( n - 1 ) .. ")" or " (only copy)" )
+			end
+		end
+	end
+	if lines == "" then
+		return "[NEWLINE][NEWLINE]No civ you can trade with has it."
+	end
+	return "[NEWLINE][NEWLINE]Civs that have it:" .. lines
 end
 
 -- Custom mod icons: city size, city hall level, resource demand
@@ -550,7 +567,11 @@ local function RefreshCustomIcons( controls, city )
 			local resourceInfo = GameInfo.Resources[ city:GetResourceDemanded() ];
 			if resourceInfo ~= nil then
 				demandCtrl:SetText( resourceInfo.IconString );
-				demandCtrl:SetToolTipString( L( "TXT_KEY_CITYVIEW_RESOURCE_DEMANDED_TT" ) );
+				local tip = L( "TXT_KEY_CITYVIEW_RESOURCE_DEMANDED_TT" )
+				if city:GetOwner() == Game.GetActivePlayer() then
+					tip = tip .. GetResourceTraders( resourceInfo.ID )
+				end
+				demandCtrl:SetToolTipString( tip );
 				bShown = true;
 			end
 		end
@@ -1624,19 +1645,7 @@ function OnBannerClick( x, y )
 	-- Active player city
 	if playerID == Game.GetActivePlayer() then
 		-- Puppets are special
-		if plotCity:IsPuppet() and not player:MayNotAnnex() then
-			local popupInfo = {
-				Type = ButtonPopupTypes.BUTTONPOPUP_ANNEX_CITY,
-				Data1 = plotCity:GetID(),
-				Data2 = -1,
-				Data3 = -1,
-				Option1 = false,
-				Option2 = false;
-			}
-			Events.SerialEventGameMessagePopup( popupInfo );
-		else
-			UI.DoSelectCityAtPlot( plot );
-		end
+		UI.DoSelectCityAtPlot( plot );
 
 	-- Other player, which has been met
 	elseif Teams[ Game.GetActiveTeam() ]:IsHasMet( player:GetTeam() ) then

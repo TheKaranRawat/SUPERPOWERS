@@ -17,6 +17,12 @@ local nullOffset = Vector2( 0, 0 );
 
 local g_iPortraitSize = Controls.UnitPortrait:GetSize().x;
 
+-- CITY ICON POSITION: pixels moved from the unit portrait's spot (cities only)
+local CITY_ICON_RIGHT = 65;
+local CITY_ICON_DOWN  = -70;
+local g_iPortraitX = Controls.UnitPortrait:GetOffsetX();
+local g_iPortraitY = Controls.UnitPortrait:GetOffsetY();
+
 -- FADE SETTINGS (times in seconds)
 local FADE_ENABLED  = true;		-- false = appear and disappear instantly
 local FADE_IN_TIME  = 0.20;
@@ -156,7 +162,9 @@ function UpdateCityPortrait( pCity )
 
 	IconHookup( 0, 128, "ENEMY_CITY_ATLAS", Controls.UnitPortrait );	
 	Controls.PortraitBG:SetHide(true);
-				
+
+	-- sit just above the city name (Y counts up from the bottom)
+	Controls.UnitPortrait:SetOffsetVal( g_iPortraitX + CITY_ICON_RIGHT, g_iPortraitY - CITY_ICON_DOWN );
 end
 
 local function GetUnitDisplayName(unit)
@@ -176,6 +184,7 @@ function UpdateUnitPortrait( pUnit )
 	end
 
 	Controls.PortraitBG:SetHide(false);
+	Controls.UnitPortrait:SetOffsetVal( g_iPortraitX, g_iPortraitY );
 	
 	--local name = pUnit:GetName();
 	local name = GetUnitDisplayName(pUnit)

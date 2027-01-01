@@ -1681,6 +1681,10 @@ CivPanel
 			<Label ID="ActivePlayer" Anchor="C,C" Offset="-21,-17" String="[ICON_CAPITAL]" />
 			<Label ID="TeamIcon" Anchor="C,C" Offset="21,18" String="[ICON_TEAM_1]" />
 			<Label ID="War" Anchor="C,C" Offset="-21,17" String="[ICON_WAR]" />
+			<!-- Leader comment (LeaderComments.lua) -->
+			<Box ID="Comment" Anchor="L,C" AnchorSide="O,I" Offset="-10,0" Size="216,40" Color="0,0,0,0" Hidden="1" >
+				<Label ID="CommentText" Anchor="C,C" WrapWidth="200" Font="InstrumentItalic14" FontStyle="SoftShadow" Color0="Beige,255" Color1="Black,155" />
+			</Box>
 <!--										
 			<Label ID="ActivePlayer" Anchor="C,C" Offset="-21,-17" String="[ICON_CAPITAL]" />
 			<Image ID="DeadIcon" Anchor="C,C" Size="64.64" Texture="Swords64.dds"/>
